@@ -2371,3 +2371,79 @@ body.wx-modal-open { overflow: hidden; }
   .wx-dialog { padding: 10px 12px 12px; }
   .wx-dialog-line { font-size: 13px; }
 }
+
+/* ============================================================
+   长卷场景：左舞台 + 右侧可滚动人物列表（Lead，2026-12-17）
+   ============================================================ */
+.wx-scene-grid { display: grid; grid-template-columns: minmax(0, 1fr) 268px; gap: 10px; align-items: start; }
+.wx-scene-main { min-width: 0; }
+.wx-scene-side {
+  display: flex; flex-direction: column; min-width: 0;
+  background: rgba(20, 27, 24, 0.72);
+  border: 1px solid rgba(201, 167, 101, 0.22);
+  padding: 8px 8px 7px;
+}
+.wx-scene-side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 6px; border-bottom: 1px dashed rgba(201, 167, 101, 0.22); }
+.wx-scene-side-head h3 { display: flex; align-items: center; gap: 5px; margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 16px; letter-spacing: .08em; color: #f3ead6; }
+.wx-scene-side-head > span { font-family: var(--font-pixel); font-size: 8.5px; letter-spacing: .04em; color: var(--cream-faint); white-space: nowrap; }
+.wx-scene-npc-list {
+  /* 一次显示 8 个：每行 50px（含间距），可上下滑动 */
+  display: flex; flex-direction: column; gap: 3px;
+  height: 426px; overflow-y: auto; overscroll-behavior: contain;
+  margin: 6px 0 5px; padding-right: 3px;
+  scrollbar-width: thin; scrollbar-color: rgba(201, 167, 101, 0.42) rgba(0, 0, 0, 0.2);
+}
+.wx-scene-npc-list::-webkit-scrollbar { width: 6px; }
+.wx-scene-npc-list::-webkit-scrollbar-thumb { background: rgba(201, 167, 101, 0.4); }
+.wx-scene-npc-list::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.2); }
+.wx-npc-row {
+  display: flex; align-items: center; gap: 7px; width: 100%; height: 50px; flex: none;
+  padding: 3px 6px 3px 3px; text-align: left;
+  color: var(--cream);
+  background: rgba(28, 37, 33, 0.72);
+  border: 1px solid rgba(201, 167, 101, 0.14);
+  transition: border-color .16s, background-color .16s, transform .16s;
+}
+.wx-npc-row:hover { border-color: rgba(201, 167, 101, 0.58); background: rgba(40, 52, 45, 0.92); }
+.wx-npc-row:active { transform: scale(0.99); }
+.wx-npc-row.is-met { border-color: rgba(201, 167, 101, 0.3); }
+.wx-npc-row .wx-avatar { width: 40px; height: 40px; flex: none; }
+.wx-npc-row .wx-avatar canvas { width: 40px; height: 40px; }
+.wx-npc-row-main { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: 1px; }
+.wx-npc-row-name { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.wx-npc-row-name b { font-family: var(--font-display); font-weight: 400; font-size: 14px; letter-spacing: .04em; color: #f4ead4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wx-npc-row-tag { flex: none; padding: 0 3px; font-family: var(--font-pixel); font-style: normal; font-size: 7.5px; line-height: 1.6; color: var(--gold); border: 1px solid rgba(201, 167, 101, 0.32); }
+.wx-npc-row-tag--hot { color: #ffd9cf; border-color: rgba(211, 93, 65, 0.55); background: rgba(181, 68, 44, 0.28); }
+.wx-npc-row-main small { font-family: var(--font-pixel); font-size: 8px; letter-spacing: .02em; color: var(--cream-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wx-npc-row-aff { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; flex: none; font-family: var(--font-pixel); font-size: 9px; color: var(--gold-hi); line-height: 1.1; }
+.wx-npc-row-aff i { font-style: normal; font-size: 7.5px; color: var(--cream-faint); }
+.wx-scene-list-empty { padding: 18px 6px; text-align: center; font-size: 11px; color: var(--cream-faint); }
+.wx-scene-side-foot { margin: 0; padding-top: 5px; border-top: 1px dashed rgba(201, 167, 101, 0.16); font-family: var(--font-pixel); font-size: 8px; line-height: 1.7; letter-spacing: .02em; color: var(--cream-faint); }
+.wx-scene-side-foot b { font-weight: 400; color: var(--gold-hi); }
+.wx-scene-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+.wx-scene-actions .wx-scene-walk-note { flex: 1; min-width: 180px; font-family: var(--font-body, serif); font-size: 11px; line-height: 1.55; color: var(--cream-faint); letter-spacing: 0; }
+.wx-scene-hint { margin: 2px 0 4px; font-size: 11px; line-height: 1.6; color: var(--gold); }
+@media (max-width: 1080px) {
+  .wx-scene-grid { grid-template-columns: minmax(0, 1fr) 230px; }
+  .wx-scene-npc-list { height: 408px; }
+}
+@media (max-width: 900px) {
+  .wx-scene-grid { grid-template-columns: 1fr; }
+  .wx-scene-npc-list { height: 426px; }
+}
+@media (max-width: 760px) {
+  .wx-scene-npc-list { height: 426px; }
+  .wx-npc-row { height: 50px; }
+  .wx-scene-actions .wx-btn { flex: 1 1 auto; }
+  .wx-scene-actions .wx-scene-walk-note { order: 3; flex-basis: 100%; }
+}
+
+/* 偶遇弹窗：高好感 NPC 主动招呼 / 送礼 */
+.wx-warm-block { margin: 12px 16px 0; padding: 9px 11px; background: linear-gradient(180deg, rgba(201, 167, 101, 0.14), rgba(201, 167, 101, 0.05)); border: 1px solid rgba(201, 167, 101, 0.42); }
+.wx-warm-head { display: flex; align-items: flex-start; gap: 8px; }
+.wx-warm-seal { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex: none; font-family: var(--font-brush); font-size: 18px; color: #fff5e6; background: linear-gradient(160deg, var(--cinnabar-hi), var(--cinnabar-deep)); border: 1px solid rgba(255, 234, 204, 0.42); }
+.wx-warm-head b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 15px; letter-spacing: .06em; color: var(--gold-hi); }
+.wx-warm-head small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.7; color: #efe6d2; }
+.wx-warm-line { margin: 6px 0 0 36px; font-size: 12.5px; line-height: 1.7; color: var(--cream-dim); }
+.wx-warm-gift { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 0 36px; }
+.wx-warm-gift span { padding: 1px 7px; font-family: var(--font-pixel); font-size: 9px; letter-spacing: .05em; color: #ffe6b8; background: rgba(0, 0, 0, 0.24); border: 1px solid rgba(201, 167, 101, 0.42); }

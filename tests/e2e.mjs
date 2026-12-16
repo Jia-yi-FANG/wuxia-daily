@@ -421,9 +421,29 @@ async function run() {
     await page.locator('.wx-scene-tab[data-scene-id="bamboo"]').click();
     await page.waitForTimeout(800);
     check('切换场景生效（寒山竹林高亮）', (await page.locator('.wx-scene-tab.is-active').innerText()).includes('寒山竹林'));
+    // 右侧 NPC 列表：一次可见 8 行、可上下滑动、可点开人物小传
+    const listInfo = await page.evaluate(() => {
+      const el = document.querySelector('.wx-scene-npc-list');
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      const visible = [...el.querySelectorAll('.wx-npc-row')].filter((x) => { const b = x.getBoundingClientRect(); return b.top >= r.top - 1 && b.bottom <= r.bottom + 1; }).length;
+      return { total: el.querySelectorAll('.wx-npc-row').length, visible, ch: el.clientHeight, sh: el.scrollHeight };
+    });
+    check('右侧 NPC 列表：可滚动、一屏显示 8 人', !!listInfo && listInfo.total > 8 && listInfo.visible === 8 && listInfo.sh > listInfo.ch, JSON.stringify(listInfo));
+    await page.evaluate(() => { document.querySelector('.wx-scene-npc-list').scrollTop = 240; });
+    await page.waitForTimeout(300);
+    check('NPC 列表可上下滑动', (await page.evaluate(() => document.querySelector('.wx-scene-npc-list').scrollTop)) > 100);
+    await page.locator('.wx-npc-row').first().click();
+    await page.locator('#wx-overlay .wx-npc-sheet').waitFor({ state: 'visible', timeout: 6000 });
+    await page.waitForTimeout(400);
+    check('点 NPC 列表头像可打开人物小传', (await page.locator('#wx-overlay .wx-npc-sheet').isVisible()) && (await page.locator('#wx-overlay').innerText()).includes('人物小传'));
+    await page.screenshot({ path: join(SHOT_DIR, 'v2-15-npc-list.png') });
+    await page.locator('#wx-overlay [data-wx-act="close"]').first().click().catch(() => {});
+    await page.waitForTimeout(400);
+
     const beforeWalk = await readSave(page);
     const walkBtn = page.locator('[data-wx-scene-walk]');
-    check('有「四处走走 · 遇人」按钮', await walkBtn.count() === 1);
+    check('有「随处走走 · 偶遇新人」按钮', (await walkBtn.count()) === 1 && (await walkBtn.innerText()).includes('偶遇'));
     await walkBtn.click();
     await page.locator('#wx-overlay .wx-encounter').waitFor({ state: 'visible', timeout: 8000 });
     await page.waitForTimeout(500);
@@ -445,6 +465,45 @@ async function run() {
       const c = page.locator('#wx-overlay [data-wx-act="close"]').last();
       if (await c.count()) { await c.click().catch(() => {}); await page.waitForTimeout(450); } else break;
     }
+    // 高好感 NPC 会主动打招呼、送东西：投入一份“伴侣已高好感”的存档验证
+    {
+      const warmJson = await page.evaluate(async () => {
+        const w = await import(new URL('js/wuxia/engine.js', location.href).href);
+        const s = w.loadV2();
+        const su = s.v2.world.npcs.find((n) => n.id === 'core_su_wantang');
+        su.affection = 90; su.affectionTier = '伴侣';
+        s.v2.player.partners = [...new Set([...(s.v2.player.partners || []), su.id])];
+        s.v2.energy = 16;
+        return JSON.stringify(s);
+      });
+      const wctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      const wbucket = [];
+      await wctx.addInitScript(({ key, state }) => { try { localStorage.setItem(key, state); } catch { /* ignore */ } }, { key: SAVE_KEY, state: warmJson });
+      const wp = await openFresh(wctx, wbucket);
+      await wp.click('#btn-continue');
+      await wp.locator('#wx-life .wx-view').waitFor({ state: 'visible', timeout: 20000 });
+      await wp.waitForTimeout(1100);
+      await settleWx(wp);
+      let warmFound = false;
+      let warmText = '';
+      for (let i = 0; i < 12 && !warmFound; i++) {
+        const en = await readSave(wp);
+        if (!en || en.v2.energy < 2) break;
+        await wp.locator('[data-wx-scene-walk]').click();
+        await wp.waitForTimeout(750);
+        if (await wp.locator('#wx-overlay .wx-warm-block').count()) {
+          warmFound = true;
+          warmText = await wp.locator('#wx-overlay .wx-warm-block').innerText();
+          await wp.screenshot({ path: join(SHOT_DIR, 'v2-15-warm-greeting.png') });
+        }
+        await wp.locator('#wx-overlay [data-wx-act="enc-close"]').click().catch(() => {});
+        await wp.waitForTimeout(350);
+      }
+      check('高好感/伴侣 NPC 会主动迎上来打招呼（偶遇时出现主动招呼块）', warmFound, warmText.slice(0, 60).replace(/\n/g, ' '));
+      check('主动招呼时可附带小礼（银两/心情/好感）', warmFound && /银两|心情|好感/.test(warmText), warmText.slice(0, 80).replace(/\n/g, ' '));
+      await wctx.close();
+    }
+
     // 家业页不再陈列本纪图鉴
     await openTab(page, 'power');
     await page.waitForTimeout(700);

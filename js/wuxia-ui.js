@@ -143,6 +143,7 @@ const ui = {
   flowActive: false,
   flow: null,
   sceneId: 'tea',
+  sceneScroll: 'tea',
   lastEncounter: null,
   people: { filter: 'all', faction: 'all', search: '', page: 0 },
   gossip: { filter: 'all', page: 0 },
@@ -1164,25 +1165,45 @@ function pickSceneNpc(state, sceneId, { preferNpcId = null } = {}) {
   const map = sceneViews(state);
   const all = map.get(sceneId) || [];
   if (!all.length) return null;
-  const stateObj = state;
-  const player = stateObj.v2?.player || {};
-  const met = (player.flags && player.flags.metNpcs) || {};
+  const met = (state.v2?.player?.flags?.metNpcs) || {};
+  const known = (v) => met[v.id] || v.isPartner || v.isLover || v.isAmbiguous || v.relationLabel;
+  // 「随处走走」优先遇见新面孔；见过的、熟人只在没有新面孔时兜底
+  const fresh = all.filter((v) => !known(v));
+  const pool = fresh.length ? fresh : all;
   const score = (v) => {
     let sc = 0;
     if (v.id === preferNpcId) sc += 10000;
-    // 熟人在其所在场景更常被偶遇：伴侣/情人 > 见过 > 旧识 > 核心
-    if (v.isPartner || v.isLover) sc += 500;
-    else if (v.isAmbiguous) sc += 320;
-    if (met[v.id]) sc += 140;
-    if (v.relationLabel) sc += 40;
-    if (v.isCore) sc += 16;
-    if (v.isMet) sc += 6;
+    if (v.isCore) sc += 14;
+    if (v.isMet) sc += 5;
     return sc;
   };
-  // 先按“熟人优先”取一个，再加一点随机；没有熟人就随机。
-  const sorted = [...all].sort((a, b) => score(b) - score(a));
+  const sorted = [...pool].sort((a, b) => score(b) - score(a));
   const top = sorted.filter((v) => score(v) === score(sorted[0]));
   return top[Math.floor(Math.random() * top.length)] || sorted[0];
+}
+
+/**
+ * 高好感 NPC 主动迎上来：好感 ≥ 70（或已是伴侣）且在同一场景，偶遇时主动打招呼、送点小东西。
+ * 返回 { kind:'greet'|'gift', greeting, gift? }，礼物给少量银两/心情/好感等。
+ */
+function buildWarmGreeting(state, sceneId, npcView) {
+  if (!npcView || !npcView.adult) return null;
+  const aff = Number(npcView.affection) || 0;
+  const isPartner = !!(npcView.isPartner || npcView.isLover);
+  if (!isPartner && aff < 70) return null;
+  const name = npcView.name || 'TA';
+  const where = LONG_SCENE_MAP[sceneId]?.name || '此地';
+  const greetings = [
+    `一抬眼就看见了${name}。TA快步走过来，把手里还温着的东西塞给你：“巧了，正要去找你。”`,
+    `${name}不知在${where}等了多久，见你来，眼睛先亮了：“今天怎么想起我了？”`,
+    `${name}迎面而行，很自然地替你理了理衣襟：“风大，别着了凉。”`,
+  ];
+  const gift = Math.random() < 0.6;
+  return {
+    kind: gift ? 'gift' : 'greet',
+    greeting: greetings[Math.floor(Math.random() * greetings.length)],
+    gift: gift ? { silver: 8 + Math.floor(Math.random() * 12), mood: 3, line: 'TA又往你手里塞了一小包东西——说是路上顺手买的，你摸得出来，是仔细挑过的。' } : null,
+  };
 }
 
 function buildEncounter(state, sceneId, npcView) {
@@ -1193,7 +1214,7 @@ function buildEncounter(state, sceneId, npcView) {
   const where = LONG_SCENE_MAP[sceneId]?.name || '此地';
   const lines = isFamiliar
     ? [
-        `${name}正立在${where}檐下，像是早知道你会来。见着你，先是一笑：“又碰上了。”`,
+        `在${where}的檐下，你与${name}不期而遇，彼此都愣了一下，随即皆是会心一笑。`,
         `${name}在${where}候了多时，衣角还沾着风尘。TA朝你颔首：“近来可好？”`,
         `${name}正与人说着话，忽而抬眼看见你，便散了旁人，朝这边走过来。`,
       ]
@@ -1243,38 +1264,73 @@ function pickSceneHint(state) {
   return '换一处场景走走；熟人的所在，更容易碰见。';
 }
 
+function sceneNpcListHtml(state) {
+  const sceneId = currentSceneId(state);
+  const scene = LONG_SCENE_MAP[sceneId];
+  const here = (sceneViews(state).get(sceneId) || []);
+  const met = (state.v2?.player?.flags?.metNpcs || {});
+  const known = here.filter((v) => v.isPartner || v.isLover || v.isAmbiguous || met[v.id]);
+  const sorted = [...here].sort((a, b) => {
+    const rank = (v) => (v.isPartner || v.isLover ? 3 : v.isAmbiguous ? 2 : known.includes(v) ? 1 : 0);
+    return rank(b) - rank(a) || (Number(b.isCore) - Number(a.isCore)) || String(a.name).localeCompare(String(b.name), 'zh');
+  });
+  // 已遇见过的排前面（熟人更容易认出来）；其余按核心>普通名字排序
+  const rows = sorted.map((v) => {
+    const badge = v.isPartner || v.isLover ? '伴侣' : v.isAmbiguous ? '暧昧' : (known.includes(v) ? '熟人' : '');
+    const tiny = v.isCore ? '核心' : '';
+    const isMet = !!met[v.id];
+    return `<button type="button" class="wx-npc-row${isMet ? ' is-met' : ''}" data-wx-act="scene-npc-open" data-id="${esc(String(v.id))}" data-wx-npc-id="${esc(String(v.id))}" title="与${esc(v.name)}相见" aria-label="与${esc(v.name)}相见">
+      ${avatarHtml(v, 'sm')}
+      <span class="wx-npc-row-main">
+        <span class="wx-npc-row-name"><b>${esc(v.name)}</b>${badge ? `<em class="wx-npc-row-tag wx-npc-row-tag--hot">${esc(badge)}</em>` : ''}${tiny ? '<em class="wx-npc-row-tag">核心</em>' : ''}</span>
+        <small>${esc(v.identity || v.job || '布衣')}</small>
+      </span>
+      <span class="wx-npc-row-aff">${v.adult && v.affection != null ? `<i>好</i>${esc(String(v.affection))}` : ''}</span>
+    </button>`;
+  }).join('');
+  return `<div class="wx-scene-side" aria-label="此地人物">
+    <div class="wx-scene-side-head"><h3><span class="wx-seal wx-seal--xs">人</span>此地人物</h3><span>${here.length} 人 · 滚动查看</span></div>
+    <div class="wx-scene-npc-list" data-wx-scene-npc-list tabindex="0" role="list">${rows || '<div class="wx-scene-list-empty">此处人迹寥落，换个场景看看。</div>'}</div>
+    <p class="wx-scene-side-foot">点头像相见；或「随处走走」偶遇新面孔。熟人更易在此碰上。${known.length ? `<br><b>熟人：${known.slice(0, 5).map((v) => esc(v.name)).join('、')}${known.length > 5 ? '…' : ''}</b>` : ''}</p>
+  </div>`;
+}
+
 function renderSceneStage(state) {
   const sceneId = currentSceneId(state);
   const scene = LONG_SCENE_MAP[sceneId];
   const map = sceneViews(state);
   const here = map.get(sceneId) || [];
-  const npcsInScene = here.map((v) => v.name).slice(0, 6);
-  const known = here.filter((v) => v.isPartner || v.isLover || v.isAmbiguous || (state.v2?.player?.flags?.metNpcs || {})[v.id]);
-  const overview = getOverview(state);
   const player = state.v2?.player || {};
   const identityTitle = player.isEmperor ? (player.emperorTitle || '帝王') : player.isRuler ? (player.rulerTitle || '当权者') : (player.rankTitle || '闲散侠客');
   const season = (state.v2 && getMonthInfo(state).season) || '春';
-  const phase = season === '春' ? 'morning' : season === '夏' ? 'noon' : season === '秋' ? 'dusk' : 'night';
-  const weather = 'sunny';
+  const met = (state.v2?.player?.flags?.metNpcs || {});
+  const knownCount = here.filter((v) => v.isPartner || v.isLover || v.isAmbiguous || met[v.id]).length;
   return `<section class="wx-scene-panel" aria-label="长卷场景">
     <div class="wx-scene-tabs" role="tablist" aria-label="切换场景">
-      ${LONG_SCENES.map((x) => `<button type="button" role="tab" aria-selected="${x.id === sceneId}" class="wx-scene-tab${x.id === sceneId ? ' is-active' : ''}" data-wx-act="scene-pick" data-wx-scene="${x.id}" data-scene-id="${x.id}"><span class="wx-scene-tab-seal">${esc(x.seal)}</span><span><b>${esc(x.name)}</b><small>${esc(x.sub)}</small></span></button>`).join('')}
+      ${LONG_SCENES.map((x) => {
+        const n = (map.get(x.id) || []).length;
+        return `<button type="button" role="tab" aria-selected="${x.id === sceneId}" class="wx-scene-tab${x.id === sceneId ? ' is-active' : ''}" data-wx-act="scene-pick" data-wx-scene="${x.id}" data-scene-id="${x.id}"><span class="wx-scene-tab-seal">${esc(x.seal)}</span><span><b>${esc(x.name)}</b><small>${esc(x.sub)} · ${n} 人</small></span></button>`;
+      }).join('')}
     </div>
-    <div class="wx-stage-frame wx-scene-frame" data-scene="${sceneId}">
-      <canvas class="wx-scene-canvas" width="480" height="270" data-wx-scene-canvas="${sceneId}" aria-label="${esc(scene.name)}场景"></canvas>
-      <div class="wx-scene-vignette" aria-hidden="true"></div>
-      <div class="wx-scene-top">
-        <div class="wx-scene-loc"><span class="wx-scene-seal">${esc(scene.seal)}</span><div><p>${esc(scene.sub)} · 长卷</p><h2>${esc(scene.name)}</h2></div></div>
-        <div class="wx-scene-clock"><span class="wx-scene-chip">${esc(season)}</span><span class="wx-scene-chip">第 ${esc(String((getMonthInfo(state).monthIndex || 0) + 1))} 月</span></div>
+    <div class="wx-scene-grid">
+      <div class="wx-scene-main">
+        <div class="wx-stage-frame wx-scene-frame" data-scene="${sceneId}">
+          <canvas class="wx-scene-canvas" width="480" height="270" data-wx-scene-canvas="${sceneId}" aria-label="${esc(scene.name)}场景"></canvas>
+          <div class="wx-scene-vignette" aria-hidden="true"></div>
+          <div class="wx-scene-top">
+            <div class="wx-scene-loc"><span class="wx-scene-seal">${esc(scene.seal)}</span><div><p>${esc(scene.sub)} · 长卷</p><h2>${esc(scene.name)}</h2></div></div>
+            <div class="wx-scene-clock"><span class="wx-scene-chip">${esc(season)}</span><span class="wx-scene-chip">第 ${esc(String((getMonthInfo(state).monthIndex || 0) + 1))} 月</span></div>
+          </div>
+          <div class="wx-scene-player" aria-hidden="true"><canvas width="96" height="128" data-wx-player-char></canvas></div>
+          <div class="wx-scene-bottom"><span>${esc(identityTitle)} · ${esc(state.name || '侠客')}</span><span>此处 ${here.length} 人 · 熟人 ${knownCount}</span></div>
+        </div>
+        <div class="wx-scene-actions">
+          <button type="button" class="wx-btn wx-btn--primary" data-wx-act="scene-walk" data-wx-scene-walk>随处走走 · 偶遇新人（精力 1）</button>
+          <span class="wx-scene-walk-note">${esc(scene.desc)}</span>
+        </div>
+        <p class="wx-scene-hint">${esc(pickSceneHint(state))}</p>
       </div>
-      <div class="wx-scene-player" aria-hidden="true"><canvas width="96" height="128" data-wx-player-char></canvas></div>
-      <div class="wx-scene-bottom"><span>${esc(identityTitle)} · ${esc(state.name || '侠客')}</span><span>${here.length ? `此处可见 ${here.length} 人` : '此处人迹寥落'}</span></div>
-    </div>
-    <div class="wx-scene-meta">
-      <p class="wx-scene-desc">${esc(scene.desc)}</p>
-      <p class="wx-scene-who"><b>此地人物</b>${here.length ? npcsInScene.map(esc).join('、') + (here.length > 6 ? ` 等 ${here.length} 人` : '') : '尚未有人在此落脚'}</p>
-      ${known.length ? `<p class="wx-scene-known"><b>熟人</b>${known.slice(0, 4).map((v) => esc(v.name)).join('、')}</p>` : ''}
-      <p class="wx-scene-hint">${esc(pickSceneHint(state))}</p>
+      ${sceneNpcListHtml(state)}
     </div>
   </section>`;
 }
@@ -1299,16 +1355,44 @@ async function doSceneWalk() {
   const sceneId = currentSceneId(state);
   const energy = num(state.v2.energy, 0);
   if (energy < 1) { toast('精力不足，先下个月或休整吧', 'warn'); return; }
-  const npc = pickSceneNpc(state, sceneId);
-  if (!npc) { toast('此处此刻无人，换个场景看看', 'info'); renderWuxiaTab('life', state); return; }
-  // 走一遭耗 1 精力：先扣精力、记“已遇”，不触发月结/事件
+  const map = sceneViews(state);
+  const here = map.get(sceneId) || [];
+  if (!here.length) { toast('此处此刻无人，换个场景看看吧', 'info'); renderWuxiaTab('life', state); return; }
+  const newNpc = pickSceneNpc(state, sceneId);
+  if (!newNpc) { toast('此处此刻无人，换个场景看看吧', 'info'); renderWuxiaTab('life', state); return; }
   state.v2.energy = Math.max(0, energy - 1);
-  markMet(state, npc);
-  const enc = buildEncounter(state, sceneId, npc);
+  markMet(state, newNpc);
+
+  // 高好感 / 伴侣在同一场景：主动迎上来打招呼，偶尔塞份小礼（不影响新遇到的人）
+  const warmCandidates = here
+    .filter((v) => (v.isPartner || v.isLover || (Number(v.affection) || 0) >= 70))
+    .filter((v) => v.id !== newNpc.id);
+  const doWarm = warmCandidates.length > 0 && Math.random() < 0.62;
+  const enc = buildEncounter(state, sceneId, newNpc);
+
+  if (doWarm) {
+    const warmView = warmCandidates[Math.floor(Math.random() * warmCandidates.length)];
+    const greet = buildWarmGreeting(state, sceneId, warmView);
+    if (greet) {
+      if (!state.v2.player.flags) state.v2.player.flags = {};
+      state.v2.player.flags.warmSeen = { month: state.v2.monthIndex, npcId: warmView.id };
+      if (greet.gift) {
+        state.silver = Math.max(0, (Number(state.silver) || 0) + greet.gift.silver);
+        state.mood = Math.min(100, (Number(state.mood) || 0) + greet.gift.mood);
+        const rawNpc = (state.v2.world.npcs || []).find((n) => n.id === warmView.id);
+        if (rawNpc && rawNpc.age >= 18 && rawNpc.affection != null) rawNpc.affection = Math.min(100, rawNpc.affection + 2);
+        if (rawNpc) rawNpc.metPlayer = true;
+      }
+      enc.warm = greet;
+      enc.warmNpcId = warmView.id;
+      enc.warmNpcName = warmView.name;
+    }
+  }
   ui.lastEncounter = enc;
   try { if (ctxRef && typeof ctxRef.persist === 'function') ctxRef.persist(); } catch { /* ignore */ }
   commit({ persist: false, refresh: false });
   openEncounterModal(enc);
+  if (enc.warm) toast(`${enc.warmNpcName}主动迎上来打了招呼${enc.warm.gift ? `，还塞了份小礼（银两 +${enc.warm.gift.silver}）` : ''}`, 'gold');
 }
 
 function openEncounterModal(enc) {
@@ -1342,6 +1426,7 @@ function getNpcViewSafe(id) {
 function encounterModalHtml(enc, npcView) {
   const name = enc.npcName || '无名';
   const role = enc.npcRole || '过往之人';
+  const warmNpc = enc.warmNpcId ? getNpcViewSafe(enc.warmNpcId) : null;
   const npc = npcView || { id: enc.npcId, name, gender: enc.npcGender, age: enc.npcAge, isCore: enc.isCore, outfitKey: 'commoner' };
   const tags = [];
   if (enc.isCore) tags.push('<span class="wx-tag wx-tag--gold">核心人物</span>');
@@ -1364,6 +1449,11 @@ function encounterModalHtml(enc, npcView) {
         <div class="wx-enc-name"><b>${esc(currentState().name || '侠客')}</b><small>${esc((currentState().profile && currentState().profile.gender === 'female' ? '女侠客' : '男侠客'))}</small></div>
       </div>
     </div>
+    ${enc.warm ? `<div class="wx-warm-block">
+      <div class="wx-warm-head"><span class="wx-warm-seal">亲</span><div><b>${esc(enc.warmNpcName || '心上人')}主动迎了上来</b><small>${esc(enc.warm.greeting || '')}</small></div></div>
+      <p class="wx-warm-line">${esc(enc.warm.gift ? enc.warm.gift.line : 'TA没有说什么要紧的话，只是陪你站了一会儿。')}</p>
+      ${enc.warm.gift ? `<div class="wx-warm-gift"><span>银两 +${esc(String(enc.warm.gift.silver))}</span><span>心情 +${esc(String(enc.warm.gift.mood))}</span><span>好感 +2</span></div>` : ''}
+    </div>` : ''}
     <div class="wx-dialog">
       <div class="wx-dialog-speaker"><span class="wx-dialog-avatar">${esc((name || '宾').slice(0, 1))}</span><div><b>${esc(name)}</b><small>${tags.join('')}${affLine ? ` · ${esc(affLine)}` : ''}</small></div></div>
       <p class="wx-dialog-line">${esc(enc.text || '')}</p>
@@ -1443,13 +1533,6 @@ function renderLife(host, state) {
   });
 
   const scenePanel = renderSceneStage(state);
-  const sceneId = currentSceneId(state);
-  const sceneNpcCount = (sceneViews(state).get(sceneId) || []).length;
-  const sceneWalkAvailable = energy >= 1;
-  const walkBtn = `<div class="wx-scene-actions">
-      <button type="button" class="wx-btn wx-btn--primary" data-wx-act="scene-walk" data-wx-scene-walk ${sceneWalkAvailable ? '' : 'disabled title="精力不足（需 1）"'}>${sceneWalkAvailable ? '四处走走 · 遇人（精力 1）' : '精力不足，歇歇再去'}</button>
-      <span class="wx-scene-walk-note">在「${esc(LONG_SCENE_MAP[sceneId]?.name || '当前场景')}」走走；熟人所在的场景更容易碰上 · 此处约 ${sceneNpcCount} 人</span>
-    </div>`;
 
   const hero = `<section class="wx-month wx-paper" aria-label="本月概况">
     <div class="wx-month-main">
@@ -1497,7 +1580,7 @@ function renderLife(host, state) {
       : '<div class="wx-empty wx-empty--dark">长卷初开，尚无事可记。</div>'}
   </section>`;
 
-  host.innerHTML = `<div class="wx-view wx-view-life wx-life">${head}${scenePanel}${walkBtn}${hero}${stats}${banner}${actionSection}${logSection}</div>`;
+  host.innerHTML = `<div class="wx-view wx-view-life wx-life">${head}${scenePanel}${hero}${stats}${banner}${actionSection}${logSection}</div>`;
   paintSceneCanvas(host);
 }
 
@@ -2709,6 +2792,11 @@ function onDocClick(e) {
         ui.sceneId = sid;
         renderWuxiaTab('life', currentState());
       }
+      break;
+    }
+    case 'scene-npc-open': {
+      const nid = el.dataset.id || el.dataset.wxNpcId;
+      if (nid) openNpcDetail(nid);
       break;
     }
     case 'scene-walk': doSceneWalk(); break;
