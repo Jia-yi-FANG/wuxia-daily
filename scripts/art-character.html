@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>燕云浮生录 · 人物像素设定</title>
+<link rel="stylesheet" href="../node_modules/@fontsource/zcool-xiaowei/chinese-simplified-400.css">
+<link rel="stylesheet" href="../node_modules/@fontsource/ma-shan-zheng/chinese-simplified-400.css">
+<style>
+  :root {
+    --ink: #11161a;
+    --ink-2: #171e23;
+    --card: #1a2126;
+    --card-2: #1f282e;
+    --line: #2c383f;
+    --line-soft: #232d33;
+    --paper: #e9e2d0;
+    --paper-2: #f3edde;
+    --paper-line: #cfc4ac;
+    --gold: #c9a35c;
+    --gold-lt: #ecd7a1;
+    --cinnabar: #b5442c;
+    --cinnabar-lt: #d76a4f;
+    --text: #eae4d6;
+    --muted: #939da0;
+    --teal: #7fa9a2;
+    --f-display: 'ZCOOL XiaoWei', 'Songti SC', 'STSong', serif;
+    --f-brush: 'Ma Shan Zheng', 'Kaiti SC', 'STKaiti', cursive;
+    --f-body: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1780px;
+    background:
+      radial-gradient(1100px 560px at 12% -6%, #1f2c2e 0%, rgba(31, 44, 46, 0) 62%),
+      radial-gradient(1000px 520px at 92% 4%, #2a2520 0%, rgba(42, 37, 32, 0) 58%),
+      radial-gradient(1200px 800px at 50% 108%, #18211f 0%, rgba(24, 33, 31, 0) 60%),
+      #11161a;
+    color: var(--text);
+    font-family: var(--f-body);
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.012) 1px, transparent 1px);
+    background-size: 48px 48px, 48px 48px;
+    mask-image: linear-gradient(to bottom, rgba(0,0,0,.7), rgba(0,0,0,.2) 60%, transparent);
+  }
+  main { position: relative; z-index: 1; width: 1700px; margin: 0 auto; padding: 46px 0 66px; }
+
+  /* ---------- masthead ---------- */
+  .masthead { display: flex; gap: 28px; align-items: flex-start; padding-bottom: 30px; border-bottom: 1px solid var(--line); position: relative; }
+  .seal-mark {
+    flex: 0 0 auto; width: 76px; height: 76px; margin-top: 8px;
+    display: grid; grid-template-columns: 1fr 1fr; align-items: center; justify-items: center;
+    background: #a83e2a; color: #f6eddc; font-family: var(--f-brush);
+    font-size: 28px; line-height: 1; border-radius: 5px;
+    box-shadow: inset 0 0 0 2px rgba(246,237,220,.35), inset 0 0 0 4px #a83e2a, inset 0 0 0 5px rgba(246,237,220,.28), 0 8px 22px rgba(0,0,0,.35);
+    transform: rotate(-2deg);
+  }
+  .seal-mark span { display: block; transform: translateY(-1px); }
+  .masthead-main { flex: 1 1 auto; }
+  .kicker { font-size: 12px; letter-spacing: .34em; color: var(--gold); text-transform: uppercase; margin-bottom: 12px; }
+  .kicker i { font-style: normal; color: var(--muted); letter-spacing: .18em; }
+  h1 { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: 50px; letter-spacing: .06em; line-height: 1.1; color: #f3eee2; display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+  h1 em { font-style: normal; font-family: var(--f-brush); font-size: 38px; color: var(--gold-lt); letter-spacing: .04em; transform: translateY(-3px); }
+  .lede { margin: 15px 0 0; max-width: 1020px; font-size: 14px; line-height: 1.9; color: #b9c0bd; letter-spacing: .02em; }
+  .lede b { color: var(--gold-lt); font-weight: 500; }
+  .masthead-side { flex: 0 0 300px; display: flex; flex-direction: column; gap: 10px; padding-top: 16px; }
+  .meta-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; color: var(--muted); border-bottom: 1px dashed var(--line); padding-bottom: 7px; letter-spacing: .06em; }
+  .meta-row b { font-family: var(--f-display); font-size: 21px; font-weight: 400; color: var(--gold-lt); letter-spacing: .02em; }
+  .meta-row span:last-child { color: #c3c9c5; }
+
+  /* ---------- sections ---------- */
+  .block { margin-top: 46px; }
+  .sec-head { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+  .sec-head .no { font-family: var(--f-brush); font-size: 23px; color: #f0e6d2; background: #8f3827; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(255,240,215,.3); line-height: 1; padding-top: 2px; }
+  .sec-head h2 { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: 29px; letter-spacing: .08em; color: #f0ebdf; }
+  .sec-head .sub { font-size: 11px; letter-spacing: .22em; color: var(--muted); text-transform: uppercase; padding-top: 8px; }
+  .sec-head .rule { flex: 1; height: 1px; background: linear-gradient(90deg, var(--line), rgba(44,56,63,0)); }
+  .sec-head .hint { font-size: 12px; color: var(--muted); padding-top: 7px; letter-spacing: .04em; }
+  .sec-head .hint b { color: var(--gold-lt); font-weight: 500; }
+
+  .grid { display: grid; gap: 18px; }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+  .g3 { grid-template-columns: repeat(3, 406px); justify-content: center; }
+  .g5 { grid-template-columns: repeat(5, 1fr); }
+  .g5s { grid-template-columns: repeat(5, 1fr); }
+  .dye-grid { grid-template-columns: repeat(4, 1fr); max-width: 1330px; margin: 0 auto; }
+
+  .card {
+    position: relative; background: linear-gradient(180deg, var(--card-2), var(--card));
+    border: 1px solid var(--line); border-radius: 5px; padding: 10px;
+    box-shadow: 0 16px 30px -22px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.035);
+  }
+  .card::before, .card::after {
+    content: ''; position: absolute; width: 9px; height: 9px; pointer-events: none; opacity: .55;
+    border-color: var(--gold); border-style: solid;
+  }
+  .card::before { top: 5px; left: 5px; border-width: 1px 0 0 1px; }
+  .card::after { bottom: 5px; right: 5px; border-width: 0 1px 1px 0; }
+  .stage {
+    position: relative; display: flex; align-items: flex-end; justify-content: center;
+    border-radius: 3px; overflow: hidden; padding: 6px 0 4px;
+  }
+  .stage.dark {
+    background:
+      radial-gradient(120% 80% at 50% 100%, rgba(70, 94, 92, .36) 0%, rgba(70, 94, 92, 0) 62%),
+      radial-gradient(90% 70% at 50% 8%, rgba(201, 163, 92, .12) 0%, rgba(201, 163, 92, 0) 60%),
+      linear-gradient(180deg, #1d262b 0%, #131a1f 100%);
+    box-shadow: inset 0 0 0 1px #263238;
+  }
+  .stage.light {
+    background:
+      radial-gradient(120% 90% at 50% 100%, rgba(160, 140, 100, .24) 0%, rgba(160, 140, 100, 0) 60%),
+      linear-gradient(180deg, #f6f0e2 0%, #e6decb 100%);
+    box-shadow: inset 0 0 0 1px #d4c9b3;
+  }
+  .stage.mist {
+    background:
+      radial-gradient(110% 80% at 50% 100%, rgba(162, 182, 175, .5) 0%, rgba(162, 182, 175, 0) 66%),
+      linear-gradient(180deg, #dfe6df 0%, #b9c8c2 100%);
+    box-shadow: inset 0 0 0 1px #a9b9b3;
+  }
+  .stage::after {
+    content: ''; position: absolute; z-index: 0; bottom: 12px; left: 50%; transform: translateX(-50%);
+    width: 48%; height: 14px; border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 70%);
+    pointer-events: none;
+  }
+  .stage.light::after, .stage.mist::after { background: radial-gradient(ellipse at center, rgba(58, 48, 32, .34) 0%, rgba(58, 48, 32, 0) 70%); }
+  .stage canvas { position: relative; z-index: 1; display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+  .shadowless .stage::after { display: none; }
+
+  .cap { padding: 11px 4px 3px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .cap h3 { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: 21px; letter-spacing: .06em; color: #f1ecdf; line-height: 1.25; }
+  .cap .sub { margin: 5px 0 0; font-size: 10.5px; line-height: 1.65; letter-spacing: .04em; color: var(--muted); word-break: break-all; }
+  .cap .sub b { color: #c8b78f; font-weight: 500; }
+  .cap .tag { flex: 0 0 auto; font-size: 10px; letter-spacing: .12em; color: var(--gold); border: 1px solid #4a4028; background: #221f17; padding: 3px 7px; border-radius: 2px; white-space: nowrap; margin-top: 2px; }
+  .cap .tag.red { color: #e08a70; border-color: #5a3226; background: #251b17; }
+  .cap .tag.teal { color: #9fc3bb; border-color: #2f4a46; background: #16211f; }
+  .card.light-card { background: linear-gradient(180deg, #f6f1e5, #ece5d5); border-color: #c9bea7; box-shadow: 0 16px 30px -22px rgba(0,0,0,.9); }
+  .card.light-card .cap h3 { color: #2e2a21; }
+  .card.light-card .cap .sub { color: #7c7566; }
+  .card.light-card .cap .sub b { color: #8a6d3a; }
+  .card.light-card .cap .tag { color: #8a6d3a; border-color: #d3c3a1; background: #f5eedd; }
+  .card.light-card::before, .card.light-card::after { border-color: #a98b52; }
+
+  /* light section wrapper */
+  .paper-wrap {
+    background: linear-gradient(180deg, #e9e2d0, #e0d8c3);
+    border-radius: 8px; padding: 26px 26px 22px; position: relative;
+    box-shadow: 0 24px 50px -30px rgba(0,0,0,.85), inset 0 0 0 1px rgba(255,255,255,.4);
+    color: #2e2a21;
+  }
+  .paper-wrap::before { content: ''; position: absolute; inset: 10px; border: 1px solid rgba(120, 100, 62, .28); border-radius: 4px; pointer-events: none; }
+  .paper-wrap .sec-head { position: relative; }
+  .paper-wrap .sec-head h2 { color: #2c2820; }
+  .paper-wrap .sec-head .sub { color: #8b8270; }
+  .paper-wrap .sec-head .rule { background: linear-gradient(90deg, #b9ac92, rgba(185,172,146,0)); }
+  .paper-wrap .sec-head .no { background: #8f3827; color: #f6eddc; }
+  .paper-wrap .sec-head .hint { color: #7e7665; }
+  .paper-wrap .sec-head .hint b { color: #8a5a2a; }
+  .paper-wrap .card.light-card { background: rgba(255, 252, 245, .62); box-shadow: 0 10px 20px -16px rgba(80, 60, 30, .6); }
+
+  /* dye swatches */
+  .dye-legend { display: flex; flex-wrap: wrap; gap: 10px 14px; margin: 0 0 18px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 4px; background: rgba(23,30,35,.72); }
+  .dye-legend .sw { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #cfd3ce; letter-spacing: .04em; }
+  .dye-legend .chip { width: 18px; height: 18px; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.25), 0 2px 6px rgba(0,0,0,.4); }
+  .dye-legend .hex { color: var(--muted); font-size: 10.5px; letter-spacing: .06em; }
+  .dye-block-title { display: flex; align-items: center; gap: 10px; margin: 22px 0 12px; font-family: var(--f-display); font-size: 18px; letter-spacing: .08em; color: #e6dfd0; }
+  .dye-block-title:first-of-type { margin-top: 4px; }
+  .dye-block-title .dot { width: 8px; height: 8px; background: var(--cinnabar); transform: rotate(45deg); }
+  .dye-block-title small { font-family: var(--f-body); font-size: 11px; color: var(--muted); letter-spacing: .06em; font-weight: 400; }
+
+  /* light/dark compare */
+  .compare { border-radius: 6px; padding: 18px 20px 16px; position: relative; }
+  .compare.dark { background: linear-gradient(180deg, #1a2328 0%, #10161a 100%); border: 1px solid var(--line); }
+  .compare.light { background: linear-gradient(180deg, #f4eee1 0%, #e4dcc9 100%); border: 1px solid #cfc4ae; margin-top: 18px; }
+  .compare .label { position: absolute; top: 16px; left: 22px; font-size: 11px; letter-spacing: .24em; color: var(--muted); }
+  .compare.light .label { color: #7e7563; }
+  .compare .inner { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; padding-top: 26px; }
+  .compare .cell { display: flex; flex-direction: column; align-items: center; }
+  .compare .cell canvas { display: block; image-rendering: pixelated; }
+  .compare .cell .nm { margin-top: 8px; font-family: var(--f-display); font-size: 17px; letter-spacing: .08em; }
+  .compare.dark .cell .nm { color: #ece6d8; }
+  .compare.light .cell .nm { color: #34302a; }
+  .compare .cell .nb { font-size: 10px; letter-spacing: .1em; color: var(--muted); margin-top: 2px; }
+  .compare.light .cell .nb { color: #837b6b; }
+
+  /* closeups */
+  .face-grid { grid-template-columns: repeat(5, 250px); justify-content: center; }
+  .face-card .crop { position: relative; overflow: hidden; margin: 0 auto; border-radius: 3px; box-shadow: inset 0 0 0 1px #263238; background: radial-gradient(120% 80% at 50% 100%, rgba(70,94,92,.3), transparent 65%), linear-gradient(180deg, #1d262b, #131a1f); }
+  .face-card .crop canvas { position: absolute; image-rendering: pixelated; display: block; }
+  .face-card .cap { justify-content: center; text-align: center; flex-direction: column; align-items: center; gap: 0; }
+  .face-card .cap .sub { margin-top: 6px; }
+
+  /* footer */
+  .footer { margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 30px; align-items: flex-start; }
+  .footer .col { font-size: 11.5px; line-height: 1.9; color: var(--muted); letter-spacing: .03em; max-width: 620px; }
+  .footer .col b { color: #cdd3ce; font-weight: 500; }
+  .footer .col code { font-family: 'SF Mono', 'Menlo', monospace; font-size: 10.5px; color: var(--gold-lt); background: rgba(201,163,92,.08); padding: 1px 5px; border-radius: 2px; }
+  .footer .stamp { font-family: var(--f-brush); color: #b5442c; font-size: 26px; border: 2px solid #a83e2a; padding: 6px 12px; border-radius: 4px; transform: rotate(-2deg); opacity: .92; white-space: nowrap; }
+  .check { color: #93b58f; }
+  .check.bad { color: #e0705a; }
+
+  .note { font-size: 11.5px; color: var(--muted); letter-spacing: .03em; margin: -6px 0 16px; }
+  .note b { color: var(--gold-lt); font-weight: 500; }
+  .paper-wrap .note { color: #7e7565; }
+  .paper-wrap .note b { color: #8a5a2a; }
+</style>
+</head>
+<body>
+<main>
+  <header class="masthead">
+    <div class="seal-mark" aria-hidden="true"><span>燕</span><span>云</span><span>浮</span><span>生</span></div>
+    <div class="masthead-main">
+      <div class="kicker">《燕云浮生录》 · 人物像素设定 <i>/ character sheet · vol. 01</i></div>
+      <h1>衣冠三十一件 <em>与八色染坊</em></h1>
+      <p class="lede">宋制交领右衽、层叠衣襟、披风与兵刃。人物清瘦俊逸、气质中性：<b>96 × 128</b> 逻辑像素，透明底，脚底落在 <b>y≈121</b>，横向居中于 x≈48。低饱和墨青、月白、朱砂、赭石、松绿、玄金；像素块明确，4× 放大仍耐看。</p>
+    </div>
+    <div class="masthead-side">
+      <div class="meta-row"><span>衣袍 / 外氅 / 发冠</span><b>8 · 6 · 6</b></div>
+      <div class="meta-row"><span>面饰 / 兵刃 / 染坊</span><b>5 · 6 · 8</b></div>
+      <div class="meta-row"><span>部件合计</span><b>31</b><span>含“不披 / 素面 / 空手”</span></div>
+      <div class="meta-row"><span>绘制</span><b>纯 Canvas</b><span>零外部资源</span></div>
+    </div>
+  </header>
+
+  <section class="block" id="looks">
+    <div class="sec-head"><span class="no">壹</span><h2>八套完整造型</h2><span class="sub">eight complete looks</span><span class="rule"></span><span class="hint">4× 放大 · 深色底 · 每套 <b>robe / cloak / hair / face / weapon / dye</b> 完整叠加</span></div>
+    <div class="grid g4" id="looks-grid"></div>
+  </section>
+
+  <section class="block paper-wrap" id="robes">
+    <div class="sec-head"><span class="no">贰</span><h2>衣袍 · 八件</h2><span class="sub">robes</span><span class="rule"></span><span class="hint">浅色底对照 · <b>robe_none 不存在</b>，统一 hair_bun / 无氅 / 空手 / 原色</span></div>
+    <p class="note">每件袍保留主色与轮廓：<b>墨染青衫</b>窄袖长衫、<b>竹影素衣</b>浅青开襟、<b>烟雨绯衣</b>绯红宽袖 + 月白内裙、<b>听雨掌柜</b>短袄围裳挽袖、<b>夜行玄衣</b>窄袖束腕短摆、<b>燕云玄甲</b>鳞甲肩甲战袍、<b>金缕华服</b>玄黑金线云鹤、<b>雪落白裘</b>霜白毛领。</p>
+    <div class="grid g4" id="robes-grid"></div>
+  </section>
+
+  <section class="block" id="cloaks">
+    <div class="sec-head"><span class="no">叁</span><h2>外氅 · 六式</h2><span class="sub">cloaks</span><span class="rule"></span><span class="hint">墨衣 + hair_pony + 空手；披风在身后铺开，肩领压在内层之上，<b>不全遮腰线</b></span></div>
+    <div class="grid g3" id="cloaks-grid"></div>
+  </section>
+
+  <section class="block" id="hairs">
+    <div class="sec-head"><span class="no">肆</span><h2>发冠 · 六式</h2><span class="sub">hair &amp; headwear</span><span class="rule"></span><span class="hint">墨衣 + 无氅 + 空手；后发、发髻、斗笠、步摇、侧辫的轮廓各不相同</span></div>
+    <div class="grid g3" id="hairs-grid"></div>
+  </section>
+
+  <section class="block" id="faces">
+    <div class="sec-head"><span class="no">伍</span><h2>面饰 · 五式</h2><span class="sub">face details · 7× close-up</span><span class="rule"></span><span class="hint">同一 <b>hair_pony</b> + 墨衣，裁切头部 7× 放大：烟纱半掩 / 玄铁半面 / 花钿 / 剑痕</span></div>
+    <div class="grid face-grid" id="faces-grid"></div>
+  </section>
+
+  <section class="block" id="weapons">
+    <div class="sec-head"><span class="no">陆</span><h2>兵刃 · 六式</h2><span class="sub">weapons</span><span class="rule"></span><span class="hint">墨衣 + hair_bun + 无氅；空手 / 剑 / 刀 / 扇 / 伞 / 笛，均以右手（画面右侧）自然持握，不遮脸、不出框</span></div>
+    <div class="grid g3" id="weapons-grid"></div>
+  </section>
+
+  <section class="block" id="dyes">
+    <div class="sec-head"><span class="no">柒</span><h2>染坊 · 八色</h2><span class="sub">dyes · accent replacement only</span><span class="rule"></span><span class="hint">染料只换 <b>镶边 / 腰带 / 内衬 / 披风里衬与镶边 / 穗子</b>，主色与纹样轮廓保留</span></div>
+    <div class="dye-legend" id="dye-legend"></div>
+    <div class="dye-block-title"><span class="dot"></span>玄黑锦袍 × 玄色短氅 <small>robe_gold + cloak_ink + hair_loose —— 金线、腰带、里衬被染色；黑锦主色不变</small></div>
+    <div class="grid dye-grid" id="dye-gold-grid"></div>
+    <div class="dye-block-title"><span class="dot"></span>墨染青衫 × 玄色短氅 <small>robe_ink + cloak_ink + hair_bun —— 青瓷镶边、束腰、短氅里衬被染色；墨青主色不变</small></div>
+    <div class="grid dye-grid" id="dye-ink-grid"></div>
+  </section>
+
+  <section class="block" id="compare">
+    <div class="sec-head"><span class="no">捌</span><h2>明暗对照 · 5× 细部</h2><span class="sub">light / dark &amp; close inspection</span><span class="rule"></span><span class="hint">同一套造型在深底与浅底上的可读性；5× 放大检视像素块与描边</span></div>
+    <div class="compare dark">
+      <span class="label">DARK · 深色场景底</span>
+      <div class="inner" id="compare-dark"></div>
+    </div>
+    <div class="compare light">
+      <span class="label">LIGHT · 浅色纸张底</span>
+      <div class="inner" id="compare-light"></div>
+    </div>
+    <div class="grid g3" id="zoom-grid" style="margin-top: 22px;"></div>
+  </section>
+
+
+  <section class="block" id="ui-size">
+    <div class="sec-head"><span class="no">玖</span><h2>实机尺寸 · 高约 250px</h2><span class="sub">in-game size · 2.5×</span><span class="rule"></span><span class="hint">八套造型缩到与主界面相同的人物高度，检查脸、披风、斗笠、折扇、伞、半面与金缕华服的可读性</span></div>
+    <div class="compare dark" style="padding-bottom: 20px;">
+      <span class="label">IN-GAME · 人物高约 250px（2.5×）</span>
+      <div class="inner" id="ui-grid" style="grid-template-columns: repeat(4, 1fr); gap: 10px 8px; padding-top: 24px;"></div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="col">
+      <b>API</b> · <code>CHAR_W = 96</code> <code>CHAR_H = 128</code> <code>drawCharacter(ctx, outfit, opts)</code> <code>renderCharacter(canvas, outfit, opts)</code>。未知 id 安全回退：robe→robe_ink、cloak→cloak_none、hair→hair_bun、face→face_none、weapon→weapon_none、dye→dye_none。<br>
+      <b>叠放</b>：人物以透明底绘制，脚底最后一行像素为 y=120（底边 y=121），头顶发饰最高约 y=12；可整幅叠在 480×270 场景左侧，脚底贴地。<br>
+      <b>自检</b>：<span id="check-result">…</span>
+    </div>
+    <div class="col">
+      <b>实现</b> · 自写 96×128 RGBA 像素缓冲与整数扫描线多边形、描边、蒙版上色；整幅像素图缓存到离屏 canvas。每件衣袍/发冠/面饰/兵刃均按 id 独立绘制（衣袍 8 + 外氅 6 + 发冠 6 + 面饰 5 + 兵刃 6 = 31 件，另 8 染料），<b>纯 Canvas，无外部图片/字体资源参与画面</b>。<br>
+      <b>性能</b> · 整幅 96×128 像素图按穿搭缓存为离屏 canvas；缓存命中时 <code>drawCharacter</code> 仅一次 <code>drawImage</code>（实测 &lt;0.01 ms），首次新组合约 5–12 ms（含建缓冲与离屏 canvas，视机器负载浮动）。<br>
+      <b>限制</b> · 人物以 96×128 为最终逻辑分辨率，以最近邻放大；不做眨眼/行走动画。染色作用于衣袍镶边、腰带、内衬可见处、外氅里衬与镶边、腰间穗子；竹影的竹叶与竹青细线、兵刃自身穗子（青瓷剑穗 / 赤红刀穗 / 青玉流苏）与发冠金银饰保持原色，以保留衣袍/兵器/发冠辨识度。
+    </div>
+    <div class="stamp">燕云浮生录</div>
+  </footer>
+</main>
+
+<script type="module">
+import { CHAR_W, CHAR_H, renderCharacter, drawCharacter } from '../js/characters.js';
+
+const DYE_LIST = [
+  { id: 'dye_none', name: '原色', color: '#c9a66b', desc: '保留每件衣袍原配点缀色' },
+  { id: 'dye_ink', name: '墨青', color: '#3f5960', desc: '沉静墨青' },
+  { id: 'dye_cinnabar', name: '朱砂', color: '#b5442c', desc: '朱砂点染' },
+  { id: 'dye_moon', name: '月白', color: '#e6e0cf', desc: '月白清辉' },
+  { id: 'dye_gold', name: '玄金', color: '#c8a15a', desc: '玄金暗纹' },
+  { id: 'dye_pine', name: '松绿', color: '#5a7355', desc: '松绿苍翠' },
+  { id: 'dye_violet', name: '绛紫', color: '#7b4f6a', desc: '绛紫沉艳' },
+  { id: 'dye_ash', name: '烟灰', color: '#7e827c', desc: '烟灰素净' },
+];
+
+const LOOKS = [
+  { name: '墨衣问剑', sub: '墨染青衫 · 玄色短氅 · 高马尾 · 青锋剑', tag: '清雅 / 侠气', outfit: { robe: 'robe_ink', cloak: 'cloak_ink', hair: 'hair_pony', face: 'face_none', weapon: 'weapon_sword', dye: 'dye_none' } },
+  { name: '听雨掌柜', sub: '听雨掌柜 · 束发玉冠 · 折扇 · 松绿', tag: '烟火 / 清雅', outfit: { robe: 'robe_merchant', cloak: 'cloak_none', hair: 'hair_bun', face: 'face_none', weapon: 'weapon_fan', dye: 'dye_pine' } },
+  { name: '烟雨绯衣', sub: '烟雨绯衣 · 朱砂披风 · 金凤步摇 · 花钿 · 折扇', tag: '华贵 / 清雅', outfit: { robe: 'robe_rain', cloak: 'cloak_crimson', hair: 'hair_phoenix', face: 'face_mark', weapon: 'weapon_fan', dye: 'dye_gold' } },
+  { name: '金缕华服', sub: '金缕华服 · 半披长发 · 花钿 · 玄金', tag: '华贵', outfit: { robe: 'robe_gold', cloak: 'cloak_none', hair: 'hair_loose', face: 'face_mark', weapon: 'weapon_none', dye: 'dye_none' } },
+  { name: '雪落白裘', sub: '雪落白裘 · 半披长发 · 玉笛 · 原色', tag: '清雅 / 隐逸', outfit: { robe: 'robe_white', cloak: 'cloak_none', hair: 'hair_loose', face: 'face_none', weapon: 'weapon_flute', dye: 'dye_none' } },
+  { name: '燕云玄甲', sub: '燕云玄甲 · 玄色短氅 · 边关辫发 · 玄铁半面 · 雁翎刀', tag: '侠气 / 华贵', outfit: { robe: 'robe_armor', cloak: 'cloak_ink', hair: 'hair_braid', face: 'face_mask', weapon: 'weapon_saber', dye: 'dye_cinnabar' } },
+  { name: '夜行衣', sub: '夜行玄衣 · 高马尾 · 剑痕 · 空手 · 原色', tag: '侠气 / 隐逸', outfit: { robe: 'robe_night', cloak: 'cloak_none', hair: 'hair_pony', face: 'face_scar', weapon: 'weapon_none', dye: 'dye_none' } },
+  { name: '竹影听雨', sub: '竹影素衣 · 青竹氅 · 斗笠 · 烟纱半掩 · 油纸伞', tag: '清雅 / 隐逸', outfit: { robe: 'robe_bamboo', cloak: 'cloak_bamboo', hair: 'hair_hat', face: 'face_veil', weapon: 'weapon_umbrella', dye: 'dye_moon' } },
+];
+
+const ROBES = [
+  { id: 'robe_ink', name: '墨染青衫', use: '窄袖长衫 · 墨青 / 月白 / 青瓷束腰' },
+  { id: 'robe_bamboo', name: '竹影素衣', use: '浅青长衫 · 竹青滚边 · 开襟叠摆' },
+  { id: 'robe_rain', name: '烟雨绯衣', use: '绯红宽袖 · 月白内裙 · 织金滚边' },
+  { id: 'robe_merchant', name: '听雨掌柜', use: '赭石短袄 · 米白内衬 · 墨绿围裳 · 挽袖' },
+  { id: 'robe_night', name: '夜行玄衣', use: '玄黑窄袖劲装 · 靛青束腰 · 束腕' },
+  { id: 'robe_armor', name: '燕云玄甲', use: '玄铁鳞甲 · 赭红战袍 · 肩甲护腕' },
+  { id: 'robe_gold', name: '金缕华服', use: '玄黑锦袍 · 金线云鹤 · 金玉腰带 · 宽袖' },
+  { id: 'robe_white', name: '雪落白裘', use: '霜白厚袍 · 冰蓝内衫 · 白毛领 · 银线暗纹' },
+];
+
+const CLOAKS = [
+  { id: 'cloak_none', name: '不披', use: '无外氅，衣袍轮廓全露' },
+  { id: 'cloak_ink', name: '玄色短氅', use: '炭黑短披风 · 青灰里衬 · 下摆利落' },
+  { id: 'cloak_bamboo', name: '青竹氅', use: '淡青长氅 · 竹叶暗纹 · 轻薄飘逸' },
+  { id: 'cloak_crimson', name: '朱砂披风', use: '朱红长披风 · 金边 · 肩部微蓬' },
+  { id: 'cloak_white', name: '雪狐裘', use: '雪白毛领长裘 · 冰蓝里衬' },
+  { id: 'cloak_grey', name: '远山灰氅', use: '灰蓝长氅 · 高领连帽 · 低调远行' },
+];
+
+const HAIRS = [
+  { id: 'hair_bun', name: '束发玉冠', use: '高束发髻 · 玉冠玉簪 · 鬓角干净' },
+  { id: 'hair_pony', name: '高马尾', use: '高马尾垂至肩背 · 银环束发' },
+  { id: 'hair_loose', name: '半披长发', use: '半束半披 · 素银流苏发簪' },
+  { id: 'hair_hat', name: '斗笠', use: '宽檐竹编斗笠压眉 · 编织纹与阴影' },
+  { id: 'hair_phoenix', name: '金凤步摇', use: '高髻 · 金凤衔珠 · 两侧垂珠流苏' },
+  { id: 'hair_braid', name: '边关辫发', use: '侧编发辫 · 红绳铜珠 · 额前碎发' },
+];
+
+const FACES = [
+  { id: 'face_none', name: '素面', use: '细眉、清晰眼形、浅笑，暖白肤色' },
+  { id: 'face_veil', name: '烟纱半掩', use: '月白轻纱掩口鼻 · 只露眉眼' },
+  { id: 'face_mask', name: '玄铁半面', use: '暗铁半面 · 旧金錾边 · 暗红云纹 · 露一眼' },
+  { id: 'face_mark', name: '花钿', use: '额间朱砂花 · 眼尾淡红 · 眉心一点' },
+  { id: 'face_scar', name: '剑痕', use: '眉骨至颧骨浅疤 · 眉尾断口' },
+];
+
+const WEAPONS = [
+  { id: 'weapon_none', name: '空手', use: '自然垂手，无兵刃' },
+  { id: 'weapon_sword', name: '青锋剑', use: '三尺直剑 · 青锋 · 青瓷剑穗' },
+  { id: 'weapon_saber', name: '雁翎刀', use: '弧背雁翎刀 · 铜环刀首 · 赤红刀穗' },
+  { id: 'weapon_fan', name: '折扇', use: '洒金折扇半展 · 墨竹远山扇面' },
+  { id: 'weapon_umbrella', name: '油纸伞', use: '二十四骨青灰油纸伞 · 烟雨远山' },
+  { id: 'weapon_flute', name: '玉笛', use: '白玉短笛斜持 · 青玉流苏' },
+];
+
+const stageClass = (stage) => stage === 'light' ? 'stage light' : stage === 'mist' ? 'stage mist' : 'stage dark';
+const cardClass = (stage) => stage === 'light' ? 'card light-card' : 'card';
+
+// 生成一张人物 canvas，CSS 放大到整数倍
+function makeChar(outfit, scale) {
+  const canvas = document.createElement('canvas');
+  canvas.style.width = CHAR_W * scale + 'px';
+  canvas.style.height = CHAR_H * scale + 'px';
+  renderCharacter(canvas, outfit);
+  return canvas;
+}
+
+function makeCard({ outfit, name, sub, tag, stage = 'dark', scale = 4, tagClass = '' }) {
+  const card = document.createElement('article');
+  card.className = cardClass(stage);
+  const st = document.createElement('div');
+  st.className = stageClass(stage);
+  st.appendChild(makeChar(outfit, scale));
+  const cap = document.createElement('div');
+  cap.className = 'cap';
+  const left = document.createElement('div');
+  const h3 = document.createElement('h3'); h3.textContent = name;
+  const p = document.createElement('p'); p.className = 'sub'; p.innerHTML = sub;
+  left.append(h3, p);
+  cap.appendChild(left);
+  if (tag) { const t = document.createElement('span'); t.className = 'tag ' + tagClass; t.textContent = tag; cap.appendChild(t); }
+  card.append(st, cap);
+  return card;
+}
+
+function fill(sel, nodes) {
+  const box = document.querySelector(sel);
+  for (const n of nodes) box.appendChild(n);
+}
+
+/* ---- 壹 · 八套完整造型 ---- */
+fill('#looks-grid', LOOKS.map((l) => makeCard({
+  outfit: l.outfit, name: l.name,
+  sub: l.sub + '<br><b>' + [l.outfit.robe, l.outfit.cloak, l.outfit.hair, l.outfit.face, l.outfit.weapon, l.outfit.dye].join(' · ') + '</b>',
+  tag: l.tag, stage: 'dark', scale: 4,
+})));
+
+/* ---- 贰 · 衣袍（浅底） ---- */
+fill('#robes-grid', ROBES.map((r) => makeCard({
+  outfit: { robe: r.id, cloak: 'cloak_none', hair: 'hair_bun', face: 'face_none', weapon: 'weapon_none', dye: 'dye_none' },
+  name: r.name, sub: r.use + '<br><b>' + r.id + '</b>', tag: 'robe', stage: 'light', scale: 4, tagClass: 'teal',
+})));
+
+/* ---- 叁 · 外氅 ---- */
+fill('#cloaks-grid', CLOAKS.map((c) => makeCard({
+  outfit: { robe: 'robe_ink', cloak: c.id, hair: 'hair_pony', face: 'face_none', weapon: 'weapon_none', dye: 'dye_none' },
+  name: c.name, sub: c.use + '<br><b>' + c.id + '</b>', tag: 'cloak', stage: 'dark', scale: 4,
+})));
+
+/* ---- 肆 · 发冠 ---- */
+fill('#hairs-grid', HAIRS.map((h) => makeCard({
+  outfit: { robe: 'robe_ink', cloak: 'cloak_none', hair: h.id, face: 'face_none', weapon: 'weapon_none', dye: 'dye_none' },
+  name: h.name, sub: h.use + '<br><b>' + h.id + '</b>', tag: 'hair', stage: 'dark', scale: 4,
+})));
+
+/* ---- 伍 · 面饰（7× 头部裁切） ---- */
+const CROP = { x: 32, y: 7, w: 32, h: 55, scale: 7 };
+for (const f of FACES) {
+  const card = document.createElement('article');
+  card.className = 'card face-card';
+  const crop = document.createElement('div');
+  crop.className = 'crop';
+  crop.style.width = CROP.w * CROP.scale + 'px';
+  crop.style.height = CROP.h * CROP.scale + 'px';
+  const canvas = document.createElement('canvas');
+  canvas.style.width = CHAR_W * CROP.scale + 'px';
+  canvas.style.height = CHAR_H * CROP.scale + 'px';
+  canvas.style.left = -CROP.x * CROP.scale + 'px';
+  canvas.style.top = -CROP.y * CROP.scale + 'px';
+  renderCharacter(canvas, { robe: 'robe_ink', cloak: 'cloak_none', hair: 'hair_pony', face: f.id, weapon: 'weapon_none', dye: 'dye_none' });
+  crop.appendChild(canvas);
+  const cap = document.createElement('div');
+  cap.className = 'cap';
+  cap.innerHTML = `<div><h3>${f.name}</h3><p class="sub">${f.use}<br><b>${f.id}</b></p></div>`;
+  card.append(crop, cap);
+  document.querySelector('#faces-grid').appendChild(card);
+}
+
+/* ---- 陆 · 兵刃 ---- */
+fill('#weapons-grid', WEAPONS.map((w) => makeCard({
+  outfit: { robe: 'robe_ink', cloak: 'cloak_none', hair: 'hair_bun', face: 'face_none', weapon: w.id, dye: 'dye_none' },
+  name: w.name, sub: w.use + '<br><b>' + w.id + '</b>', tag: 'weapon', stage: 'dark', scale: 4,
+})));
+
+/* ---- 柒 · 染坊 ---- */
+const legend = document.querySelector('#dye-legend');
+for (const d of DYE_LIST) {
+  const sw = document.createElement('div');
+  sw.className = 'sw';
+  sw.innerHTML = `<span class="chip" style="background:${d.color}"></span><span>${d.name}</span><span class="hex">${d.color}</span>`;
+  legend.appendChild(sw);
+}
+const dyeCard = (d, robe, base) => makeCard({
+  outfit: { ...base, dye: d.id },
+  name: d.name,
+  sub: d.desc + ' · <b>' + d.id + '</b>',
+  tag: d.color, stage: robe === 'robe_gold' ? 'dark' : 'dark', scale: 3, tagClass: '',
+});
+fill('#dye-gold-grid', DYE_LIST.map((d) => dyeCard(d, 'robe_gold', { robe: 'robe_gold', cloak: 'cloak_ink', hair: 'hair_loose', face: 'face_none', weapon: 'weapon_none' })));
+fill('#dye-ink-grid', DYE_LIST.map((d) => dyeCard(d, 'robe_ink', { robe: 'robe_ink', cloak: 'cloak_ink', hair: 'hair_bun', face: 'face_none', weapon: 'weapon_none' })));
+
+/* ---- 捌 · 明暗对照 ---- */
+const COMPARE = [
+  LOOKS[0], LOOKS[4], LOOKS[3], LOOKS[5],
+];
+for (const [sel, cls] of [['#compare-dark', 'dark'], ['#compare-light', 'light']]) {
+  const box = document.querySelector(sel);
+  for (const l of COMPARE) {
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    const c = makeChar(l.outfit, 3);
+    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = l.name;
+    const nb = document.createElement('div'); nb.className = 'nb'; nb.textContent = l.tag;
+    cell.append(c, nm, nb);
+    box.appendChild(cell);
+  }
+}
+
+/* ---- 5× 细节 ---- */
+const ZOOMS = [
+  { ...LOOKS[0], stage: 'dark' },
+  { ...LOOKS[7], stage: 'mist' },
+  { ...LOOKS[2], stage: 'dark' },
+];
+fill('#zoom-grid', ZOOMS.map((l) => makeCard({
+  outfit: l.outfit, name: l.name + ' · 5×', sub: l.sub + '<br><b>' + [l.outfit.robe, l.outfit.cloak, l.outfit.hair, l.outfit.face, l.outfit.weapon, l.outfit.dye].join(' · ') + '</b>',
+  tag: l.tag, stage: l.stage, scale: 5,
+})));
+
+/* ---- 玖 · 实机尺寸（人物高约 250px） ---- */
+for (const l of LOOKS) {
+  const cell = document.createElement('div');
+  cell.className = 'cell';
+  const c = makeChar(l.outfit, 2.5);
+  const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = l.name;
+  nm.style.fontSize = '14px';
+  const nb = document.createElement('div'); nb.className = 'nb'; nb.textContent = l.tag;
+  cell.append(c, nm, nb);
+  document.querySelector('#ui-grid').appendChild(cell);
+}
+
+/* ---- 自检：31 件部件 + 8 染料全部可绘制；未知 id 回退；计时 ---- */
+(async () => {
+  const results = [];
+  const all = [
+    ...ROBES.map((x) => ({ robe: x.id })),
+    ...CLOAKS.filter((x) => x.id !== 'cloak_none').map((x) => ({ cloak: x.id })),
+    ...HAIRS.map((x) => ({ hair: x.id })),
+    ...FACES.map((x) => ({ face: x.id })),
+    ...WEAPONS.filter((x) => x.id !== 'weapon_none').map((x) => ({ weapon: x.id })),
+    ...DYE_LIST.map((x) => ({ dye: x.id })),
+  ];
+  let ok = 0;
+  for (const part of all) {
+    try {
+      const c = document.createElement('canvas');
+      renderCharacter(c, { robe: 'robe_ink', cloak: 'cloak_ink', hair: 'hair_bun', face: 'face_none', weapon: 'weapon_none', dye: 'dye_none', ...part });
+      const ctx = c.getContext('2d');
+      const data = ctx.getImageData(0, 0, CHAR_W, CHAR_H).data;
+      let alpha = 0;
+      for (let i = 3; i < data.length; i += 4) if (data[i] > 0) alpha++;
+      if (alpha > 100) ok++;
+    } catch (e) { console.error('part failed', part, e); }
+  }
+  // 未知 id 回退
+  let fallbackOk = false;
+  try {
+    const c = document.createElement('canvas');
+    renderCharacter(c, { robe: 'nope', cloak: 'nope', hair: 'nope', face: 'nope', weapon: 'nope', dye: 'nope' });
+    const d = c.getContext('2d').getImageData(0, 0, CHAR_W, CHAR_H).data;
+    let alpha = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) alpha++;
+    fallbackOk = alpha > 1000;
+  } catch (e) { console.error('fallback failed', e); }
+  // 计时（未缓存组合）
+  const outfits = [];
+  for (const r of ROBES) for (const h of HAIRS) outfits.push({ robe: r.id, cloak: 'cloak_ink', hair: h.id, face: 'face_none', weapon: 'weapon_sword', dye: 'dye_gold' });
+  const t0 = performance.now();
+  for (const o of outfits) { const c = document.createElement('canvas'); renderCharacter(c, o, { cache: false }); }
+  const t1 = performance.now();
+  const avg = (t1 - t0) / outfits.length;
+  // 缓存命中计时（drawCharacter 只做一次 drawImage）
+  const cc = document.createElement('canvas'); cc.width = 96; cc.height = 128;
+  const cctx = cc.getContext('2d');
+  for (const o of outfits) drawCharacter(cctx, o);
+  const t2 = performance.now();
+  for (let r = 0; r < 100; r++) for (const o of outfits) drawCharacter(cctx, o);
+  const t3 = performance.now();
+  const hit = (t3 - t2) / (100 * outfits.length);
+  window.__ART_TIMINGS__ = { parts: all.length, ok, fallbackOk, avgUncachedMs: +avg.toFixed(2), cacheHitMs: +hit.toFixed(3), outfits: outfits.length };
+  const el = document.querySelector('#check-result');
+  el.innerHTML = `<span class="${ok === all.length ? 'check' : 'check bad'}">${ok}/${all.length} 部件 / 染料组合可绘制</span> · 未知 id 回退 <span class="${fallbackOk ? 'check' : 'check bad'}">${fallbackOk ? '通过' : '失败'}</span> · 缓存命中 <b>${hit < 0.01 ? '&lt;0.01' : hit.toFixed(2)} ms</b>/次 · 首次新组合约 <b>${avg.toFixed(1)} ms</b>（含离屏 canvas，${outfits.length} 组合实测）`;
+  await document.fonts.ready;
+  window.__ART_READY__ = true;
+})();
+</script>
+</body>
+</html>

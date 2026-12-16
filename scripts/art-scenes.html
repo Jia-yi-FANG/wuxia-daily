@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>燕云浮生录 · 场景与封面预览</title>
+<link rel="stylesheet" href="../node_modules/@fontsource/ma-shan-zheng/chinese-simplified-400.css">
+<link rel="stylesheet" href="../node_modules/@fontsource/zcool-xiaowei/chinese-simplified-400.css">
+<style>
+  :root {
+    --ink: #0a0e15;
+    --ink2: #101620;
+    --paper: #d9d2bf;
+    --paper-dim: #938d7e;
+    --gold: #c9a25c;
+    --gold-hi: #e8c98a;
+    --cinnabar: #b5442c;
+    --cell: 480px;
+    --gap: 12px;
+    --pad: 24px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background:
+      radial-gradient(1200px 700px at 50% -100px, #1a2230 0%, transparent 70%),
+      radial-gradient(900px 600px at 85% 40%, #171b22 0%, transparent 70%),
+      var(--ink);
+    color: var(--paper);
+    font-family: "ZCOOL XiaoWei", "Songti SC", "STSong", serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { width: 2004px; margin: 0 auto; padding: 30px var(--pad) 46px; }
+
+  /* ---------- 页眉 ---------- */
+  .masthead {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    padding-bottom: 16px; margin-bottom: 22px;
+    border-bottom: 1px solid rgba(201, 162, 92, 0.28);
+    position: relative;
+  }
+  .masthead::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(201, 162, 92, 0.35), transparent);
+  }
+  .brand { display: flex; align-items: baseline; gap: 16px; }
+  .brand h1 {
+    margin: 0; font-family: "Ma Shan Zheng", "Kaiti SC", "STKaiti", serif;
+    font-weight: 400; font-size: 42px; letter-spacing: 4px; color: var(--gold-hi);
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
+  }
+  .brand .sub { font-size: 14px; color: var(--paper-dim); letter-spacing: 3px; }
+  .meta { text-align: right; font-size: 13px; line-height: 1.7; color: var(--paper-dim); letter-spacing: 1px; }
+  .meta b { color: var(--gold); font-weight: 400; }
+
+  /* ---------- 封面 ---------- */
+  .hero { display: flex; justify-content: center; margin-bottom: 34px; }
+  .hero-frame {
+    position: relative; width: 960px; height: 540px;
+    border: 1px solid rgba(201, 162, 92, 0.42);
+    box-shadow: 0 0 0 5px #0b0f16, 0 0 0 6px rgba(201, 162, 92, 0.2), 0 28px 60px rgba(0, 0, 0, 0.6);
+    background: #060a12; overflow: hidden;
+  }
+  .hero-frame canvas {
+    display: block; width: 960px; height: 540px; image-rendering: pixelated;
+  }
+  .title-demo {
+    position: absolute; left: 58px; top: 34px; bottom: 32px;
+    display: flex; align-items: flex-start; gap: 16px; pointer-events: none;
+    text-shadow: 0 3px 0 rgba(4, 8, 15, 0.85), 0 0 26px rgba(4, 8, 15, 0.9);
+  }
+  .td-main {
+    writing-mode: vertical-rl; text-orientation: upright;
+    font-family: "Ma Shan Zheng", "Kaiti SC", "STKaiti", serif;
+    font-size: 84px; line-height: 1.06; letter-spacing: 2px;
+    color: #f4e8cc;
+    text-shadow: 0 3px 0 rgba(4, 8, 15, 0.9), 0 0 30px rgba(4, 8, 15, 0.95), 0 0 14px rgba(240, 200, 130, 0.35);
+  }
+  .td-side { display: flex; flex-direction: column; align-items: center; gap: 18px; padding-top: 10px; }
+  .td-tag {
+    writing-mode: vertical-rl; text-orientation: upright;
+    font-size: 19px; letter-spacing: 7px; color: #e2c58e;
+    padding: 12px 5px; border-left: 1px solid rgba(201, 162, 92, 0.55); border-right: 1px solid rgba(201, 162, 92, 0.55);
+  }
+  .td-seal {
+    width: 38px; height: 38px; border-radius: 4px;
+    background: #b5442c; color: #f8ecd6; font-size: 13px; line-height: 17px;
+    display: flex; flex-wrap: wrap; align-content: center; justify-content: center;
+    letter-spacing: 0; padding: 3px; text-align: center; font-family: "ZCOOL XiaoWei", serif;
+    box-shadow: 0 0 0 2px rgba(181, 68, 44, 0.35), inset 0 0 0 1px rgba(255, 240, 210, 0.35);
+    text-shadow: none; transform: rotate(-2deg);
+  }
+  .td-seal span { width: 50%; }
+  .td-latin {
+    writing-mode: vertical-rl; font-size: 10px; letter-spacing: 6px; color: rgba(232, 213, 176, 0.72);
+    text-transform: uppercase; font-family: Georgia, "Times New Roman", serif; padding-top: 8px;
+  }
+  .td-rule { position: absolute; left: 44px; top: 30px; bottom: 30px; width: 1px; background: linear-gradient(180deg, transparent, rgba(201, 162, 92, 0.45) 15%, rgba(201, 162, 92, 0.45) 85%, transparent); }
+  .hero-cap {
+    display: flex; justify-content: space-between; align-items: baseline;
+    width: 960px; margin: 8px auto 0; font-size: 12.5px; color: var(--paper-dim); letter-spacing: 1px;
+  }
+  .hero-cap b { color: var(--gold); font-weight: 400; }
+  .hero-col { display: flex; flex-direction: column; align-items: center; }
+
+  /* ---------- 分节 ---------- */
+  .sec-head {
+    display: flex; align-items: baseline; gap: 14px; margin: 34px 0 14px;
+    padding-bottom: 8px; border-bottom: 1px solid rgba(201, 162, 92, 0.22);
+  }
+  .sec-head .num {
+    font-family: "Ma Shan Zheng", "Kaiti SC", serif; font-size: 26px; color: var(--cinnabar);
+    width: 34px; height: 34px; line-height: 34px; text-align: center;
+    border: 1px solid rgba(181, 68, 44, 0.6); border-radius: 3px;
+    background: rgba(181, 68, 44, 0.12); align-self: center;
+  }
+  .sec-head h2 { margin: 0; font-size: 23px; font-weight: 400; letter-spacing: 3px; color: var(--gold-hi); font-family: "ZCOOL XiaoWei", serif; }
+  .sec-head small { font-size: 12.5px; color: var(--paper-dim); letter-spacing: 1.5px; }
+  .sec-head .spacer { flex: 1; }
+  .sec-head .legend { font-size: 12px; color: var(--paper-dim); letter-spacing: 1px; display: flex; gap: 14px; align-items: center; }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 1px; margin-right: 5px; vertical-align: -1px; }
+
+  /* ---------- 场景行 ---------- */
+  .row { margin-bottom: 22px; }
+  .rowhead { display: flex; align-items: baseline; gap: 12px; margin-bottom: 7px; }
+  .row-name { font-family: "Ma Shan Zheng", "Kaiti SC", serif; font-size: 24px; color: #f0e4c8; letter-spacing: 3px; }
+  .row-en { font-size: 11px; color: var(--gold); letter-spacing: 3px; text-transform: uppercase; font-family: Georgia, serif; padding: 0 2px; }
+  .row-desc { font-size: 12.5px; color: var(--paper-dim); letter-spacing: 1.2px; }
+  .row-desc::before { content: "·"; margin-right: 9px; color: rgba(201, 162, 92, 0.6); }
+  .rowhead .rule { flex: 1; height: 1px; background: linear-gradient(90deg, rgba(201, 162, 92, 0.24), transparent); align-self: center; }
+  .rowhead .tag { font-size: 11px; color: var(--paper-dim); letter-spacing: 2px; }
+  .cells { display: grid; grid-template-columns: repeat(4, var(--cell)); gap: var(--gap); }
+  .cell { margin: 0; position: relative; }
+  .cell canvas {
+    display: block; width: 480px; height: 270px; image-rendering: pixelated;
+    background: #05080e; outline: 1px solid rgba(201, 162, 92, 0.16); outline-offset: 0;
+  }
+  .cell figcaption {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 4px 2px 0; font-size: 12px; letter-spacing: 1.5px; color: var(--paper-dim);
+  }
+  .cell figcaption .ph { color: #d8cfb8; }
+  .cell figcaption .ph b { font-weight: 400; font-family: "Ma Shan Zheng", "Kaiti SC", serif; font-size: 17px; color: var(--gold-hi); margin-right: 6px; letter-spacing: 1px; }
+  .cell figcaption .w { color: #9a9486; font-size: 11.5px; }
+  .cell figcaption .w em { font-style: normal; color: var(--cinnabar); }
+  .cell figcaption .w.rain em { color: #7fa2b4; }
+  .cell figcaption .w.snow em { color: #c8d8e4; }
+  .cell figcaption .w.wind em { color: #c9a66b; }
+
+  /* ---------- 页脚 ---------- */
+  footer {
+    margin-top: 34px; padding-top: 16px; border-top: 1px solid rgba(201, 162, 92, 0.24);
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 30px;
+    font-size: 12.5px; color: var(--paper-dim); line-height: 1.9; letter-spacing: 0.6px;
+  }
+  footer b { color: var(--gold); font-weight: 400; }
+  footer code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 11.5px; color: #d8cfb8; background: rgba(255, 255, 255, 0.045); padding: 1px 5px; border-radius: 2px; }
+  .stats { display: flex; gap: 26px; flex-wrap: wrap; }
+  .stat { min-width: 150px; }
+  .stat .k { font-size: 11px; letter-spacing: 2px; color: var(--paper-dim); text-transform: uppercase; }
+  .stat .v { font-size: 19px; color: var(--gold-hi); font-family: Georgia, serif; letter-spacing: 0.5px; }
+  .stat .v small { font-size: 11px; color: var(--paper-dim); font-family: "ZCOOL XiaoWei", serif; margin-left: 4px; }
+  .foot-note { max-width: 780px; }
+  .foot-note .k { color: #d8cfb8; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="masthead">
+    <div class="brand">
+      <h1>燕云浮生录</h1>
+      <span class="sub">场景像素美术 · 自检预览</span>
+    </div>
+    <div class="meta">
+      <b>第一幕 · 汴京烟雨</b> / 场景与封面<br>
+      480 × 270 · 纯 Canvas 像素水墨 · 6 场景 × 4 时辰 × 4 天气 + 标题
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-col">
+      <div class="hero-frame">
+        <canvas id="title" width="480" height="270"></canvas>
+        <div class="td-rule"></div>
+        <div class="title-demo">
+          <div class="td-main">燕云浮生录</div>
+          <div class="td-side">
+            <div class="td-tag">一念江湖 · 半生烟火</div>
+            <div class="td-seal"><span>浮</span><span>生</span></div>
+            <div class="td-latin">TALES OF YANYUN</div>
+          </div>
+        </div>
+      </div>
+      <div class="hero-cap">
+        <span><b>封面 · 月下汴京</b>　左侧约 40% 留白为标题区；图中题字为版式示意，正式标题由页面叠加</span>
+        <span>drawTitleScene(canvas)</span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <span class="num">壹</span>
+      <h2>场景 × 时辰</h2>
+      <small>晴 · 六处地点，晨昏昼夜四时之变</small>
+      <span class="spacer"></span>
+      <div class="legend">
+        <span><i style="background:#f2e6c8"></i>晨</span>
+        <span><i style="background:#6fa8c0"></i>午</span>
+        <span><i style="background:#e08a54"></i>暮</span>
+        <span><i style="background:#1c2c48"></i>夜</span>
+      </div>
+    </div>
+    <div id="phases"></div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <span class="num">贰</span>
+      <h2>天气变体</h2>
+      <small>各场景代表时辰 × 晴 / 雨 / 风 / 雪</small>
+      <span class="spacer"></span>
+      <div class="legend">
+        <span><i style="background:#f6e8c8"></i>晴</span>
+        <span><i style="background:#7fa2b4"></i>雨</span>
+        <span><i style="background:#c9a66b"></i>风</span>
+        <span><i style="background:#e8eef2"></i>雪</span>
+      </div>
+    </div>
+    <div id="weathers"></div>
+    <div class="row">
+      <div class="rowhead"><span class="row-name">夜 · 天气特写</span><span class="row-en">night weather</span><span class="row-desc">雨夜灯火、雪夜寒山、烛窗飞雪、边关夜雪</span><span class="rule"></span><span class="tag">抽取 4 例</span></div>
+      <div class="cells" id="extras"></div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="stats" id="stats">
+      <div class="stat"><div class="k">首次绘制 72 组</div><div class="v" id="s-first">—</div></div>
+      <div class="stat"><div class="k">缓存命中</div><div class="v" id="s-cache">—</div></div>
+      <div class="stat"><div class="k">离屏缓存</div><div class="v" id="s-count">—</div></div>
+    </div>
+    <div class="foot-note">
+      <span class="k">API</span>　<code>SCENE_W = 480</code> · <code>SCENE_H = 270</code> · <code>drawScene(canvas, {scene, phase, weather})</code> · <code>drawTitleScene(canvas)</code> · <code>clearSceneCache()</code><br>
+      场景：<code>tea</code> 听雨茶肆 · <code>street</code> 州桥街市 · <code>training</code> 演武场 · <code>bamboo</code> 寒山竹林 · <code>frontier</code> 燕云关 · <code>gallery</code> 归云阁（衣橱）　｜　时辰：<code>morning / noon / dusk / night</code>　｜　天气：<code>sunny / rain / wind / snow</code><br>
+      人物站位：起居场景约 x 130–200、脚底 y≈236（约画面 36% / 88%）；衣橱 gallery 约 x 144–216、脚底 y≈238（地毯与素墙留白）。全部纯 canvas 绘制，无外部图片；按 scene+phase+weather 缓存离屏画布，重复调用仅一次 drawImage。
+    </div>
+  </footer>
+</div>
+
+<script type="module">
+import { SCENE_W, SCENE_H, drawScene, drawTitleScene, clearSceneCache } from '../js/scenes.js';
+
+const PHASES = [['morning', '晨'], ['noon', '午'], ['dusk', '暮'], ['night', '夜']];
+const WEATHERS = [['sunny', '晴'], ['rain', '雨'], ['wind', '风'], ['snow', '雪']];
+const SCENES = [
+  { id: 'tea', name: '听雨茶肆', en: 'tea', desc: '临河檐廊 · 暖灯青瓦 · 对岸塔影', wPhase: 'dusk' },
+  { id: 'street', name: '州桥街市', en: 'street', desc: '州桥虹桥 · 河市灯火 · 摊位行人', wPhase: 'night' },
+  { id: 'training', name: '演武场', en: 'training', desc: '白墙黛瓦 · 木人桩 · 朱漆大鼓 · 枫与旗', wPhase: 'dusk' },
+  { id: 'bamboo', name: '寒山竹林', en: 'bamboo', desc: '雾竹石径 · 竹亭飞瀑 · 石灯流萤', wPhase: 'morning' },
+  { id: 'frontier', name: '燕云关', en: 'frontier', desc: '关楼长城 · 烽燧赤旗 · 枯树残阳', wPhase: 'dusk' },
+  { id: 'gallery', name: '归云阁', en: 'gallery', desc: '衣橱雅室 · 铜镜烛台 · 屏风衣架', wPhase: 'dusk' },
+];
+const phaseName = Object.fromEntries(PHASES);
+const weatherName = Object.fromEntries(WEATHERS);
+
+function makeCell(scene, phase, weather, opts = {}) {
+  const fig = document.createElement('figure');
+  fig.className = 'cell';
+  const canvas = document.createElement('canvas');
+  canvas.width = SCENE_W;
+  canvas.height = SCENE_H;
+  drawScene(canvas, { scene, phase, weather });
+  fig.appendChild(canvas);
+  const cap = document.createElement('figcaption');
+  if (opts.phaseLabel !== false) {
+    cap.innerHTML = `<span class="ph"><b>${phaseName[phase]}</b>${opts.desc || ''}</span>`;
+  } else {
+    cap.innerHTML = `<span class="ph"><b>${sceneName(scene)}</b>${opts.desc || ''}</span>`;
+  }
+  cap.innerHTML += `<span class="w ${weather}"><em>${weatherName[weather]}</em>${opts.tail || ''}</span>`;
+  fig.appendChild(cap);
+  return fig;
+}
+function sceneName(id) { return (SCENES.find((s) => s.id === id) || {}).name || id; }
+
+// 封面
+drawTitleScene(document.getElementById('title'));
+
+// 场景 × 时辰（晴）
+const phasesEl = document.getElementById('phases');
+for (const s of SCENES) {
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.innerHTML = `<div class="rowhead"><span class="row-name">${s.name}</span><span class="row-en">${s.en}</span><span class="row-desc">${s.desc}</span><span class="rule"></span><span class="tag">${s.id} · sunny</span></div>`;
+  const cells = document.createElement('div');
+  cells.className = 'cells';
+  for (const [p] of PHASES) cells.appendChild(makeCell(s.id, p, 'sunny', { tail: ' · 晴' }));
+  row.appendChild(cells);
+  phasesEl.appendChild(row);
+}
+
+// 天气变体
+const weatherEl = document.getElementById('weathers');
+for (const s of SCENES) {
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.innerHTML = `<div class="rowhead"><span class="row-name">${s.name}</span><span class="row-en">${s.en}</span><span class="row-desc">${phaseName[s.wPhase]}时 · 晴雨风雪</span><span class="rule"></span><span class="tag">${s.id} · ${s.wPhase}</span></div>`;
+  const cells = document.createElement('div');
+  cells.className = 'cells';
+  for (const [w] of WEATHERS) cells.appendChild(makeCell(s.id, s.wPhase, w, { phaseLabel: false, desc: ' · ' + phaseName[s.wPhase] + '时', tail: '' }));
+  row.appendChild(cells);
+  weatherEl.appendChild(row);
+}
+
+// 夜 · 天气特写
+const extraEl = document.getElementById('extras');
+for (const [sc, ph, wth, desc] of [
+  ['street', 'night', 'rain', '州桥雨夜'],
+  ['street', 'night', 'snow', '州桥雪夜'],
+  ['bamboo', 'night', 'snow', '寒山雪夜'],
+  ['gallery', 'night', 'rain', '归云阁雨夜'],
+]) {
+  extraEl.appendChild(makeCell(sc, ph, wth, { phaseLabel: false, desc: ' · ' + desc, tail: '' }));
+}
+
+// 性能采样：先热身 JIT，再清缓存测 96 组首次生成（取两轮中较稳的一轮）与缓存命中
+function measure() {
+  const cv = document.createElement('canvas');
+  const keys = [];
+  for (const s of SCENES) for (const [p] of PHASES) for (const [w] of WEATHERS) keys.push({ scene: s.id, phase: p, weather: w });
+  // 热身（不计入）
+  for (const k of [{ scene: 'tea', phase: 'dusk', weather: 'rain' }, { scene: 'street', phase: 'night', weather: 'snow' }, { scene: 'bamboo', phase: 'morning', weather: 'wind' }, { scene: 'gallery', phase: 'night', weather: 'sunny' }]) drawScene(cv, k);
+  clearSceneCache();
+  let best = null;
+  for (let round = 0; round < 2; round++) {
+    clearSceneCache();
+    const first = [];
+    for (const k of keys) {
+      const t0 = performance.now();
+      drawScene(cv, k);
+      first.push(performance.now() - t0);
+    }
+    const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+    const max = (a) => Math.max(...a);
+    const cur = { first, avg: avg(first), max: max(first) };
+    if (!best || cur.avg < best.avg) best = cur;
+  }
+  const cached = [];
+  for (const k of keys) {
+    const t0 = performance.now();
+    drawScene(cv, k);
+    cached.push(performance.now() - t0);
+  }
+  // 标题
+  clearSceneCache();
+  const tT0 = performance.now();
+  drawTitleScene(cv);
+  const titleFirst = performance.now() - tT0;
+  const tT1 = performance.now();
+  drawTitleScene(cv);
+  const titleCached = performance.now() - tT1;
+  const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  const max = (a) => Math.max(...a);
+  return {
+    count: keys.length + 1,
+    firstAvg: +best.avg.toFixed(1), firstMax: +best.max.toFixed(1),
+    cacheAvg: +avg(cached).toFixed(2), cacheMax: +max(cached).toFixed(2),
+    titleFirst: +titleFirst.toFixed(1), titleCached: +titleCached.toFixed(2),
+    firstTimes: best.first.map((v) => +v.toFixed(1)),
+  };
+}
+const stats = measure();
+window.__sceneStats = stats;
+document.getElementById('s-first').innerHTML = `${stats.firstAvg}<small>ms 均</small> / ${stats.firstMax}<small>ms 峰</small>`;
+document.getElementById('s-cache').innerHTML = `${stats.cacheAvg}<small>ms 均</small> / ${stats.cacheMax}<small>ms 峰</small>`;
+document.getElementById('s-count').innerHTML = `${stats.count}<small>组 480×270 离屏画布</small>`;
+console.log('[scenes] stats', JSON.stringify(stats));
+
+document.fonts.ready.then(() => { window.__ready = true; });
+setTimeout(() => { window.__ready = true; }, 2500);
+</script>
+</body>
+</html>

@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>燕云浮生录 · 一念江湖，半生烟火</title>
+  <meta name="description" content="《燕云浮生录》是一款中国武侠像素风人生经营换装游戏。在汴京听雨茶肆，穿衣、开张、练剑、行侠，把十四日浮生过成你想要的那一卷江湖。">
+  <meta name="theme-color" content="#101512">
+  <link rel="canonical" href="https://jia-yi-fang.github.io/yanyun-fusheng/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="燕云浮生录">
+  <meta property="og:title" content="燕云浮生录 · 一念江湖，半生烟火">
+  <meta property="og:description" content="中国武侠像素风人生经营换装游戏：在汴京开一间听雨茶肆，穿衣、开张、练剑、行侠，把十四日浮生过成你想要的那一卷江湖。">
+  <meta property="og:url" content="https://jia-yi-fang.github.io/yanyun-fusheng/">
+  <meta property="og:image" content="https://jia-yi-fang.github.io/yanyun-fusheng/assets/img/showcase/title.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="燕云浮生录 · 一念江湖，半生烟火">
+  <meta name="twitter:description" content="中国武侠像素风人生经营换装游戏：开茶肆、换衣冠、练剑行侠，过十四日浮生。">
+  <meta name="twitter:image" content="https://jia-yi-fang.github.io/yanyun-fusheng/assets/img/showcase/title.png">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/ma-shan-zheng/ma-shan-zheng-chinese-simplified-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到当前页面</a>
+  <div id="app">
+    <!-- ============ 封面 ============ -->
+    <section id="title-screen" class="screen title-screen" aria-label="燕云浮生录 · 开始界面">
+      <canvas id="title-canvas" class="title-canvas" width="480" height="270" aria-hidden="true"></canvas>
+      <div class="title-shade" aria-hidden="true"></div>
+      <div class="title-grain" aria-hidden="true"></div>
+      <div class="title-particles" id="title-particles" aria-hidden="true"></div>
+      <div class="title-content">
+        <div class="title-main">
+          <div class="title-eyebrow">
+            <span class="seal seal-sm">卷</span>
+            <span>原创武侠像素人生 · 第一幕</span>
+          </div>
+          <h1 class="title-logo">燕云浮生录</h1>
+          <p class="title-tagline"><span>一念江湖</span><i>·</i><span>半生烟火</span></p>
+          <p class="title-lede">景和三年，春。你带着一纸地契回到汴京，<br>听雨茶肆的旧匾还挂在檐下，漆色斑驳。</p>
+          <div class="title-actions">
+            <button type="button" class="btn btn-primary btn-lg" id="btn-start"><span class="btn-seal">入</span><span>入世 · 开始浮生</span></button>
+            <button type="button" class="btn btn-ghost btn-lg" id="btn-continue" hidden><span class="btn-seal">续</span><span>续前缘 · 继续</span></button>
+            <button type="button" class="btn btn-text" id="btn-title-help">浮生须知</button>
+          </div>
+          <p class="title-meta" id="title-save-meta"></p>
+        </div>
+        <div class="title-side" aria-hidden="true">
+          <p class="title-vertical">一蓑烟雨任平生</p>
+          <span class="title-side-seal">燕云</span>
+        </div>
+      </div>
+      <footer class="title-footer">
+        <span>十四日浮生</span><span>茶肆 · 衣橱 · 江湖</span><span>景和三年 · 汴京</span>
+      </footer>
+    </section>
+
+    <!-- ============ 游戏主壳 ============ -->
+    <div id="game-shell" class="screen game-shell" hidden>
+      <header class="topbar">
+        <button type="button" class="brand" id="brand-home" title="回到封面（自动存档）" aria-label="燕云浮生录，回到封面">
+          <span class="brand-seal">浮生</span>
+          <span class="brand-text"><strong>燕云浮生录</strong><small>TALES OF YANYUN</small></span>
+        </button>
+        <div class="day-plate" aria-label="当前日期与时辰">
+          <div class="day-main">
+            <span id="hud-date">景和三年 · 三月初七</span>
+            <span class="weather-chip" id="hud-weather">晴</span>
+          </div>
+          <div class="phase-track" id="hud-phases" aria-hidden="true"></div>
+        </div>
+        <div class="topbar-right">
+          <div class="resource-chip" title="银两"><span class="res-seal">两</span><span id="hud-silver">120</span></div>
+          <div class="resource-chip" title="名望"><span class="res-seal">望</span><span id="hud-fame">6</span></div>
+          <button type="button" class="icon-btn" id="btn-sound" aria-label="音效开关" aria-pressed="true" title="音效：开">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor"/><path d="M11 5.2c1 .7 1.6 1.7 1.6 2.8s-.6 2.1-1.6 2.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path class="sound-wave" d="M12.8 3.3c1.5 1.1 2.4 2.8 2.4 4.7s-.9 3.6-2.4 4.7" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="btn-menu" aria-label="打开菜单" title="菜单">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2 3h12M2 8h12M2 13h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="game-body">
+        <aside class="rail" aria-label="人物与导航">
+          <div class="portrait-card">
+            <div class="portrait-frame">
+              <canvas id="rail-char" width="96" height="128" aria-label="当前人物形象"></canvas>
+              <span class="portrait-seal" id="rail-origin-seal">书</span>
+            </div>
+            <div class="portrait-info">
+              <p class="eyebrow">浮生客</p>
+              <h2 id="rail-name">沈听澜</h2>
+              <p class="rail-origin" id="rail-origin">书香遗脉</p>
+              <div class="rail-chips">
+                <span class="chip chip-red" id="rail-dominant">清雅</span>
+                <span class="chip chip-gold" id="rail-charm">风华 26</span>
+              </div>
+            </div>
+          </div>
+          <div class="rail-outfit">
+            <span class="rail-outfit-label">今日衣装</span>
+            <span id="rail-outfit-name">墨染青衫 · 玄色短氅</span>
+          </div>
+          <div class="stat-list" id="stat-list"></div>
+
+          <nav class="rail-nav" aria-label="玩法导航">
+            <button type="button" class="nav-item" data-tab="life" aria-current="page">
+              <span class="nav-seal">居</span><span class="nav-text"><b>起居</b><small>今日行止</small></span><span class="nav-key">1</span>
+            </button>
+            <button type="button" class="nav-item" data-tab="wardrobe">
+              <span class="nav-seal">衣</span><span class="nav-text"><b>衣橱</b><small>云想衣裳</small></span><span class="nav-key">2</span>
+            </button>
+            <button type="button" class="nav-item" data-tab="tea">
+              <span class="nav-seal">茶</span><span class="nav-text"><b>茶肆</b><small>掌柜案台</small></span><span class="nav-key">3</span>
+            </button>
+            <button type="button" class="nav-item" data-tab="jianghu">
+              <span class="nav-seal">江</span><span class="nav-text"><b>江湖</b><small>悬赏与浮生卷</small></span><span class="nav-key">4</span>
+            </button>
+            <button type="button" class="nav-item" data-tab="journal">
+              <span class="nav-seal">札</span><span class="nav-text"><b>手札</b><small>浮生记事</small></span><span class="nav-key">5</span>
+            </button>
+          </nav>
+
+          <div class="rail-volume">
+            <div class="rail-volume-head"><span>浮生卷</span><span id="rail-chapter-count">0 / 6</span></div>
+            <div class="bar bar-gold" role="progressbar" aria-label="浮生卷进度" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0" id="rail-chapter-progress"><i id="rail-chapter-bar"></i></div>
+            <p id="rail-volume-text">第一幕 · 汴京烟雨 · 第 1 / 14 日</p>
+          </div>
+          <p class="save-state" id="save-state"><i></i><span id="save-state-text">已自动存档</span></p>
+        </aside>
+
+        <main class="main" id="main">
+          <!-- ============ 起居 ============ -->
+          <section class="view view-life" data-view="life" aria-labelledby="life-title">
+            <div class="view-head">
+              <div class="view-heading">
+                <p class="eyebrow"><span id="life-day-label">第一日</span> · <span id="life-phase-label">晨</span></p>
+                <h1 class="view-title" id="life-title">今日行止</h1>
+              </div>
+              <p class="view-quote" id="life-weather-note">日头正好，州桥上游人如织。</p>
+            </div>
+
+            <div class="location-bar" id="location-bar" role="tablist" aria-label="汴京地点"></div>
+
+            <div class="life-grid">
+              <div class="stage-column">
+                <div class="stage-frame" id="life-stage">
+                  <canvas id="life-scene" class="scene-canvas" width="480" height="270" role="img" aria-label="当前场景"></canvas>
+                  <div class="stage-light" id="life-stage-light" aria-hidden="true"></div>
+                  <div class="particles" id="life-particles" aria-hidden="true"></div>
+                  <div class="stage-vignette" aria-hidden="true"></div>
+                  <div class="stage-top">
+                    <div class="stage-loc">
+                      <span class="stage-seal" id="life-loc-seal">茶</span>
+                      <div><p id="life-loc-sub">汴京 · 州桥</p><h2 id="life-loc-name">听雨茶肆</h2></div>
+                    </div>
+                    <div class="stage-clock">
+                      <span class="stage-weather" id="life-weather">晴</span>
+                      <span class="stage-phase" id="life-phase">晨 · 卯时</span>
+                    </div>
+                  </div>
+                  <div class="stage-char-wrap" id="life-char-wrap">
+                    <span class="char-shadow" aria-hidden="true"></span>
+                    <canvas id="life-char" class="char-canvas" width="96" height="128" role="img" aria-label="当前人物形象"></canvas>
+                    <div class="float-layer" id="life-floats" aria-hidden="true"></div>
+                  </div>
+                  <div class="stage-bottom">
+                    <div class="stage-persona">
+                      <span class="persona-seal" id="life-persona-seal">墨</span>
+                      <div><p id="life-outfit-name">墨染青衫 · 玄色短氅</p><span id="life-outfit-tags">清雅 · 侠气</span></div>
+                    </div>
+                    <button type="button" class="stage-link" id="btn-life-wardrobe"><span class="seal seal-xs">衣</span>换一身行头 <b>→</b></button>
+                  </div>
+                </div>
+                <div class="echo-ribbon" id="echo-ribbon" aria-live="polite"></div>
+              </div>
+
+              <aside class="action-column">
+                <div class="action-head">
+                  <div>
+                    <p class="eyebrow">此刻可为</p>
+                    <h2 id="action-panel-title">听雨茶肆</h2>
+                  </div>
+                  <span class="phase-pill" id="action-phase-pill">晨</span>
+                </div>
+                <p class="action-desc" id="action-loc-desc">临河的小茶肆，檐下挂着两盏旧灯笼。</p>
+                <div class="action-list" id="action-list"></div>
+                <div class="shortcut-row">
+                  <button type="button" class="shortcut" id="btn-goto-tea">
+                    <span class="seal seal-sm">茶</span><span><b>掌柜案台</b><small>安排茶单、定价与雅事</small></span><i>→</i>
+                  </button>
+                  <button type="button" class="shortcut" id="btn-goto-jianghu">
+                    <span class="seal seal-sm">令</span><span><b>今日悬赏</b><small>行侠仗义，赚些银两</small></span><i>→</i>
+                  </button>
+                </div>
+                <p class="action-footnote">每个行动消耗 1 个时辰 · 夜尽后日终结算</p>
+              </aside>
+            </div>
+          </section>
+
+          <!-- ============ 衣橱 ============ -->
+          <section class="view view-wardrobe" data-view="wardrobe" aria-labelledby="wardrobe-title" hidden>
+            <div class="view-head">
+              <div class="view-heading">
+                <p class="eyebrow">云想衣裳花想容</p>
+                <h1 class="view-title" id="wardrobe-title">衣橱</h1>
+              </div>
+              <div class="view-head-side">
+                <span class="collection-count" id="wardrobe-count">收藏 9 / 30</span>
+                <span class="chip chip-gold" id="wardrobe-charm">风华 26</span>
+              </div>
+            </div>
+            <div class="wardrobe-grid">
+              <div class="wardrobe-left">
+                <div class="stage-frame wardrobe-stage" id="wardrobe-stage">
+                  <canvas id="wardrobe-scene" class="scene-canvas" width="480" height="270" role="img" aria-label="归云阁试衣雅室"></canvas>
+                  <div class="stage-light" id="wardrobe-stage-light" aria-hidden="true"></div>
+                  <div class="particles" id="wardrobe-particles" aria-hidden="true"></div>
+                  <div class="stage-vignette" aria-hidden="true"></div>
+                  <div class="stage-top">
+                    <div class="stage-loc">
+                      <span class="stage-seal">阁</span>
+                      <div><p>汴京 · 归云阁</p><h2>试衣雅室</h2></div>
+                    </div>
+                    <div class="stage-clock"><span class="stage-phase" id="wardrobe-phase">晨 · 卯时</span></div>
+                  </div>
+                  <div class="stage-char-wrap wardrobe-char">
+                    <span class="char-shadow" aria-hidden="true"></span>
+                    <canvas id="wardrobe-char" class="char-canvas" width="96" height="128" role="img" aria-label="试衣人物形象"></canvas>
+                  </div>
+                  <div class="stage-bottom">
+                    <div class="stage-persona">
+                      <span class="persona-seal" id="wardrobe-persona-seal">墨</span>
+                      <div><p id="wardrobe-outfit-name">墨染青衫 · 玄色短氅</p><span id="wardrobe-outfit-tags">清雅 · 侠气</span></div>
+                    </div>
+                    <span class="tryon-badge" id="tryon-badge" hidden>试穿中</span>
+                  </div>
+                </div>
+
+                <div class="paper outfit-sheet">
+                  <div class="outfit-sheet-top">
+                    <div class="outfit-score">
+                      <span class="eyebrow">风华</span>
+                      <strong id="outfit-charm-value">26</strong>
+                      <small id="outfit-charm-detail">衣袍 8 · 外氅 4 · 发冠 2 · 面饰 0 · 兵刃 4</small>
+                    </div>
+                    <div class="outfit-tags" id="outfit-tags"></div>
+                  </div>
+                  <div class="outfit-match" id="outfit-match"></div>
+                  <div class="outfit-detail" id="outfit-detail"></div>
+                  <div class="preset-row">
+                    <span class="preset-label">一键换装</span>
+                    <div class="preset-chips" id="preset-row"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel-dark wardrobe-right">
+                <div class="slot-tabs" id="wardrobe-tabs" role="tablist" aria-label="衣橱分类"></div>
+                <div class="wardrobe-list-head">
+                  <p id="wardrobe-slot-desc">衣袍是一身风骨的底色。</p>
+                  <span id="wardrobe-owned-count"></span>
+                </div>
+                <div class="item-grid" id="item-grid"></div>
+                <p class="wardrobe-foot">点击已拥有的衣物立即换上；未拥有的可先试穿，再决定是否收入衣橱。<span>「染坊」可改变镶边、腰带、里衬与穗子的配色。</span></p>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============ 茶肆 ============ -->
+          <section class="view view-tea" data-view="tea" aria-labelledby="tea-title" hidden>
+            <div class="view-head">
+              <div class="view-heading">
+                <p class="eyebrow">听雨茶肆 · 掌柜案台</p>
+                <h1 class="view-title" id="tea-title">一盏听雨</h1>
+              </div>
+              <p class="view-quote">茶烟起处，便是人间烟火。</p>
+            </div>
+            <div class="tea-kpis" id="tea-kpis"></div>
+            <div class="tea-grid">
+              <div class="tea-setup" id="tea-setup"></div>
+              <aside class="tea-side">
+                <div id="tea-preview"></div>
+                <div id="tea-upgrades"></div>
+              </aside>
+            </div>
+          </section>
+
+          <!-- ============ 江湖 ============ -->
+          <section class="view view-jianghu" data-view="jianghu" aria-labelledby="jianghu-title" hidden>
+            <div class="view-head">
+              <div class="view-heading">
+                <p class="eyebrow">一纸江湖令 · 半卷浮生书</p>
+                <h1 class="view-title" id="jianghu-title">江湖</h1>
+              </div>
+              <p class="view-quote" id="jianghu-note">州桥的茶客带来了远方的消息。</p>
+            </div>
+            <div class="jianghu-grid">
+              <section class="paper chapter-scroll" id="chapter-panel" aria-label="浮生卷"></section>
+              <section class="bounty-column" id="bounty-panel" aria-label="今日悬赏"></section>
+            </div>
+          </section>
+
+          <!-- ============ 手札 ============ -->
+          <section class="view view-journal" data-view="journal" aria-labelledby="journal-title" hidden>
+            <div class="view-head">
+              <div class="view-heading">
+                <p class="eyebrow">浮生记事 · 纸上江湖</p>
+                <h1 class="view-title" id="journal-title">手札</h1>
+              </div>
+              <p class="view-quote">记下些茶烟与刀光，免得日后忘了。</p>
+            </div>
+            <div class="journal-grid">
+              <section class="paper journal-log" id="journal-log" aria-label="浮生日志"></section>
+              <aside class="journal-side">
+                <section class="paper journal-profile" id="journal-profile"></section>
+                <section class="paper journal-endings" id="journal-endings"></section>
+                <section class="panel-dark journal-actions" id="journal-actions"></section>
+              </aside>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <nav class="mobile-nav" aria-label="玩法导航">
+        <button type="button" data-tab="life" class="active"><span class="nav-seal">居</span><span>起居</span></button>
+        <button type="button" data-tab="wardrobe"><span class="nav-seal">衣</span><span>衣橱</span></button>
+        <button type="button" data-tab="tea"><span class="nav-seal">茶</span><span>茶肆</span></button>
+        <button type="button" data-tab="jianghu"><span class="nav-seal">江</span><span>江湖</span></button>
+        <button type="button" data-tab="journal"><span class="nav-seal">札</span><span>手札</span></button>
+      </nav>
+    </div>
+
+    <!-- ============ 弹窗 ============ -->
+    <div id="modal-root" class="modal-root" hidden>
+      <div class="modal-backdrop" data-modal-backdrop></div>
+      <div class="modal-panel" id="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1">
+        <button type="button" class="modal-x" id="modal-close" aria-label="关闭弹窗">×</button>
+        <div id="modal-content"></div>
+      </div>
+    </div>
+
+    <div id="toasts" class="toast-stack" aria-live="polite" aria-atomic="false"></div>
+  </div>
+
+  <noscript>
+    <div class="noscript-note">《燕云浮生录》需要开启 JavaScript 才能入世。请在浏览器设置中启用后刷新页面。</div>
+  </noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

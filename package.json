@@ -1,0 +1,19 @@
+{
+  "name": "yanyun-fusheng",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "《燕云浮生录》— 中国武侠像素风人生经营换装游戏",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs",
+    "test": "node --test tests/logic.test.mjs",
+    "test:e2e": "node tests/e2e.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/ma-shan-zheng": "^5.3.2",
+    "@vp-tw/cjk-web-fonts-fusion-pixel-font": "^0.0.1",
+    "lxgw-wenkai-screen-webfont": "^1.7.0",
+    "playwright-core": "^1.66.0"
+  }
+}
