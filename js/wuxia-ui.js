@@ -7,6 +7,8 @@
       （动态 import + 预览 mock / 占位头像兜底；真实文件就绪后自动启用）
    ============================================================ */
 
+import { drawScene } from './scenes.js';
+
 const TABS = ['life', 'people', 'gossip', 'power'];
 const PEOPLE_PAGE_SIZE = 24;
 const GOSSIP_PAGE_SIZE = 9;
@@ -63,6 +65,53 @@ const ROMANCE_LABEL = { none: '', ambiguous: '暧昧', lover: '情人', partner:
 const SEALS = {
   train: '修', teahouse: '茶', chivalry: '侠', social: '访', melon: '瓜', govern: '务', family: '家', rest: '休',
 };
+/* ---------- 长卷场景（偶遇系统） ---------- */
+const LONG_SCENES = [
+  { id: 'tea', name: '听雨茶肆', seal: '茶', sub: '汴京 · 州桥', desc: '临河的小茶肆，檐下挂着两盏旧灯笼；茶烟混着说书声，消息也在这里换手。' },
+  { id: 'street', name: '州桥街市', seal: '市', sub: '汴京 · 州桥', desc: '州桥两岸摊贩如云，货郎、脚夫与贵人摩肩接踵；什么人都会在此碰面。' },
+  { id: 'bamboo', name: '寒山竹林', seal: '竹', sub: '汴京 · 城外', desc: '竹影森森，石阶通向寒山剑派山门；清静处来往的多是江湖人。' },
+  { id: 'training', name: '演武场', seal: '武', sub: '汴京 · 校场', desc: '校场尘土飞扬、刀枪齐备；军户武人与金吾卫常在此操练。' },
+  { id: 'frontier', name: '朔方关', seal: '朔', sub: '边关 · 朔方', desc: '关楼风急，甲士巡弋；风沙里来的旧人、军将，只在长卷里慢慢聚到这一处。' },
+];
+const LONG_SCENE_MAP = Object.fromEntries(LONG_SCENES.map((x) => [x.id, x]));
+const FACTION_SCENES = {
+  faction_chaotang: ['street', 'training'],
+  faction_hanshan: ['bamboo'],
+  faction_wulinmeng: ['bamboo', 'training', 'street'],
+  faction_shuofang: ['frontier', 'training'],
+  faction_jinyi: ['street', 'training'],
+  faction_yaowang: ['bamboo', 'tea'],
+  faction_caobang: ['tea', 'street'],
+  faction_shanghui: ['tea', 'street'],
+  faction_beijing: ['frontier', 'street'],
+};
+const JOB_SCENE_RULES = [
+  [/剑|弟子|门人|长老|掌门|盟/, ['bamboo', 'training']],
+  [/军|将|帅|尉|士卒|卒|校尉|捕|金吾/, ['frontier', 'training']],
+  [/医|药|谷/, ['bamboo', 'tea']],
+  [/商|掌柜|伙|账|会|漕|帮|船|茶/, ['tea', 'street']],
+];
+function sceneOfNpc(v) {
+  if (!v) return ['street'];
+  const out = new Set();
+  for (const k of FACTION_SCENES[v.factionId] || []) out.add(k);
+  const job = String(v.job || '') + ' ' + String(v.identity || '');
+  for (const [re, arr] of JOB_SCENE_RULES) if (re.test(job)) for (const k of arr) out.add(k);
+  if (v.isCore && (!v.factionId || v.factionId === null)) out.add('street');
+  if (v.isEmperor || v.outfitKey === 'emperor' || v.outfitKey === 'empress' || v.outfitKey === 'royal') { out.add('street'); }
+  if (v.outfitKey === 'official' || v.outfitKey === 'scholar') out.add('street');
+  if (!out.size) out.add('street');
+  return [...out];
+}
+function sceneViews(state) {
+  const views = getViews(state);
+  const map = new Map();
+  for (const scene of LONG_SCENES) {
+    map.set(scene.id, views.filter((v) => v.alive !== false && sceneOfNpc(v).includes(scene.id)));
+  }
+  return map;
+}
+
 const NPC_ACTION_SEAL = {
   talk: '谈', gift: '礼', date: '约', flirt: '撩', propose: '契', askChild: '嗣', breakup: '分',
   promote: '提', recruit: '收', designateHeir: '储', giftSilver: '赏', reward: '赏', coldShoulder: '冷',
@@ -93,6 +142,8 @@ const ui = {
   overlay: { stack: [] },
   flowActive: false,
   flow: null,
+  sceneId: 'tea',
+  lastEncounter: null,
   people: { filter: 'all', faction: 'all', search: '', page: 0 },
   gossip: { filter: 'all', page: 0 },
   follows: new Set(),
@@ -571,6 +622,7 @@ function renderOverlay() {
   document.body.classList.add('wx-modal-open');
   stageEl.innerHTML = `<div class="wx-modal wx-modal--${esc(top.kind || 'default')}${top.modalClass ? ' ' + esc(top.modalClass) : ''}" role="dialog" aria-modal="true" aria-label="${esc(top.label || '弹窗')}">${top.html || ''}</div>`;
   drawPortraits(stageEl);
+  paintSceneCanvas(stageEl);
   const modalEl = stageEl.querySelector('.wx-modal');
   if (modalEl) {
     let target = null;
@@ -1102,6 +1154,237 @@ function logMonthShort(idx) {
   return `第 ${n + 1} 月`;
 }
 
+
+/* ============================================================
+   长卷 · 可变换的场景与偶遇
+   ============================================================ */
+function currentSceneId(state) { return LONG_SCENE_MAP[ui.sceneId] ? ui.sceneId : 'tea'; }
+
+function pickSceneNpc(state, sceneId, { preferNpcId = null } = {}) {
+  const map = sceneViews(state);
+  const all = map.get(sceneId) || [];
+  if (!all.length) return null;
+  const stateObj = state;
+  const player = stateObj.v2?.player || {};
+  const met = (player.flags && player.flags.metNpcs) || {};
+  const score = (v) => {
+    let sc = 0;
+    if (v.id === preferNpcId) sc += 10000;
+    // 熟人在其所在场景更常被偶遇：伴侣/情人 > 见过 > 旧识 > 核心
+    if (v.isPartner || v.isLover) sc += 500;
+    else if (v.isAmbiguous) sc += 320;
+    if (met[v.id]) sc += 140;
+    if (v.relationLabel) sc += 40;
+    if (v.isCore) sc += 16;
+    if (v.isMet) sc += 6;
+    return sc;
+  };
+  // 先按“熟人优先”取一个，再加一点随机；没有熟人就随机。
+  const sorted = [...all].sort((a, b) => score(b) - score(a));
+  const top = sorted.filter((v) => score(v) === score(sorted[0]));
+  return top[Math.floor(Math.random() * top.length)] || sorted[0];
+}
+
+function buildEncounter(state, sceneId, npcView) {
+  const role = npcView.identity || npcView.job || '过往之人';
+  const name = npcView.name || '无名';
+  const isFamiliar = !!(state.v2?.player?.flags?.metNpcs || {})[npcView.id]
+    || npcView.isPartner || npcView.isLover || npcView.isAmbiguous || npcView.relationLabel;
+  const where = LONG_SCENE_MAP[sceneId]?.name || '此地';
+  const lines = isFamiliar
+    ? [
+        `${name}正立在${where}檐下，像是早知道你会来。见着你，先是一笑：“又碰上了。”`,
+        `${name}在${where}候了多时，衣角还沾着风尘。TA朝你颔首：“近来可好？”`,
+        `${name}正与人说着话，忽而抬眼看见你，便散了旁人，朝这边走过来。`,
+      ]
+    : [
+        `${where}人来人往，你与${name}擦肩而过。对方略一停步，打量了你一眼——看扮相，似是${role}。`,
+        `${name}独自坐在${where}一隅，神色不疾不徐。你走近时，TA恰好抬起头来。`,
+        `有人唤住你：“这位朋友，且慢。”回过头，是个面生的${role}，自称${name}。`,
+      ];
+  return {
+    npcId: npcView.id,
+    npcName: name,
+    npcRole: role,
+    npcGender: npcView.gender,
+    npcAge: npcView.age,
+    isCore: !!npcView.isCore,
+    familiar: isFamiliar,
+    sceneId,
+    sceneName: where,
+    text: lines[Math.floor(Math.random() * lines.length)],
+  };
+}
+
+function markMet(state, npcView) {
+  const p = state.v2?.player;
+  if (!p) return;
+  if (!p.flags) p.flags = {};
+  if (!p.flags.metNpcs) p.flags.metNpcs = {};
+  if (npcView) {
+    p.flags.metNpcs[npcView.id] = 1;
+    const raw = (state.v2.world.npcs || []).find((n) => n.id === npcView.id);
+    if (raw) raw.metPlayer = true;
+  }
+}
+
+function pickSceneHint(state) {
+  const player = state.v2?.player || {};
+  const name = state.name || '你';
+  const byId = new Map(getViews(state).map((v) => [String(v.id), v]));
+  const people = [...(player.partners || []), ...(player.lovers || []), ...(player.ambiguous || [])]
+    .map((id) => byId.get(String(id))).filter(Boolean);
+  if (people.length) return `你最近常与${people[0].name}往来；若去${sceneOfNpc(people[0]).slice(0, 1).map((k) => LONG_SCENE_MAP[k]?.name).filter(Boolean).join('、') || '街市'}，兴许能碰上。`;
+  if (state.v2?.world?.gossip?.length) {
+    const g = state.v2.world.gossip[state.v2.world.gossip.length - 1];
+    const who = (g.aboutNames || [])[0];
+    if (who) return `茶楼里近来常提起${who}。风闻未必作真，但去处不妨一探。`;
+  }
+  return '换一处场景走走；熟人的所在，更容易碰见。';
+}
+
+function renderSceneStage(state) {
+  const sceneId = currentSceneId(state);
+  const scene = LONG_SCENE_MAP[sceneId];
+  const map = sceneViews(state);
+  const here = map.get(sceneId) || [];
+  const npcsInScene = here.map((v) => v.name).slice(0, 6);
+  const known = here.filter((v) => v.isPartner || v.isLover || v.isAmbiguous || (state.v2?.player?.flags?.metNpcs || {})[v.id]);
+  const overview = getOverview(state);
+  const player = state.v2?.player || {};
+  const identityTitle = player.isEmperor ? (player.emperorTitle || '帝王') : player.isRuler ? (player.rulerTitle || '当权者') : (player.rankTitle || '闲散侠客');
+  const season = (state.v2 && getMonthInfo(state).season) || '春';
+  const phase = season === '春' ? 'morning' : season === '夏' ? 'noon' : season === '秋' ? 'dusk' : 'night';
+  const weather = 'sunny';
+  return `<section class="wx-scene-panel" aria-label="长卷场景">
+    <div class="wx-scene-tabs" role="tablist" aria-label="切换场景">
+      ${LONG_SCENES.map((x) => `<button type="button" role="tab" aria-selected="${x.id === sceneId}" class="wx-scene-tab${x.id === sceneId ? ' is-active' : ''}" data-wx-act="scene-pick" data-wx-scene="${x.id}" data-scene-id="${x.id}"><span class="wx-scene-tab-seal">${esc(x.seal)}</span><span><b>${esc(x.name)}</b><small>${esc(x.sub)}</small></span></button>`).join('')}
+    </div>
+    <div class="wx-stage-frame wx-scene-frame" data-scene="${sceneId}">
+      <canvas class="wx-scene-canvas" width="480" height="270" data-wx-scene-canvas="${sceneId}" aria-label="${esc(scene.name)}场景"></canvas>
+      <div class="wx-scene-vignette" aria-hidden="true"></div>
+      <div class="wx-scene-top">
+        <div class="wx-scene-loc"><span class="wx-scene-seal">${esc(scene.seal)}</span><div><p>${esc(scene.sub)} · 长卷</p><h2>${esc(scene.name)}</h2></div></div>
+        <div class="wx-scene-clock"><span class="wx-scene-chip">${esc(season)}</span><span class="wx-scene-chip">第 ${esc(String((getMonthInfo(state).monthIndex || 0) + 1))} 月</span></div>
+      </div>
+      <div class="wx-scene-player" aria-hidden="true"><canvas width="96" height="128" data-wx-player-char></canvas></div>
+      <div class="wx-scene-bottom"><span>${esc(identityTitle)} · ${esc(state.name || '侠客')}</span><span>${here.length ? `此处可见 ${here.length} 人` : '此处人迹寥落'}</span></div>
+    </div>
+    <div class="wx-scene-meta">
+      <p class="wx-scene-desc">${esc(scene.desc)}</p>
+      <p class="wx-scene-who"><b>此地人物</b>${here.length ? npcsInScene.map(esc).join('、') + (here.length > 6 ? ` 等 ${here.length} 人` : '') : '尚未有人在此落脚'}</p>
+      ${known.length ? `<p class="wx-scene-known"><b>熟人</b>${known.slice(0, 4).map((v) => esc(v.name)).join('、')}</p>` : ''}
+      <p class="wx-scene-hint">${esc(pickSceneHint(state))}</p>
+    </div>
+  </section>`;
+}
+
+function paintSceneCanvas(root) {
+  if (!root || !root.querySelectorAll) return;
+  root.querySelectorAll('canvas[data-wx-scene-canvas]').forEach((cv) => {
+    const sid = cv.dataset.wxSceneCanvas || 'tea';
+    const mi = (() => { try { return getMonthInfo(currentState()); } catch { return { season: '春' }; } })();
+    const phase = mi.season === '夏' ? 'noon' : mi.season === '秋' ? 'dusk' : mi.season === '冬' ? 'night' : 'morning';
+    try { drawScene(cv, { scene: sid, phase, weather: 'sunny' }); } catch (err) { console.warn('[wuxia-ui] 场景绘制失败', err); }
+  });
+  root.querySelectorAll('canvas[data-wx-player-char]').forEach((cv) => {
+    try { if (ui.playerCharFn) ui.playerCharFn(cv, currentState()); } catch (err) { console.warn('[wuxia-ui] 主角立绘绘制失败', err); }
+  });
+}
+
+async function doSceneWalk() {
+  if (!ui.engine || ui.flowActive) return;
+  const state = currentState();
+  if (!state || !state.v2 || !state.v2.started) return;
+  const sceneId = currentSceneId(state);
+  const energy = num(state.v2.energy, 0);
+  if (energy < 1) { toast('精力不足，先下个月或休整吧', 'warn'); return; }
+  const npc = pickSceneNpc(state, sceneId);
+  if (!npc) { toast('此处此刻无人，换个场景看看', 'info'); renderWuxiaTab('life', state); return; }
+  // 走一遭耗 1 精力：先扣精力、记“已遇”，不触发月结/事件
+  state.v2.energy = Math.max(0, energy - 1);
+  markMet(state, npc);
+  const enc = buildEncounter(state, sceneId, npc);
+  ui.lastEncounter = enc;
+  try { if (ctxRef && typeof ctxRef.persist === 'function') ctxRef.persist(); } catch { /* ignore */ }
+  commit({ persist: false, refresh: false });
+  openEncounterModal(enc);
+}
+
+function openEncounterModal(enc) {
+  if (!enc) return;
+  const npcView = getNpcViewSafe(enc.npcId);
+  const sceneName = enc.sceneName || '此地';
+  pushModal({
+    kind: 'encounter',
+    label: '偶遇',
+    dismissible: true,
+    modalClass: 'wx-encounter-modal',
+    html: encounterModalHtml(enc, npcView),
+    onAction: (act, el) => {
+      if (act === 'enc-close') { popModal(); return; }
+      if (act === 'enc-profile') { popModal(); openNpcDetail(enc.npcId); return; }
+      if (act === 'enc-say') {
+        const actionId = el.dataset.action || 'talk';
+        popModal();
+        const payload = { npcId: enc.npcId };
+        if (actionId === 'social') { openTargetPicker({ id: 'social', name: '拜访赴约', needsTarget: 'npc' }); return; }
+        runEncounterAction(enc.npcId, actionId);
+      }
+    },
+  });
+}
+
+function getNpcViewSafe(id) {
+  try { return ui.engine.getNpcView(currentState(), id); } catch { return null; }
+}
+
+function encounterModalHtml(enc, npcView) {
+  const name = enc.npcName || '无名';
+  const role = enc.npcRole || '过往之人';
+  const npc = npcView || { id: enc.npcId, name, gender: enc.npcGender, age: enc.npcAge, isCore: enc.isCore, outfitKey: 'commoner' };
+  const tags = [];
+  if (enc.isCore) tags.push('<span class="wx-tag wx-tag--gold">核心人物</span>');
+  if (npcView && npcView.adult === false) tags.push('<span class="wx-tag wx-tag--jade">未成年</span>');
+  if (enc.familiar) tags.push('<span class="wx-tag wx-tag--rose">熟人</span>');
+  if (npcView && (npcView.isPartner || npcView.isLover || npcView.isAmbiguous)) tags.push('<span class="wx-tag wx-tag--rose">已有情分</span>');
+  const affLine = npcView && npcView.adult && npcView.affection != null
+    ? `好感 ${esc(String(npcView.affection))}${npcView.affectionTier ? ` · ${esc(npcView.affectionTier)}` : ''}`
+    : (npcView && npcView.adult === false ? '未成年 · 无好感，不可攻略' : '');
+  return `<div class="wx-modal-card wx-encounter">
+    <div class="wx-enc-scene"><span class="wx-enc-where">${esc(enc.sceneName || '')}</span><span class="wx-enc-time">${esc(enc.familiar ? '旧识重逢' : '人间偶遇')}</span></div>
+    <div class="wx-enc-stage">
+      <div class="wx-enc-actor wx-enc-actor--npc">
+        ${avatarHtml(npc, 'lg')}
+        <div class="wx-enc-name"><b>${esc(name)}</b><small>${esc(enc.isCore ? (enc.npcRole || role) : role)}</small></div>
+      </div>
+      <div class="wx-enc-versus" aria-hidden="true">遇</div>
+      <div class="wx-enc-actor wx-enc-actor--player">
+        <span class="wx-enc-player"><canvas width="96" height="128" data-wx-player-char></canvas></span>
+        <div class="wx-enc-name"><b>${esc(currentState().name || '侠客')}</b><small>${esc((currentState().profile && currentState().profile.gender === 'female' ? '女侠客' : '男侠客'))}</small></div>
+      </div>
+    </div>
+    <div class="wx-dialog">
+      <div class="wx-dialog-speaker"><span class="wx-dialog-avatar">${esc((name || '宾').slice(0, 1))}</span><div><b>${esc(name)}</b><small>${tags.join('')}${affLine ? ` · ${esc(affLine)}` : ''}</small></div></div>
+      <p class="wx-dialog-line">${esc(enc.text || '')}</p>
+      <div class="wx-dialog-choices">
+        <button type="button" class="wx-choice" data-wx-act="enc-say" data-action="talk"><span class="wx-choice-label"><i class="wx-choice-mark">1</i><span>上前交谈</span></span><small class="wx-choice-hint">耗 1 精力 · 涨好感/信任</small></button>
+        <button type="button" class="wx-choice" data-wx-act="enc-profile"><span class="wx-choice-label"><i class="wx-choice-mark">2</i><span>看人物小传</span></span><small class="wx-choice-hint">身份、关系与可做的事</small></button>
+        <button type="button" class="wx-choice" data-wx-act="enc-close"><span class="wx-choice-label"><i class="wx-choice-mark">3</i><span>点头离去</span></span><small class="wx-choice-hint">不耗精力</small></button>
+      </div>
+    </div>
+  </div>`;
+}
+
+async function runEncounterAction(npcId, actionId) {
+  if (!ui.engine || ui.flowActive) return;
+  const state = currentState();
+  const res = await engineCall(() => ui.engine.interactNpc(state, npcId, actionId, {}), '此事未成');
+  if (!res) return;
+  if (res.ok === false) { toast(res.reason || '此事未成', 'warn'); return; }
+  beginFlow(res);
+}
+
 function renderLife(host, state) {
   const v2 = state && state.v2;
   if (!v2 || !v2.started) {
@@ -1159,6 +1442,15 @@ function renderLife(host, state) {
     side: `<span class="wx-chip wx-chip--gold">第 ${monthIndex + 1} 月</span><span class="wx-chip">${esc(season || '长卷')}</span>`,
   });
 
+  const scenePanel = renderSceneStage(state);
+  const sceneId = currentSceneId(state);
+  const sceneNpcCount = (sceneViews(state).get(sceneId) || []).length;
+  const sceneWalkAvailable = energy >= 1;
+  const walkBtn = `<div class="wx-scene-actions">
+      <button type="button" class="wx-btn wx-btn--primary" data-wx-act="scene-walk" data-wx-scene-walk ${sceneWalkAvailable ? '' : 'disabled title="精力不足（需 1）"'}>${sceneWalkAvailable ? '四处走走 · 遇人（精力 1）' : '精力不足，歇歇再去'}</button>
+      <span class="wx-scene-walk-note">在「${esc(LONG_SCENE_MAP[sceneId]?.name || '当前场景')}」走走；熟人所在的场景更容易碰上 · 此处约 ${sceneNpcCount} 人</span>
+    </div>`;
+
   const hero = `<section class="wx-month wx-paper" aria-label="本月概况">
     <div class="wx-month-main">
       <p class="wx-eyebrow"><span class="wx-seal wx-seal--xs">月</span>长卷 · 第 ${monthIndex + 1} 月${season ? ` · ${esc(season)}` : ''}</p>
@@ -1205,7 +1497,8 @@ function renderLife(host, state) {
       : '<div class="wx-empty wx-empty--dark">长卷初开，尚无事可记。</div>'}
   </section>`;
 
-  host.innerHTML = `<div class="wx-view wx-view-life wx-life">${head}${hero}${stats}${banner}${actionSection}${logSection}</div>`;
+  host.innerHTML = `<div class="wx-view wx-view-life wx-life">${head}${scenePanel}${walkBtn}${hero}${stats}${banner}${actionSection}${logSection}</div>`;
+  paintSceneCanvas(host);
 }
 
 /* ============================================================
@@ -2015,21 +2308,9 @@ function renderPower(host, state) {
     ${!canAbdicate && abdicateReason ? `<p class="wx-act-reason wx-heir-abdicate-reason">${esc(abdicateReason)}</p>` : ''}
   </section>`;
 
-  const endingsSection = `<section class="wx-power-sec wx-endings-sec" aria-label="本纪图鉴">
-    <div class="wx-sec-head"><h3>本纪图鉴</h3><span class="wx-sec-note">已录 ${unlockedEndings} / ${endings.length} 卷 · 每一世，都是一本纪</span></div>
-    ${endings.length
-      ? `<div class="wx-ending-grid">${endings.map((e) => `<article class="wx-paper wx-ending-card${e.unlocked ? '' : ' is-locked'}">
-          <span class="wx-ending-seal">${e.unlocked ? '录' : '未'}</span>
-          <div class="wx-ending-main">
-            <p class="wx-ending-kind">${e.unlocked ? esc(e.grade || '已录') : '未解锁'}</p>
-            <h4>${esc(e.title)}</h4>
-            ${e.sub ? `<p class="wx-ending-sub">${esc(e.sub)}</p>` : ''}
-            ${e.unlocked
-              ? (e.desc ? `<p class="wx-ending-desc">${esc(e.desc)}</p>` : '')
-              : `<p class="wx-ending-cond">${esc(e.conditionText || '达成对应际遇后录入')}</p>`}
-          </div>
-        </article>`).join('')}</div>`
-      : '<div class="wx-empty wx-empty--dark">本纪图鉴尚未展开。</div>'}
+  const endingsSection = `<section class="wx-power-sec wx-achieve-note" aria-label="成就说明">
+    <p class="wx-favor-note"><span class="wx-favor-seal">成</span><span><b>成就收进设置</b>：成就与图鉴已挪到右上角菜单 →「成就图鉴」，玩法页面不再陈列成就。
+    <button type="button" class="wx-btn wx-btn--ghost wx-btn--xs" data-wx-act="open-achieve" style="margin-left:8px;">打开成就图鉴</button></span></p>
   </section>`;
 
   host.innerHTML = `<div class="wx-view wx-view-power wx-power">${head}${hero}${favorNote}${factionsSection}<div class="wx-power-cols">${ascendSection}${heirsSection}</div>${endingsSection}</div>`;
@@ -2422,6 +2703,16 @@ function onDocClick(e) {
   if (!inView) return;
   const act = el.dataset.wxAct;
   switch (act) {
+    case 'scene-pick': {
+      const sid = el.dataset.scene || el.dataset.wxScene;
+      if (sid && LONG_SCENE_MAP[sid]) {
+        ui.sceneId = sid;
+        renderWuxiaTab('life', currentState());
+      }
+      break;
+    }
+    case 'scene-walk': doSceneWalk(); break;
+    case 'open-achieve': if (ctxRef && typeof ctxRef.openAchievements === 'function') ctxRef.openAchievements(); break;
     case 'retry': {
       enginePromise = null;
       ensureReady().then(() => renderWuxiaTab(ui.currentTab, currentState())).catch((err) => { const h = document.getElementById('wx-' + ui.currentTab); if (h) h.innerHTML = errorHtml(err); });
@@ -2531,6 +2822,7 @@ function onDocKey(e) {
    ============================================================ */
 export function initWuxiaUI(ctx) {
   ctxRef = ctx || {};
+  ui.playerCharFn = (ctx && typeof ctx.charPainter === 'function') ? ctx.charPainter : null;
   ensureOverlay();
   loadFollows();
   if (!ui.handledEndings) ui.handledEndings = new WeakSet();

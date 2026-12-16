@@ -2259,3 +2259,115 @@ body.wx-modal-open { overflow: hidden; }
 .wx-faction-reqs { display: flex; flex-wrap: wrap; gap: 3px 12px; margin: 2px 0 6px; font-family: var(--font-pixel); font-size: 9px; line-height: 1.7; letter-spacing: .02em; color: #6d6555; }
 .wx-faction-reqs span { display: inline-flex; align-items: baseline; gap: 4px; }
 .wx-faction-reqs b { flex: none; font-weight: 400; color: #9a3a26; letter-spacing: .06em; }
+
+/* ============================================================
+   长卷 · 可变换场景与偶遇（Lead 增补）
+   ============================================================ */
+.wx-scene-panel { margin-bottom: 10px; }
+.wx-scene-tabs { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 7px; }
+.wx-scene-tab {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 3px 10px 3px 5px;
+  color: var(--cream-dim); text-align: left;
+  background: rgba(20, 27, 24, 0.72);
+  border: 1px solid rgba(201, 167, 101, 0.2);
+  transition: border-color .18s, background-color .18s, color .18s;
+}
+.wx-scene-tab:hover { border-color: rgba(201, 167, 101, 0.5); color: var(--cream); }
+.wx-scene-tab.is-active {
+  color: #fbf4e4; background: linear-gradient(90deg, rgba(181, 68, 44, 0.32), rgba(201, 167, 101, 0.06));
+  border-color: rgba(201, 167, 101, 0.55);
+}
+.wx-scene-tab-seal {
+  display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; flex: none;
+  color: var(--gold); font-family: var(--font-brush); font-size: 17px; line-height: 1;
+  background: rgba(0, 0, 0, 0.26); border: 1px solid rgba(201, 167, 101, 0.28);
+}
+.wx-scene-tab.is-active .wx-scene-tab-seal { color: #fff5e6; background: linear-gradient(160deg, var(--cinnabar-hi), var(--cinnabar) 60%, var(--cinnabar-deep)); border-color: rgba(255, 234, 204, 0.42); }
+.wx-scene-tab b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 14px; letter-spacing: .08em; line-height: 1.1; }
+.wx-scene-tab small { display: block; margin-top: 2px; font-family: var(--font-pixel); font-size: 8px; letter-spacing: .03em; color: var(--cream-faint); white-space: nowrap; }
+.wx-scene-tab.is-active small { color: var(--gold); }
+
+.wx-stage-frame.wx-scene-frame {
+  position: relative; isolation: isolate; aspect-ratio: 16 / 9; overflow: hidden;
+  background: #0c1110; border: 1px solid rgba(201, 167, 101, 0.42);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.8), 0 0 0 4px rgba(14, 19, 17, 0.92), 0 0 0 5px rgba(201, 167, 101, 0.16), 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+.wx-scene-canvas { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+.wx-scene-vignette {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 46%, transparent 46%, rgba(5, 8, 7, 0.5) 100%),
+    linear-gradient(180deg, rgba(5, 8, 7, 0.42) 0%, transparent 26%, transparent 62%, rgba(5, 8, 7, 0.68) 100%);
+}
+.wx-scene-top { position: absolute; z-index: 3; top: 12px; left: 14px; right: 14px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; pointer-events: none; }
+.wx-scene-loc { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.wx-scene-seal {
+  display: inline-flex; align-items: center; justify-content: center; width: 39px; height: 39px; flex: none;
+  color: #fbf2df; font-family: var(--font-brush); font-size: 24px; line-height: 1;
+  background: linear-gradient(160deg, var(--cinnabar-hi), var(--cinnabar) 55%, var(--cinnabar-deep));
+  border: 1px solid rgba(255, 234, 204, 0.4); box-shadow: 0 0 0 1px rgba(126, 46, 30, 0.7), 2px 2px 0 rgba(0, 0, 0, 0.42);
+}
+.wx-scene-loc p { font-family: var(--font-pixel); font-size: 9.5px; letter-spacing: .1em; color: rgba(245, 237, 220, .82); text-shadow: 0 1px 6px rgba(0, 0, 0, .9); line-height: 1.5; }
+.wx-scene-loc h2 { font-family: var(--font-display); font-weight: 400; font-size: 23px; line-height: 1.2; letter-spacing: .12em; color: #fbf4e3; text-shadow: 0 2px 10px rgba(0, 0, 0, .9); white-space: nowrap; }
+.wx-scene-clock { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex: none; }
+.wx-scene-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; font-family: var(--font-pixel); font-size: 9.5px; letter-spacing: .08em; color: var(--gold-hi); background: rgba(12, 17, 15, .72); border: 1px solid rgba(201, 167, 101, .38); white-space: nowrap; }
+.wx-scene-player { position: absolute; z-index: 2; left: 22%; bottom: 7%; height: 62%; display: flex; align-items: flex-end; pointer-events: none; }
+.wx-scene-player canvas { height: 100%; width: auto; image-rendering: pixelated; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .45)); animation: wxCharBreathe 5.5s ease-in-out infinite; }
+@keyframes wxCharBreathe { 0%, 100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(-1px) scaleY(1.008); } }
+.wx-scene-bottom { position: absolute; z-index: 3; left: 14px; right: 14px; bottom: 10px; display: flex; justify-content: space-between; gap: 10px; font-family: var(--font-pixel); font-size: 9px; letter-spacing: .06em; color: rgba(245, 237, 220, .82); text-shadow: 0 1px 6px rgba(0, 0, 0, .9); pointer-events: none; }
+.wx-scene-meta { margin-top: 6px; padding: 8px 10px; background: rgba(20, 27, 24, 0.58); border: 1px solid rgba(201, 167, 101, 0.16); }
+.wx-scene-desc { margin: 0 0 4px; font-size: 12.5px; line-height: 1.65; color: var(--cream-dim); }
+.wx-scene-who, .wx-scene-known, .wx-scene-hint { margin: 2px 0; font-size: 11px; line-height: 1.6; color: var(--cream-faint); }
+.wx-scene-who b, .wx-scene-known b { margin-right: 6px; font-family: var(--font-pixel); font-weight: 400; font-size: 9px; letter-spacing: .08em; color: var(--gold); }
+.wx-scene-known { color: var(--gold-hi); }
+.wx-scene-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.wx-scene-walk-note { font-family: var(--font-pixel); font-size: 9px; letter-spacing: .04em; color: var(--cream-faint); }
+
+/* 偶遇弹窗 */
+.wx-encounter-modal { width: min(760px, 100%); }
+.wx-modal-card.wx-encounter { max-width: none; width: 100%; padding: 0; overflow: hidden; }
+.wx-enc-scene { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 16px 8px; background: linear-gradient(90deg, rgba(20, 30, 26, 0.96), rgba(42, 52, 44, 0.9)); color: var(--gold); }
+.wx-enc-where { font-family: var(--font-display); font-size: 16px; letter-spacing: .14em; }
+.wx-enc-time { font-family: var(--font-pixel); font-size: 9px; letter-spacing: .1em; color: var(--cream-faint); }
+.wx-enc-stage {
+  position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px;
+  padding: 18px 26px 12px;
+  background: radial-gradient(ellipse at 50% 105%, rgba(201, 167, 101, 0.2), transparent 62%), linear-gradient(180deg, #1a241f, #0f1613);
+  border-bottom: 1px solid rgba(201, 167, 101, 0.24);
+}
+.wx-enc-actor { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+.wx-enc-actor--npc { transform: translateY(-6px); }
+.wx-enc-actor .wx-avatar--lg { width: 176px; height: 176px; }
+.wx-enc-player { display: inline-flex; align-items: flex-end; justify-content: center; width: 176px; height: 176px; }
+.wx-enc-player canvas { height: 100%; width: auto; image-rendering: pixelated; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .5)); }
+.wx-enc-name { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.wx-enc-name b { font-family: var(--font-display); font-weight: 400; font-size: 18px; letter-spacing: .1em; color: #f7efdd; }
+.wx-enc-name small { font-family: var(--font-pixel); font-size: 9px; letter-spacing: .05em; color: var(--cream-faint); }
+.wx-enc-versus { flex: none; align-self: center; width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-brush); font-size: 22px; color: #fbf2df; background: linear-gradient(160deg, var(--cinnabar-hi), var(--cinnabar-deep)); border: 1px solid rgba(255, 234, 204, 0.42); transform: rotate(-6deg); }
+.wx-dialog { padding: 12px 18px 16px; background: linear-gradient(180deg, #141b17, #0c110f); color: var(--cream); }
+.wx-dialog-speaker { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.wx-dialog-avatar { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; flex: none; font-family: var(--font-brush); font-size: 19px; color: #fff5e6; background: linear-gradient(160deg, var(--cinnabar-hi), var(--cinnabar-deep)); border: 1px solid rgba(255, 234, 204, 0.4); }
+.wx-dialog-speaker b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 17px; letter-spacing: .1em; color: #f7efdd; }
+.wx-dialog-speaker small { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 2px; font-size: 11px; color: var(--cream-faint); }
+.wx-dialog-line { margin: 0 0 10px; font-size: 14px; line-height: 1.85; color: #efe6d2; letter-spacing: .02em; }
+.wx-dialog-choices { display: grid; gap: 5px; }
+.wx-dialog .wx-choice { background: rgba(26, 35, 30, 0.9); border: 1px solid rgba(201, 167, 101, 0.22); color: var(--cream); }
+.wx-dialog .wx-choice:hover { border-color: rgba(201, 167, 101, 0.55); background: rgba(38, 48, 42, 0.95); }
+.wx-dialog .wx-choice-label span { color: #f7efdd; }
+.wx-dialog .wx-choice-hint { color: var(--cream-faint); }
+
+@media (max-width: 760px) {
+  .wx-scene-tabs { gap: 4px; }
+  .wx-scene-tab { padding: 3px 7px 3px 4px; min-height: 34px; }
+  .wx-scene-tab b { font-size: 13px; }
+  .wx-scene-tab small { display: none; }
+  .wx-scene-player { left: 16%; height: 56%; }
+  .wx-scene-loc h2 { font-size: 19px; }
+  .wx-scene-seal { width: 32px; height: 32px; font-size: 20px; }
+  .wx-encounter-modal { width: 100%; }
+  .wx-enc-stage { padding: 12px 12px 10px; }
+  .wx-enc-actor .wx-avatar--lg, .wx-enc-player { width: 110px; height: 110px; }
+  .wx-enc-versus { width: 30px; height: 30px; font-size: 17px; }
+  .wx-enc-name b { font-size: 15px; }
+  .wx-dialog { padding: 10px 12px 12px; }
+  .wx-dialog-line { font-size: 13px; }
+}

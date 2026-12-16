@@ -216,7 +216,17 @@ function initLongUI() {
       refresh: () => { if (state && ui.screen === 'game') renderAll(); },
       restartGame: () => startNewRunFlow({ skipConfirm: true }),
       toTitle: () => showTitle(),
+      openAchievements: () => openAchievements(),
       audio: { sfx: (name) => audio.sfx(name) },
+      charPainter: (canvas, st) => {
+        try {
+          if (!canvas || !st) return;
+          const onCtx = canvas.getContext('2d');
+          if (onCtx) { onCtx.clearRect(0, 0, canvas.width, canvas.height); onCtx.imageSmoothingEnabled = false; }
+          const inline = st.v2?.player?.flags?.playerLook;
+          renderCharacter(canvas, (inline && typeof inline === 'object') ? inline : st.outfit, { age: st.v2?.age ?? st.profile?.age ?? 20, gender: st.profile?.gender || 'female' });
+        } catch (err) { console.warn('[武侠的日常] 主角立绘绘制失败', err); }
+      },
     });
     ui.wxUIReady = true;
   } catch (err) {
@@ -1177,6 +1187,11 @@ function handlePresetClick(presetId) {
     return;
   }
   ui.tryOn = null;
+  if (state.settings) {
+    const used = new Set(state.settings.presetsUsed || []);
+    used.add(presetId);
+    state.settings.presetsUsed = [...used];
+  }
   persist();
   renderAll();
   audio.sfx('success');
@@ -1737,6 +1752,15 @@ function renderJournal({ forceArt = false } = {}) {
     <p class="save-note">进度自动保存在本机浏览器。换设备或清理站点数据会丢失存档，重要进度可在「手札」中确认已存档。想现在就遇到三百余人？可点「跳过入世 · 直入江湖长卷」（入世小传与六章悬赏将不再结算）。</p>`;
 }
 
+
+function endingEarnedForJournal() {
+  try {
+    const ov = wuxia.getPowerOverview(state);
+    return ((ov && ov.endings) || []).filter((e) => e.unlocked).length;
+  } catch { return 0; }
+}
+function endingTotalForJournal() { return (data.ENDINGS.length); }
+
 function renderWxJournal() {
   const root = els.wxJournal;
   if (!root || !state) return;
@@ -1812,9 +1836,11 @@ function renderWxJournal() {
           <p class="profile-note">天赋：${esc((profile.traits || []).map((t) => t.name).join('、') || '—')} · 心结：${esc((profile.traits || []).filter((t) => t.kind === 'flaw').map((t) => t.name).join('、') || '—')}</p>
         </section>
         <section class="paper journal-endings">
-          <h3><span class="seal">终</span>本纪图鉴</h3>
-          ${endingHtml}
-          <p class="m-note" style="margin-top:7px;">入世小传可在封面/旧卷图鉴中回看；长卷本纪在退隐、身故、被废或亡国时落笔。</p>
+          <h3><span class="seal">成</span>成就</h3>
+          <div class="ending-row is-earned"><span class="ending-mark">录</span><span class="ending-title">入世小传 ${(state.endingHistory || []).length} / ${data.ENDINGS.length}</span><small>收入设置 → 成就图鉴</small></div>
+          <div class="ending-row is-earned"><span class="ending-mark">录</span><span class="ending-title">本纪 ${endingEarnedForJournal()} / 16</span><small>收入设置 → 成就图鉴</small></div>
+          <button type="button" class="btn btn-paper btn-sm" data-wx-journal-action="achieve" style="margin-top:6px;">打开成就图鉴 →</button>
+          <p class="m-note" style="margin-top:7px;">成就已收进「设置」；玩法页面不再摆成就。点右上角菜单 → 成就图鉴即可查看。</p>
         </section>
         <section class="panel-dark journal-actions">
           <h3><span class="seal">存</span>长卷存档</h3>
@@ -2245,10 +2271,87 @@ function openHelp() {
   });
 }
 
+/* ---------- 成就图鉴（收进「设置/菜单」） ---------- */
+function buildAchievements() {
+  const categories = [];
+  // 入世小传（6）
+  if (state) {
+    const earned = new Set([...(state.endingHistory || []), ...(state.lastEnding ? [state.lastEnding.id] : [])]);
+    categories.push({
+      key: 'rushi', seal: '传', title: '入世小传', desc: '第一幕 · 十四日入世卷的六种落笔',
+      items: data.ENDINGS.map((e) => ({ id: e.id, title: e.title, desc: e.conditionText || '', earned: earned.has(e.id), group: '入世' })),
+    });
+  }
+  // 本纪（16）
+  try {
+    const ov = wuxia.getPowerOverview(state);
+    const endings = (ov && ov.endings) || [];
+    if (endings.length) {
+      categories.push({
+        key: 'bendi', seal: '纪', title: '本纪图鉴', desc: '江湖长卷 · 每一世，都是一本纪',
+        items: endings.map((e) => ({ id: e.id, title: e.title, desc: e.sub || e.conditionText || '', earned: !!e.unlocked, group: '本纪' })),
+      });
+    }
+  } catch (err) { console.warn('[武侠的日常] 读取本纪失败', err); }
+  // 收藏与游历（衣橱）
+  const items = [];
+  try {
+    const owned = game.getOwnedCount(state);
+    items.push({ id: 'wardrobe_full', title: `衣橱藏品 · ${owned.owned}/${owned.total}`, desc: '集齐全部衣饰、发冠、面饰与兵刃', earned: owned.total > 0 && owned.owned >= owned.total, group: '收藏' });
+    const stats = game.getOutfitStats(state);
+    items.push({ id: 'charm_30', title: `风华 · ${Math.min(stats.charm, 30)}/30`, desc: '衣饰风华达到 30', earned: stats.charm >= 30, group: '收藏' });
+    const usedPresets = new Set(state.settings?.presetsUsed || []);
+    for (const preset of data.PRESETS) items.push({ id: `preset_${preset.id}`, title: `换装 · ${preset.name}`, desc: '一键换装此套预设', earned: usedPresets.has(preset.id), group: '收藏' });
+  } catch { /* ignore */ }
+  // 江湖
+  if (state?.claimedChapters) {
+    const byId = new Map(data.CHAPTERS.map((c) => [c.id, c]));
+    items.push({ id: 'chapter_5', title: '关山故人', desc: '完成第五章并解锁朔方关', earned: state.claimedChapters.includes('ch5') || (state.unlockedLocations || []).includes('frontier'), group: '江湖' });
+    items.push({ id: 'chapter_6', title: '十四日 · 浮生一卷', desc: '完成浮生卷全部六章', earned: (state.claimedChapters || []).length >= 6, group: '江湖' });
+    items.push({ id: 'bounty_10', title: '悬赏 · 十桩', desc: '了结十桩悬赏', earned: ((state.bounties || []).filter((b) => b.resolved || b.settled || b.done).length) >= 10 || (state.log || []).filter((l) => l.kind === 'bounty').length >= 10, group: '江湖' });
+    void byId;
+  }
+  categories.push({ key: 'collection', seal: '藏', title: '收藏与游历', desc: '衣橱、茶肆与江湖烟云里的痕迹', items });
+  return categories;
+}
+
+function achievementsHtml() {
+  const categories = buildAchievements();
+  const all = categories.flatMap((c) => c.items);
+  const earnedAll = all.filter((i) => i.earned).length;
+  return `<div class="ach-wrap">
+    <div class="m-eyebrow"><span class="seal seal-sm">成</span>成就图鉴 · 设置</div>
+    <h2 class="m-title" id="modal-title">这一世留下的痕迹</h2>
+    <p class="m-sub">成就收在此处，不再占着玩法页面 · 已达成 <b>${earnedAll}</b> / ${all.length}</p>
+    ${categories.map((c) => {
+      const got = c.items.filter((i) => i.earned).length;
+      return `<section class="ach-sec">
+        <div class="ach-sec-head"><h3><span class="seal seal-sm">${c.seal}</span>${esc(c.title)}</h3><small>已达成 ${got} / ${c.items.length}${c.desc ? ` · ${esc(c.desc)}` : ''}</small></div>
+        <div class="ach-grid">${c.items.map((i) => `<div class="ach-item${i.earned ? ' is-earned' : ''}" title="${esc(i.desc)}">
+          <span class="ach-seal">${i.earned ? '成' : '·'}</span>
+          <span class="ach-main"><b>${esc(i.title)}</b><small>${esc(i.desc || '')}</small></span>
+        </div>`).join('')}</div>
+      </section>`;
+    }).join('')}
+    <div class="m-actions centered" style="margin-top:14px;"><button type="button" class="btn btn-primary" data-ach-close>合上</button></div>
+  </div>`;
+}
+
+function openAchievements() {
+  return openModal(achievementsHtml(), {
+    className: 'modal-achieve',
+    dismissible: true,
+    onMount({ content, close }) {
+      content.querySelector('[data-ach-close]')?.addEventListener('click', () => close('ok'));
+    },
+  });
+}
+
 function menuHtml() {
   const on = state?.settings?.sound !== false;
   const items = [
     { action: 'close', seal: '续', title: '继续浮生', sub: '回到茶肆的炉火旁' },
+    { action: 'achieve', seal: '成', title: '成就图鉴', sub: '入世小传 · 本纪 · 收藏与游历' },
     { action: 'help', seal: '启', title: '浮生须知', sub: '规则、操作与经营要点' },
     { action: 'sound', seal: '音', title: `音效：${on ? '开' : '关'}`, sub: on ? '丝竹与拨弦声正伴着你' : '此刻万籁俱寂，只余风声' },
     { action: 'title', seal: '归', title: '回到封面', sub: '进度已自动保存，可续前缘' },
@@ -2276,7 +2379,8 @@ async function openMenu() {
       });
     },
   });
-  if (action === 'help') await openHelp();
+  if (action === 'achieve') await openAchievements();
+  else if (action === 'help') await openHelp();
   else if (action === 'sound') toggleSound();
   else if (action === 'title') showTitle();
   else if (action === 'restart') await startNewRunFlow();
@@ -2536,6 +2640,9 @@ async function handleJournalAction(action) {
   } else if (action === 'home') {
     audio.sfx('paper');
     showTitle();
+  } else if (action === 'achieve') {
+    audio.sfx('paper');
+    await openAchievements();
   } else if (action === 'long') {
     const ok = await confirmDialog({
       title: '跳过入世卷，直入江湖长卷？',

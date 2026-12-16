@@ -413,8 +413,64 @@ async function run() {
     check('称帝后家业页显示天下忠诚/女帝', /女帝|皇帝|天下/.test(powerEmperor) && (powerEmperor.includes('天下') || powerEmperor.includes('全体') || powerEmperor.includes('称帝')));
     await page.screenshot({ path: join(SHOT_DIR, 'v2-11-emperor-power.png') });
 
+    // 可变换场景 + 偶遇
+    section('七、长卷场景与偶遇：换场景 / 走一走 / 双立绘对话');
+    await openTab(page, 'life');
+    await page.waitForTimeout(700);
+    check('起居页出现可切换场景（5 处）与场景画布', (await page.locator('.wx-scene-tab').count()) === 5 && (await page.locator('canvas[data-wx-scene-canvas]').count()) === 1, String(await page.locator('.wx-scene-tab').count()));
+    await page.locator('.wx-scene-tab[data-scene-id="bamboo"]').click();
+    await page.waitForTimeout(800);
+    check('切换场景生效（寒山竹林高亮）', (await page.locator('.wx-scene-tab.is-active').innerText()).includes('寒山竹林'));
+    const beforeWalk = await readSave(page);
+    const walkBtn = page.locator('[data-wx-scene-walk]');
+    check('有「四处走走 · 遇人」按钮', await walkBtn.count() === 1);
+    await walkBtn.click();
+    await page.locator('#wx-overlay .wx-encounter').waitFor({ state: 'visible', timeout: 8000 });
+    await page.waitForTimeout(500);
+    const encText = await page.locator('#wx-overlay').innerText();
+    check('偶遇弹出文游式对话框（地点/相遇/说话/选项）', encText.includes('寒山竹林') && (await page.locator('#wx-overlay .wx-dialog-line').count()) === 1 && (await page.locator('#wx-overlay [data-wx-act="enc-say"]').count()) === 1, encText.slice(0, 90).replace(/\n/g, ' | '));
+    check('偶遇同框：NPC 立绘 + 主角立绘', (await page.locator('#wx-overlay canvas[data-wx-npc]').count()) >= 1 && (await page.locator('#wx-overlay canvas[data-wx-player-char]').count()) >= 1);
+    const afterWalk = await readSave(page);
+    check('走一遭耗 1 精力并记录已遇人物', afterWalk.v2.energy === beforeWalk.v2.energy - 1 && Object.keys(afterWalk.v2.player.flags?.metNpcs || {}).length >= 1, JSON.stringify({ e0: beforeWalk.v2.energy, e1: afterWalk.v2.energy, met: Object.keys(afterWalk.v2.player.flags?.metNpcs || {}).length }));
+    await page.screenshot({ path: join(SHOT_DIR, 'v2-15-scene-encounter.png') });
+    // 对话选项：上前交谈 → 结果
+    await page.locator('#wx-overlay [data-wx-act="enc-say"][data-action="talk"]').click();
+    await page.waitForTimeout(800);
+    await settleWx(page);
+    const talked = await readSave(page);
+    check('偶遇中「上前交谈」生效（精力/好感或信任变化）', (talked.v2.energy <= afterWalk.v2.energy && (talked.v2.log || []).length > (afterWalk.v2.log || []).length), JSON.stringify({ e: talked.v2.energy }));
+    // 关掉所有弹窗
+    for (let i = 0; i < 6; i++) {
+      if (!(await page.locator('#wx-overlay').isVisible().catch(() => false))) break;
+      const c = page.locator('#wx-overlay [data-wx-act="close"]').last();
+      if (await c.count()) { await c.click().catch(() => {}); await page.waitForTimeout(450); } else break;
+    }
+    // 家业页不再陈列本纪图鉴
+    await openTab(page, 'power');
+    await page.waitForTimeout(700);
+    const powerText2 = await page.locator('#wx-power').innerText();
+    check('家业页不再陈列成就（本纪图鉴收进设置）', !powerText2.includes('本纪图鉴') && powerText2.includes('成就收进设置'));
+
+    // 成就收进设置（菜单）
+    section('七·二、设置/菜单 → 成就图鉴');
+    await page.click('#btn-menu');
+    await page.waitForTimeout(500);
+    check('菜单中有「成就图鉴」', (await page.locator('[data-menu-action="achieve"]').count()) === 1);
+    await page.click('[data-menu-action="achieve"]');
+    await page.locator('.modal-achieve').waitFor({ state: 'visible' });
+    await page.waitForTimeout(400);
+    const achText = await page.locator('.modal-achieve').innerText();
+    check('成就图鉴含入世小传/本纪/收藏三大类', achText.includes('入世小传') && achText.includes('本纪图鉴') && achText.includes('收藏与游历'), achText.slice(0, 80).replace(/\n/g, ' | '));
+    check('成就图鉴列出 16 本纪与收藏条目', (await page.locator('.modal-achieve .ach-sec').count()) >= 3 && (await page.locator('.modal-achieve .ach-item').count()) >= 20);
+    await page.screenshot({ path: join(SHOT_DIR, 'v2-16-achievements.png') });
+    await page.locator('[data-ach-close]').click();
+    await page.waitForTimeout(400);
+    await openTab(page, 'journal');
+    await page.waitForTimeout(700);
+    check('长卷手札的成就入口指向设置（有按钮）', (await page.locator('.view-wxjournal [data-wx-journal-action="achieve"]').count()) === 1);
+
     // 移动端：390×844
-    section('七、移动端布局与无横向溢出');
+    section('八、移动端布局与无横向溢出');
     const mobileState = await readSave(page);
     const mctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
     await mctx.addInitScript(({ key, state }) => { try { localStorage.setItem(key, state); } catch { /* ignore */ } }, { key: SAVE_KEY, state: JSON.stringify(mobileState) });
@@ -440,7 +496,7 @@ async function run() {
     await mctx.close();
 
     // 快捷入口：封面直接跳过入世卷
-    section('八、快捷入口：跳过入世 · 直入江湖长卷');
+    section('九、快捷入口：跳过入世 · 直入江湖长卷');
     {
       const qctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
       const qbucket = [];
@@ -468,7 +524,7 @@ async function run() {
     }
 
     // 错误汇总
-    section('九、控制台/外部请求');
+    section('十、控制台/外部请求');
     const realErrs = bucket.filter((x) => !x.includes('favicon'));
     check('全流程无 JS 错误/页面异常（忽略本地 favicon/警告）', realErrs.filter((x) => x.startsWith('[pageerror]') || x.includes('TypeError') || x.includes('ReferenceError')).length === 0, realErrs.slice(0, 3).join(' | '));
     console.log(`\n控制台 warning/error 记录（供参考）：${realErrs.length}`);
