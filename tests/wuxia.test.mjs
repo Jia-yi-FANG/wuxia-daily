@@ -752,3 +752,47 @@ test('旧存档隔离与边界：旧 v1 存档不冒充 v2；无状态调用不�
   assert.equal(E.getNpcActions(s, 'nope').length, 0);
   assert.equal(E.interactNpc(s, 'nope', 'talk').ok, false);
 });
+
+test('势力招揽：满足入门条件后月结弹出邀请；接受即入势力；拒绝挂起可再应下', () => {
+  const s = mk({ seed: 211, originId: 'origin_shuxiang' });
+  s.fame = 30;
+  const before = E.getPowerOverview(s).player.factionId;
+  assert.equal(before, null);
+  E.advanceMonth(s);
+  drain(s, 0);
+  // 接受路径：直接查 pendingEvents 里的邀请
+  const s2 = mk({ seed: 212, originId: 'origin_shuxiang' });
+  s2.fame = 30;
+  E.advanceMonth(s2);
+  const inv = E.getPendingEvents(s2).find((e) => e.kind === 'faction_invite');
+  assert.ok(inv, '满足条件后应出现势力招揽事件');
+  assert.equal(inv.choices.length, 2);
+  assert.equal(inv.choices[0].label, '接受邀请');
+  const factionId = Object.keys(s2.v2.player.flags.factionInvites).find((k) => s2.v2.player.flags.factionInvites[k] === 'asked');
+  assert.ok(factionId);
+  const r = E.resolveEvent(s2, inv.id, 0);
+  assert.equal(r.ok, true);
+  assert.equal(s2.v2.player.factionId, factionId);
+  assert.ok(s2.v2.player.rankTitle);
+  // 拒绝路径
+  const s3 = mk({ seed: 213, originId: 'origin_shuxiang' });
+  s3.fame = 30;
+  E.advanceMonth(s3);
+  const inv3 = E.getPendingEvents(s3).find((e) => e.kind === 'faction_invite');
+  assert.ok(inv3);
+  E.resolveEvent(s3, inv3.id, 1);
+  assert.equal(s3.v2.player.factionId, null);
+  const declined = s3.v2.player.flags.factionInvites;
+  assert.ok(Object.values(declined).includes('declined'));
+  // 挂起的邀请可在家业页被再次接受（通过 .joinFaction 或邀请事件均可）
+  const targetId = Object.keys(declined).find((k) => declined[k] === 'declined');
+  s3.v2.energy = 16;
+  const join = E.joinFaction(s3, targetId);
+  assert.equal(join.ok, true, join.reason);
+  assert.equal(s3.v2.player.factionId, targetId);
+  // 未满足条件不应有邀请
+  const s4 = mk({ seed: 214, originId: 'origin_hanmen' });
+  Object.assign(s4, { fame: 5, martial: 5, chivalry: 5, silver: 0 });
+  E.advanceMonth(s4);
+  assert.equal(E.getPendingEvents(s4).filter((e) => e.kind === 'faction_invite').length, 0);
+});

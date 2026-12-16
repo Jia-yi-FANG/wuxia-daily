@@ -1639,6 +1639,17 @@ function applyEffectBundle(state, effects) {
   if (typeof eff.designateHeir === 'string') {
     setHeirInternal(state, eff.designateHeir);
   }
+  if (typeof eff.joinFactionId === 'string') {
+    const f = state.v2.world.factions.find((x) => x.id === eff.joinFactionId);
+    if (f && !state.v2.player.factionId && !state.v2.player.isRuler && !state.v2.player.isEmperor) {
+      state.v2.player.factionId = f.id;
+      state.v2.player.factionName = f.name;
+      state.v2.player.rank = 0;
+      state.v2.player.rankTitle = (f.ladder && f.ladder[0]) || f.memberTitle || '门人';
+      if (state.v2.player.flags && state.v2.player.flags.factionInvites) delete state.v2.player.flags.factionInvites[f.id];
+      addV2Log(state, 'power', `加入${f.name}`, `你应下${f.name}的邀请，成为${state.v2.player.rankTitle}。`);
+    }
+  }
 
   finalizeRelationDeltas(res);
 
@@ -1691,6 +1702,12 @@ export function resolveEvent(state, eventId, choiceIndex) {
   res.text = choice.followupText || bundle.text || choice.outcomeText || '';
   res.pendingEvents = [];
 
+  if (event.kind === 'faction_invite' && event.template === 'faction_invite') {
+    const inv = state.v2.player.flags && state.v2.player.flags.factionInvites;
+    if (inv) {
+      for (const key of Object.keys(inv)) if (inv[key] === 'asked') inv[key] = 'declined';
+    }
+  }
   const logKind = event.kind === 'crisis' ? 'crisis'
     : event.kind === 'jealousy' ? 'romance'
       : event.kind === 'cross' ? 'power'
@@ -2037,6 +2054,59 @@ function maybePushCrisisEvent(state) {
   else type = 'crisis_impeach';
   const ev = pushCrisisEvent(state, type, npc);
   p.flags.lastCrisisMonth = state.v2.monthIndex;
+  return ev;
+}
+
+/* ---------- 势力招揽（每月月结触发，隐藏不展示条件；可拒绝并挂起） ---------- */
+
+function factionEligibleToInvite(state, f) {
+  const p = state.v2.player;
+  if (!p || p.flags?.dead) return false;
+  if (p.isEmperor || p.isRuler) return false;
+  if (p.factionId) return false;
+  const req = meetsReq(state, f.joinReq || {});
+  return req.ok;
+}
+
+/** 月结：若玩家无门无派且满足某势力入门条件，弹出邀请；拒绝则挂起，可随后接受。 */
+function maybePushFactionInvite(state) {
+  const p = state.v2.player;
+  const world = state.v2.world;
+  if (!p || p.flags?.dead || p.factionId || p.isEmperor || p.isRuler) return null;
+  const pending = (p.flags?.factionInvites) || {};
+  // 已有待回应邀请：不重复弹
+  if (world.pendingEvents.some((e) => e.kind === 'faction_invite')) return null;
+  // 每月最多一个
+  if (p.flags?.lastFactionInviteMonth === state.v2.monthIndex) return null;
+  const candidates = (world.factions || []).filter((f) => factionEligibleToInvite(state, f));
+  if (!candidates.length) return null;
+  // 优先未拒绝过的势力；若全拒绝过则取等待最早的
+  const fresh = candidates.filter((f) => !pending[f.id]);
+  let f = null;
+  if (fresh.length) f = rngPick(state, fresh);
+  else {
+    const held = candidates.filter((x) => pending[x.id] && pending[x.id] === 'declined');
+    if (!held.length) return null;
+    f = held[0];
+  }
+  p.flags.lastFactionInviteMonth = state.v2.monthIndex;
+  // 挂起记录：declined（拒绝过）或 asked（发过邀请）
+  if (!p.flags.factionInvites) p.flags.factionInvites = {};
+  if (!p.flags.factionInvites[f.id]) p.flags.factionInvites[f.id] = 'asked';
+  const leader = getNpc(state, f.leaderId);
+  const leaderName = leader && leader.alive ? leader.name : `${f.name}的人`;
+  const ev = pushEvent(state, {
+    template: 'faction_invite',
+    title: `${f.name}递来名帖`,
+    text: `${leaderName}遣人送来一封信：${f.name}愿招你入伙，从${(f.ladder && f.ladder[0]) || f.memberTitle || '门人'}做起。`,
+    kind: 'faction_invite',
+    aboutIds: leader && leader.alive ? [leader.id] : [],
+    aboutPlayer: true,
+    choices: [
+      makeChoice('接受邀请', `加入${f.name}`, `你收下名帖，入了${f.name}。往后便以${(f.ladder && f.ladder[0]) || f.memberTitle || '门人'}的身份行走。`, { joinFactionId: f.id }),
+      makeChoice('婉拒', '暂时不入', '你回了礼，婉言谢过。这事儿就先搁下了——想去的时候，家业里随时能应。', {}),
+    ],
+  });
   return ev;
 }
 
@@ -2941,11 +3011,12 @@ export function advanceMonth(state) {
     playerDied = true;
   }
 
-  // 6) 事件：残留吃醋 / 交叉事件 / 翻车
+  // 6) 事件：残留吃醋 / 交叉事件 / 翻车 / 势力招揽
   if (!ending) {
     maybePushLingeringJealousy(state);
     maybePushCrossEvents(state);
     maybePushCrisisEvent(state);
+    maybePushFactionInvite(state);
   }
 
   // 7) 风闻（每月新增 3–5 条，含行动期间新增的）

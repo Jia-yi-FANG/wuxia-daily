@@ -363,8 +363,9 @@ async function run() {
     await openTab(page, 'power');
     await page.waitForTimeout(800);
     const powerText = await page.locator('#wx-power').innerText();
-    check('家业页含势力/称帝/继承人/本纪等模块', ['势力', '称帝', '继承人', '本纪'].some((x) => powerText.includes(x)) && powerText.length > 120, powerText.slice(0, 120));
-    check('家业页明示“未当权/忠诚规则”', /未当权|不计算忠诚|权力关系/.test(powerText));
+    check('家业页含势力/继承人等模块', ['势力', '继承人'].every((x) => powerText.includes(x)) && powerText.length > 80, powerText.slice(0, 100));
+    check('家业页未满足条件时不显示称帝（隐藏路线）', !powerText.includes('称帝') && !powerText.includes('登基'));
+    check('家业页明示“未当权/忠诚规则”', /未当权|不计忠诚|权力关系/.test(powerText));
     await page.screenshot({ path: join(SHOT_DIR, 'v2-09-power.png') });
 
     // 注入一位当权者/称帝者，验证忠诚度显示规则（规则本身由引擎单测覆盖）
@@ -443,7 +444,7 @@ async function run() {
 
     const beforeWalk = await readSave(page);
     const walkBtn = page.locator('[data-wx-scene-walk]');
-    check('有「随处走走 · 偶遇新人」按钮', (await walkBtn.count()) === 1 && (await walkBtn.innerText()).includes('偶遇'));
+    check('有「四处走走」按钮', (await walkBtn.count()) === 1 && (await walkBtn.innerText()).includes('四处走走'));
     await walkBtn.click();
     await page.locator('#wx-overlay .wx-encounter').waitFor({ state: 'visible', timeout: 8000 });
     await page.waitForTimeout(500);
@@ -527,6 +528,67 @@ async function run() {
     await openTab(page, 'journal');
     await page.waitForTimeout(700);
     check('长卷手札的成就入口指向设置（有按钮）', (await page.locator('.view-wxjournal [data-wx-journal-action="achieve"]').count()) === 1);
+
+    // 势力招揽：满足条件后月结弹邀请；拒绝后挂在家业页，可随时接受
+    {
+      const invJson = await page.evaluate(async () => {
+        const w = await import(new URL('js/wuxia/engine.js', location.href).href);
+        const s = w.loadV2();
+        s.fame = Math.max(s.fame || 0, 30);
+        s.silver = Math.max(s.silver || 0, 120);
+        const p = s.v2.player;
+        p.factionId = null; p.isRuler = false; p.isEmperor = false; p.rankTitle = null;
+        p.flags = p.flags || {};
+        delete p.flags.factionInvites; delete p.flags.lastFactionInviteMonth;
+        s.v2.world.pendingEvents = (s.v2.world.pendingEvents || []).filter((e) => e.kind !== 'faction_invite');
+        s.v2.energy = 16;
+        return JSON.stringify(s);
+      });
+      const ictx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      await ictx.addInitScript(({ key, state }) => { try { localStorage.setItem(key, state); } catch { /* ignore */ } }, { key: SAVE_KEY, state: invJson });
+      const ip = await openFresh(ictx, []);
+      await ip.click('#btn-continue');
+      await ip.locator('#wx-life .wx-view').waitFor({ state: 'visible', timeout: 20000 });
+      await ip.waitForTimeout(1000);
+      await settleWx(ip);
+      await ip.locator('[data-wx-act="next-month"]').click();
+      await ip.waitForTimeout(1000);
+      // 关掉月结弹窗，直到出现邀请事件
+      let invSeen = '';
+      for (let i = 0; i < 8; i++) {
+        const ov = ip.locator('#wx-overlay');
+        if (!(await ov.isVisible().catch(() => false))) break;
+        if (await ip.locator('#wx-overlay .wx-event, #wx-overlay .wx-modal--event').count()) { invSeen = await ov.innerText(); break; }
+        const c = ip.locator('#wx-overlay [data-wx-act="close"]').last();
+        if (await c.count()) { await c.click().catch(() => {}); await ip.waitForTimeout(600); } else break;
+      }
+      check('满足入门条件的月结弹出势力招揽（接受/婉拒）', invSeen.includes('递来名帖') && invSeen.includes('接受邀请') && invSeen.includes('婉拒'), invSeen.slice(0, 90).replace(/\n/g, ' | '));
+      if (invSeen) {
+        await ip.screenshot({ path: join(SHOT_DIR, 'v2-17-faction-invite.png') });
+        // 拒绝
+        await ip.locator('#wx-overlay [data-wx-act="event-choice"]').nth(1).click();
+        await ip.waitForTimeout(700);
+        // 关结果
+        for (let i = 0; i < 5; i++) {
+          const ov = ip.locator('#wx-overlay');
+          if (!(await ov.isVisible().catch(() => false))) break;
+          const c = ip.locator('#wx-overlay [data-wx-act="close"]').last();
+          if (await c.count()) { await c.click().catch(() => {}); await ip.waitForTimeout(500); } else break;
+        }
+        // 家业页出现挂起的邀请
+        await ip.locator('.rail-nav [data-tab="power"]').click();
+        await ip.waitForTimeout(800);
+        const powerText3 = await ip.locator('#wx-power').innerText();
+        check('拒绝后家业页保留可接受的邀请（曾递来名帖 / 接受邀请）', powerText3.includes('接受邀请') && powerText3.includes('名帖'), powerText3.slice(0, 80).replace(/\n/g, ' | '));
+        const beforeJoin = await readSave(ip);
+        await ip.locator('#wx-power .wx-invite-row [data-wx-act="join-faction"]').first().click();
+        await ip.waitForTimeout(900);
+        const afterJoin = await readSave(ip);
+        check('家业页点「接受邀请」即加入该势力', !!afterJoin.v2.player.factionId && afterJoin.v2.player.factionId !== beforeJoin.v2.player.factionId, String(afterJoin.v2.player.factionId));
+        await ip.screenshot({ path: join(SHOT_DIR, 'v2-18-faction-invite-pending.png') });
+      }
+      await ictx.close();
+    }
 
     // 移动端：390×844
     section('八、移动端布局与无横向溢出');

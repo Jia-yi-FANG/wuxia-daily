@@ -118,7 +118,7 @@ const NPC_ACTION_SEAL = {
 };
 const GOSSIP_ACTION_SEAL = { watch: '观', verify: '查', suppress: '压', fan: '火' };
 const EVENT_KIND_LABEL = {
-  romance: '情缘', jealousy: '醋海', court: '朝堂', faction: '势力', family: '家事', gossip: '风闻',
+  romance: '情缘', jealousy: '醋海', court: '朝堂', faction: '势力', family: '家事', gossip: '风闻', faction_invite: '招揽',
   crisis: '风波', succession: '继嗣', world: '世事', chance: '际遇', birthday: '生辰', rumor: '风闻',
 };
 const DELTA_LABELS = {
@@ -1287,9 +1287,8 @@ function sceneNpcListHtml(state) {
     </button>`;
   }).join('');
   return `<div class="wx-scene-side" aria-label="此地人物">
-    <div class="wx-scene-side-head"><h3><span class="wx-seal wx-seal--xs">人</span>此地人物</h3><span>${here.length} 人 · 滚动查看</span></div>
+    <div class="wx-scene-side-head"><h3><span class="wx-seal wx-seal--xs">人</span>此地人物</h3><span>${here.length}</span></div>
     <div class="wx-scene-npc-list" data-wx-scene-npc-list tabindex="0" role="list">${rows || '<div class="wx-scene-list-empty">此处人迹寥落，换个场景看看。</div>'}</div>
-    <p class="wx-scene-side-foot">点头像相见 · 走走偶遇新人${known.length ? ` · 熟人：${known.slice(0, 4).map((v) => esc(v.name)).join('、')}${known.length > 4 ? '…' : ''}` : ''}</p>
   </div>`;
 }
 
@@ -1307,7 +1306,7 @@ function renderSceneStage(state) {
     <div class="wx-scene-tabs" role="tablist" aria-label="切换场景">
       ${LONG_SCENES.map((x) => {
         const n = (map.get(x.id) || []).length;
-        return `<button type="button" role="tab" aria-selected="${x.id === sceneId}" class="wx-scene-tab${x.id === sceneId ? ' is-active' : ''}" data-wx-act="scene-pick" data-wx-scene="${x.id}" data-scene-id="${x.id}"><span class="wx-scene-tab-seal">${esc(x.seal)}</span><span><b>${esc(x.name)}</b><small>${esc(x.sub)} · ${n} 人</small></span></button>`;
+        return `<button type="button" role="tab" aria-selected="${x.id === sceneId}" class="wx-scene-tab${x.id === sceneId ? ' is-active' : ''}" data-wx-act="scene-pick" data-wx-scene="${x.id}" data-scene-id="${x.id}"><span class="wx-scene-tab-seal">${esc(x.seal)}</span><span><b>${esc(x.name)}</b></span></button>`;
       }).join('')}
     </div>
     <div class="wx-scene-grid">
@@ -1320,10 +1319,9 @@ function renderSceneStage(state) {
             <div class="wx-scene-clock"><span class="wx-scene-chip">${esc(season)}</span><span class="wx-scene-chip">第 ${esc(String((getMonthInfo(state).monthIndex || 0) + 1))} 月</span></div>
           </div>
           <div class="wx-scene-player" aria-hidden="true"><canvas width="96" height="128" data-wx-player-char></canvas></div>
-          <div class="wx-scene-bottom"><span>${esc(identityTitle)} · ${esc(state.name || '侠客')}</span><span>此处 ${here.length} 人 · 熟人 ${knownCount}</span></div>
         </div>
         <div class="wx-scene-actions">
-          <button type="button" class="wx-btn wx-btn--primary" data-wx-act="scene-walk" data-wx-scene-walk>随处走走 · 偶遇新人（精力 1）</button>
+          <button type="button" class="wx-btn wx-btn--primary" data-wx-act="scene-walk" data-wx-scene-walk>四处走走</button>
           
         </div>
         
@@ -1477,7 +1475,7 @@ function renderLife(host, state) {
   const v2 = state && state.v2;
   if (!v2 || !v2.started) {
     const head = viewHead({
-      seal: '卷', eyebrow: '江湖长卷 · 起居', title: '长卷起居',
+      seal: '卷', eyebrow: '长卷', title: '长卷起居',
       quote: '',
     });
     host.innerHTML = `<div class="wx-view wx-view-life wx-life">${head}<div class="wx-empty wx-panel">长卷尚未开启。先在入世卷中走过十四日，再续写这卷江湖。</div></div>`;
@@ -1524,7 +1522,7 @@ function renderLife(host, state) {
 
   const head = viewHead({
     seal: '卷',
-    eyebrow: '江湖长卷 · 起居',
+    eyebrow: '长卷',
     title: '长卷起居',
     quote: '',
     side: `<span class="wx-chip wx-chip--gold">第 ${monthIndex + 1} 月</span><span class="wx-chip">${esc(season || '长卷')}</span>`,
@@ -1750,7 +1748,7 @@ function renderPeople(host, state) {
 
   const head = viewHead({
     seal: '人',
-    eyebrow: '人物志 · 众生相',
+    eyebrow: '人物志',
     title: '人物志',
     quote: '',
     side: `<span class="wx-chip wx-chip--gold">在世 ${alive.length}</span><span class="wx-chip">成年 ${adults}</span><span class="wx-chip">未成年 ${minors}</span><span class="wx-chip">关注 ${followCount}</span>`,
@@ -1759,7 +1757,7 @@ function renderPeople(host, state) {
   const rules = `<div class="wx-rule-strip" role="note">
     <span class="wx-rule-seal">规</span>
     <div class="wx-rule-main">
-      <p><b>18+ 可攻略</b>；未成年无好感、不可婚育。忠诚：当权后限权力关系者，称帝后全体 NPC。${esc(ruleLine)}</p>
+      <p><b>18+ 可攻略</b>；未成年无好感、不可婚育。忠诚：当权后限权力关系者，称帝后全体 NPC。</p>
     </div>
   </div>`;
 
@@ -1774,7 +1772,7 @@ function renderPeople(host, state) {
     <div class="wx-toolbar">
       <label class="wx-search">
         <span class="wx-search-seal" aria-hidden="true">寻</span>
-        <input type="search" class="wx-input" data-wx-input="people-search" value="${esc(p.search || '')}" placeholder="搜索姓名 / 身份 / 势力 / 出身 / 性情…" autocomplete="off" spellcheck="false" aria-label="搜索人物">
+        <input type="search" class="wx-input" data-wx-input="people-search" value="${esc(p.search || '')}" placeholder="搜索姓名 / 身份 / 势力…" autocomplete="off" spellcheck="false" aria-label="搜索人物">
       </label>
       <label class="wx-select-wrap">
         <span class="wx-select-label">势力</span>
@@ -1857,10 +1855,9 @@ function npcDetailHtml(npcId) {
       <div class="wx-love-main">
         <span class="wx-detail-label">好感度${v.affectionTier ? ` · ${esc(v.affectionTier)}` : ''}</span>
         <div class="wx-love-bar">${meter(affVal, 100, 'rose')}<b>${esc(affStr)}</b><small>/ 100</small></div>
-        ${aff == null ? '<p class="wx-inline-note">数据暂缺，稍后再看。</p>' : ''}
       </div>
       ${emp.length ? `<div class="wx-love-sub">${emp.map(([label, val, tone]) => `<div class="wx-substat"><span>${esc(label)}</span>${meter(val, 100, tone)}<b>${esc(String(val))}</b></div>`).join('')}</div>` : ''}
-      ${v.isCloseKin ? '<p class="wx-inline-note wx-inline-note--warn">直系血亲，不可攻略</p>' : v.canRomance === false ? '<p class="wx-inline-note wx-inline-note--warn">不可攻略</p>' : ''}
+      ${v.isCloseKin ? '<p class="wx-inline-note wx-inline-note--warn">血亲不可攻略</p>' : v.canRomance === false ? '<p class="wx-inline-note wx-inline-note--warn">不可攻略</p>' : ''}
     </div>`;
   }
 
@@ -1879,9 +1876,9 @@ function npcDetailHtml(npcId) {
     </div>`;
   } else {
     let why = '';
-    if (isMinor) why = '未成年 · 无权力关系，不计忠诚';
-    else if (player.isRuler) why = '非权力关系，不计忠诚';
-    else why = '未当权，不计忠诚';
+    if (isMinor) why = '未成年 · 不计';
+    else if (player.isRuler) why = '非权力关系';
+    else why = '未当权';
     loyaltyBlock = `<div class="wx-detail-note wx-detail-note--rule"><span class="wx-tag wx-tag--ghost">无忠诚</span>${esc(why)}</div>`;
   }
 
@@ -2140,7 +2137,7 @@ function renderGossip(host, state) {
   };
   const head = viewHead({
     seal: '闻',
-    eyebrow: '风闻录 · 茶余饭后',
+    eyebrow: '风闻录',
     title: '风闻录',
     quote: '',
     side: `<span class="wx-chip wx-chip--gold">未解 ${openCount}</span><span class="wx-chip">已解 ${solvedCount}</span><span class="wx-chip">可查证 ${verifyCount}</span>`,
@@ -2160,10 +2157,7 @@ function renderGossip(host, state) {
   host.innerHTML = `<div class="wx-view wx-view-gossip wx-gossip">${head}
     <div class="wx-rule-strip wx-rule-strip--gossip" role="note">
       <span class="wx-rule-seal">瓜</span>
-      <div class="wx-rule-main">
-        <p><b>围观</b>不耗精力，图个乐子、添点心情；<b>查证</b>耗精力与银两，辨明真伪、或得把柄；<b>压下</b>要破费，把热度压下去；<b>添火</b>耗精力，把流言烧旺——小心烧到自己。</p>
-        <p>看热闹不要钱 · 查证辨真伪 · 压下要银子 · 添火看胆量</p>
-      </div>
+      <div class="wx-rule-main"><p>看热闹不要钱 · 查证辨真伪 · 压下要银子 · 添火看胆量</p></div>
     </div>
     <div class="wx-gossip-bar">
       <div class="wx-chips" role="group" aria-label="风闻筛选">${chips}</div>
@@ -2205,37 +2199,25 @@ function normEnding(e) {
 function factionCardHtml(f, state) {
   const player = (state && state.v2 && state.v2.player) || {};
   const isMember = !!f.playerIsMember;
-  const leader = f.leaderName || '';
   const name = f.name || '无名势力';
   const type = f.type || '势力';
-  const desc = f.desc || '';
   const canJoin = f.canJoin !== false;
   const canSeek = !!f.canSeekLead;
   const joinReason = f.canJoinReason || '';
   const seekReason = f.canSeekLeadReason || '';
-  const isPlayerRuler = !!(f.leaderId != null && player.isRuler && String(f.leaderId) === String(player.factionId || f.id));
   const REQ_LABELS = { silver: '银两', fame: '名望', martial: '武学', chivalry: '侠义', influence: '影响力', leadership: '领导力' };
-  const fmtReq = (req) => Object.entries(req || {}).map(([k, v]) => `${REQ_LABELS[k] || k} ≥ ${v}`).join(' · ');
+  const fmtReq = (req) => Object.entries(req || {}).map(([k, v]) => `${REQ_LABELS[k] || k} ${v}`).join(' · ');
   const joinReqText = fmtReq(f.joinReq);
-  const seekReqText = fmtReq(f.seekReq);
-  const joinBtn = `<button type="button" class="wx-btn wx-btn--ink-primary wx-btn--sm" data-wx-act="join-faction" data-faction="${esc(String(f.id))}" data-wx-power-action="join" data-wx-faction-id="${esc(String(f.id))}" ${canJoin ? '' : 'disabled title="' + esc(joinReason || '眼下不可加入') + '"'}>${isMember ? '已入势力' : '加入势力'}</button>`;
-  const seekBtn = `<button type="button" class="wx-btn wx-btn--ink-ghost wx-btn--sm" data-wx-act="seek-lead" data-faction="${esc(String(f.id))}" data-wx-power-action="seekLead" data-wx-faction-id="${esc(String(f.id))}" ${canSeek ? '' : 'disabled title="' + esc(seekReason || '条件未足') + '"'}>接掌门户</button>`;
+  const joinBtn = `<button type="button" class="wx-btn wx-btn--ink-primary wx-btn--sm" data-wx-act="join-faction" data-faction="${esc(String(f.id))}" data-wx-power-action="join" data-wx-faction-id="${esc(String(f.id))}" ${canJoin ? '' : 'disabled title="' + esc(joinReason || '眼下不可加入') + '"'}>${isMember ? '已入' : '加入势力'}</button>`;
+  const seekBtn = `<button type="button" class="wx-btn wx-btn--ink-ghost wx-btn--sm" data-wx-act="seek-lead" data-faction="${esc(String(f.id))}" data-wx-power-action="seekLead" data-wx-faction-id="${esc(String(f.id))}" ${canSeek ? '' : 'disabled title="' + esc(seekReason || '条件未足') + '"'}>接掌</button>`;
   return `<article class="wx-paper wx-faction-card" data-wx-faction-id="${esc(String(f.id))}">
     <div class="wx-faction-head">
       ${seal(String(name).slice(0, 1) || '势', 'wx-seal--sm')}
-      <div class="wx-faction-title"><h4>${esc(name)}</h4><p class="wx-faction-type">${esc(type)}${isMember && f.playerRankTitle ? ` · 你的身份：${esc(f.playerRankTitle)}` : ''}</p></div>
+      <div class="wx-faction-title"><h4>${esc(name)}</h4><p class="wx-faction-type">${esc(type)}${isMember && f.playerRankTitle ? ` · ${esc(f.playerRankTitle)}` : ''}</p></div>
       ${isMember ? '<span class="wx-tag wx-tag--red">已入</span>' : ''}
     </div>
-    ${desc ? `<p class="wx-faction-desc">${esc(desc)}</p>` : ''}
-    <div class="wx-faction-meta"><span class="wx-meta-label">领袖</span><span>${esc(leader || '虚位以待')}</span>${f.playerRankTitle && !isMember ? `<span class="wx-dot">·</span><span>${esc(f.playerRankTitle)}</span>` : ''}</div>
-    ${(joinReqText || seekReqText) ? `<div class="wx-faction-reqs">${joinReqText ? `<span><b>入门</b>${esc(joinReqText)}</span>` : ''}${seekReqText ? `<span><b>接掌</b>${esc(seekReqText)}</span>` : ''}</div>` : ''}
-    <div class="wx-faction-actions">
-      ${joinBtn}${seekBtn}
-    </div>
-    ${(!canJoin && joinReason && !isMember) || (!canSeek && seekReason) ? `<div class="wx-faction-reasons">
-      ${!canJoin && joinReason && !isMember ? `<p class="wx-act-reason"><i>加入</i>${esc(joinReason)}</p>` : ''}
-      ${!canSeek && seekReason ? `<p class="wx-act-reason"><i>接掌</i>${esc(seekReason)}</p>` : ''}
-    </div>` : ''}
+    ${joinReqText ? `<div class="wx-faction-reqs"><span><b>入门</b>${esc(joinReqText)}</span></div>` : ''}
+    <div class="wx-faction-actions">${joinBtn}${seekBtn}</div>
   </article>`;
 }
 
@@ -2263,6 +2245,22 @@ function heirCardHtml(h, state, viewById) {
   </article>`;
 }
 
+function maybeRevealAscend(state) {
+  try {
+    if (!state || !state.v2 || !state.v2.player) return;
+    const p = state.v2.player;
+    if (p.flags && p.flags.ascendRevealed) return;
+    const ov = ui.engine && ui.engine.getPowerOverview ? ui.engine.getPowerOverview(state) : null;
+    const ca = ov && ov.canAscend;
+    if (ca && ca.ok) {
+      p.flags = p.flags || {};
+      p.flags.ascendRevealed = true;
+      // persist through ctx if available
+      try { if (ctxRef && typeof ctxRef.persist === 'function') ctxRef.persist(); } catch { /* ignore */ }
+    }
+  } catch (err) { console.warn('[wuxia-ui] 称帝条件检查失败', err); }
+}
+
 function renderPower(host, state) {
   const v2 = state && state.v2;
   if (!v2) {
@@ -2271,6 +2269,7 @@ function renderPower(host, state) {
   }
   const profile = state.profile || {};
   const player = v2.player || {};
+  maybeRevealAscend(state);
   const overview = getOverview(state);
   const po = (overview && overview.player) || {};
   const views = getViews(state);
@@ -2302,7 +2301,7 @@ function renderPower(host, state) {
   const heirName = po.heirName || player.heirName || '';
   const isRegent = !!(po.isRegent ?? player.isRegent);
   const regentName = po.regentName || (isRegent && player.regentId != null ? findNpcName(state, player.regentId) : '');
-  const ruleTitle = rule === 'emperor' ? '称帝 · 天下臣民皆有忠诚' : rule === 'power' ? '当权 · 权力关系者方有忠诚' : '未当权 · 不计算忠诚度';
+  const ruleTitle = rule === 'emperor' ? '称帝 · 全体 NPC 有忠诚' : rule === 'power' ? '当权 · 权力关系者有忠诚' : '未当权 · 不计忠诚';
   const ruleDesc = rule === 'emperor'
     ? '你已登大宝：全体 NPC 都有忠诚度，包括未成年人（小臣民、小皇子、小弟子）；但未成年仍没有好感度、不可攻略。'
     : rule === 'power'
@@ -2311,7 +2310,7 @@ function renderPower(host, state) {
 
   const head = viewHead({
     seal: '业',
-    eyebrow: '家业 · 权势与传承',
+    eyebrow: '家业',
     title: '家业',
     quote: '',
     side: `<span class="wx-chip wx-chip--gold">第 ${generation} 代</span><span class="wx-chip">${isEmperor ? '称帝' : isRuler ? '当权' : '未当权'}</span>`,
@@ -2319,9 +2318,9 @@ function renderPower(host, state) {
 
   const hero = `<section class="wx-power-hero wx-panel" aria-label="家业概况">
     <div class="wx-power-id">
-      <p class="wx-eyebrow"><span class="wx-seal wx-seal--sm">业</span>当家人 · 第 ${generation} 代</p>
+      <p class="wx-eyebrow"><span class="wx-seal wx-seal--sm">业</span>第 ${generation} 代</p>
       <div class="wx-power-name"><h3>${esc(name)}</h3><span class="wx-chip ${isEmperor || isRuler ? 'wx-chip--red' : 'wx-chip--gold'}">${esc(title)}</span><span class="wx-chip">${esc([gender, age !== '?' ? `${age} 岁` : ''].filter(Boolean).join(' · ') || '侠客')}</span>${isRegent ? `<span class="wx-chip wx-chip--red">摄政${regentName ? ` · ${esc(regentName)}` : ''}</span>` : ''}</div>
-      <p class="wx-power-sub">${originName ? `${esc(originName)}出身` : '江湖出身'}${factionDisplay}${isEmperor ? ' · 已登大宝' : isRuler ? ' · 执掌一方' : ' · 尚在江湖'}</p>
+      <p class="wx-power-sub">${originName ? `${esc(originName)}出身` : '江湖出身'}${factionDisplay}</p>
       <div class="wx-power-stats">
         <div class="wx-pstat"><span>影响力</span><b>${esc(String(influence))}</b>${meter(influence, 100, 'gold')}</div>
         <div class="wx-pstat"><span>领导力</span><b>${esc(String(leadership))}</b>${meter(leadership, 100, 'jade')}</div>
@@ -2333,49 +2332,52 @@ function renderPower(host, state) {
     <div class="wx-loyalty-card">
       <p class="wx-eyebrow">忠诚规则</p>
       <h4>${esc(ruleTitle)}</h4>
-      <p class="wx-loyalty-desc">${esc(ruleDesc)}</p>
       ${avg != null ? `<div class="wx-loyalty-avg"><span>平均忠诚</span>${meter(avg, 100, 'gold')}<b>${esc(String(avg))}</b></div>` : ''}
       <div class="wx-danger">
         <span class="wx-meta-label">危险人物</span>
         ${dangerous.length
           ? `<div class="wx-danger-list">${dangerous.map((d) => `<button type="button" class="wx-danger-chip" data-wx-act="open-npc" data-id="${esc(String(d.id))}" title="查看 ${esc(d.name || '')} · 忠诚 ${esc(String(d.loyalty ?? '—'))}"><span>${esc(d.name || '无名')}</span><b>${esc(String(d.loyalty ?? '—'))}</b></button>`).join('')}</div>`
-          : `<span class="wx-danger-none">${rule === 'none' ? '尚未当权，无忠诚可言' : '暂无明显低忠诚的危险人物'}</span>`}
+          : `<span class="wx-danger-none">${rule === 'none' ? '无' : '无'}</span>`}
       </div>
     </div>
   </section>`;
 
   const favorNote = '';
 
+  const invites = (player.flags && player.flags.factionInvites) || {};
+  const inviteList = Object.keys(invites).map((fid) => ({ f: factions.find((x) => x.id === fid), status: invites[fid] })).filter((x) => x.f && x.status !== 'declined' || (x.f && invites[x.f.id] === 'declined'));
+  const declinedFactions = factions.filter((f) => invites[f.id] === 'declined' && !f.playerIsMember && !player.factionId);
+  const inviteBlock = declinedFactions.length ? `<div class="wx-invite-list">
+      ${declinedFactions.map((f) => `<div class="wx-invite-row"><span class="wx-invite-seal">${esc(String(f.name).slice(0, 1))}</span><span class="wx-invite-main"><b>${esc(f.name)}曾递来名帖</b><small>婉拒 · 可随时应下</small></span><button type="button" class="wx-btn wx-btn--ink-primary wx-btn--sm" data-wx-act="join-faction" data-faction="${esc(String(f.id))}" data-wx-power-action="join" data-wx-faction-id="${esc(String(f.id))}" ${f.canJoin ? '' : `disabled title="${esc(f.canJoinReason || '条件未足')}"`}>接受邀请</button></div>`).join('')}
+    </div>` : '';
   const factionsSection = `<section class="wx-power-sec" aria-label="势力">
-    <div class="wx-sec-head"><h3>势力</h3><span class="wx-sec-note">入势力 → 每月理政 → 接掌门户</span></div>
+    <div class="wx-sec-head"><h3>势力</h3></div>
+    ${inviteBlock}
     ${factions.length ? `<div class="wx-faction-grid">${factions.map((f) => factionCardHtml(f, state)).join('')}</div>` : '<div class="wx-empty wx-empty--dark">江湖上尚无成形的势力。</div>'}
   </section>`;
 
-  const ascendSection = `<section class="wx-paper wx-ascend" aria-label="称帝">
+  const ascendRevealed = !!(player.flags && player.flags.ascendRevealed);
+  const ascendSection = ascendRevealed
+    ? `<section class="wx-paper wx-ascend" aria-label="称帝">
     <p class="wx-eyebrow">${canAscend.ok ? '帝业 · 时机已至' : '帝业 · 尚缺东风'}</p>
     <h3 class="wx-card-title">称帝</h3>
-    <p class="wx-card-lede">${canAscend.ok ? '时机已至。' : '需影响力 ≥ 60、领导力 ≥ 50；再满足一条路径。'}</p>
-    ${!canAscend.ok && canAscend.reason ? `<p class="wx-inline-note wx-inline-note--warn">${esc(canAscend.reason)}</p>` : ''}
     ${paths.length
       ? `<div class="wx-path-list">${paths.map((path) => {
           const ok = !!(path.ok && canAscend.ok);
           return `<div class="wx-path${ok ? '' : ' is-locked'}">
-            <div class="wx-path-main">
-              <b>${esc(path.name || path.id || '登基路径')}</b>
-              ${path.desc ? `<p>${esc(path.desc)}</p>` : ''}
-              ${!path.ok && path.reason ? `<p class="wx-path-reason">${esc(path.reason)}</p>` : (!path.ok ? '<p class="wx-path-reason">条件未足</p>' : '')}
-            </div>
+            <div class="wx-path-main"><b>${esc(path.name || path.id || '登基路径')}</b></div>
             <button type="button" class="wx-btn wx-btn--ink-primary wx-btn--sm" data-wx-act="ascend" data-path="${esc(String(path.id))}" data-wx-power-action="ascend" data-wx-path-id="${esc(String(path.id))}" ${ok ? '' : `disabled title="${esc(path.reason || canAscend.reason || '条件未足')}"`}>登基</button>
           </div>`;
         }).join('')}</div>`
-      : `<p class="wx-inline-note">${esc(canAscend.reason || '尚无可行登基路径。')}</p>`}
-  </section>`;
+      : `<p class="wx-inline-note">${esc(canAscend.reason || '时机未至')}</p>`}
+  </section>`
+    : '';
 
   const heirsSection = `<section class="wx-paper wx-heirs" aria-label="继承人">
     <p class="wx-eyebrow">传承 · 香火与衣钵</p>
     <h3 class="wx-card-title">继承人</h3>
-    <p class="wx-card-lede">16 可立、18 可继${isEmperor ? '；未满 18 继位需摄政' : ''}。</p>
-    ${heirs.length ? `<div class="wx-heir-list">${heirs.map((h) => heirCardHtml(h, state, viewById)).join('')}</div>` : '<div class="wx-empty">尚无子嗣、弟子或可立之人。与伴侣「求子」，或在人物志中收徒、提拔后再来看看。</div>'}
+    <p class="wx-card-lede">16 可立 · 18 可继${isEmperor ? ' · 未满 18 需摄政' : ''}</p>
+    ${heirs.length ? `<div class="wx-heir-list">${heirs.map((h) => heirCardHtml(h, state, viewById)).join('')}</div>` : '<div class="wx-empty">尚无子嗣、弟子或可立之人</div>'}
     <div class="wx-heir-foot">
       <span class="wx-heir-current">${heirName ? `已立储：<b>${esc(heirName)}</b>` : '尚未立储'}</span>
       <button type="button" class="wx-btn wx-btn--ink-primary wx-btn--sm" data-wx-act="abdicate" data-wx-power-action="abdicate" ${canAbdicate ? '' : `disabled title="${esc(abdicateReason || '眼下不可退位')}"`}>退位 · 传位</button>
@@ -2387,7 +2389,7 @@ function renderPower(host, state) {
     <p class="wx-favor-note"><span class="wx-favor-seal">成</span><span>成就已收进右上角菜单「成就图鉴」。<button type="button" class="wx-btn wx-btn--ghost wx-btn--xs" data-wx-act="open-achieve" style="margin-left:8px;">打开成就图鉴</button></span></p>
   </section>`;
 
-  host.innerHTML = `<div class="wx-view wx-view-power wx-power">${head}${hero}${favorNote}${factionsSection}<div class="wx-power-cols">${ascendSection}${heirsSection}</div>${endingsSection}</div>`;
+  host.innerHTML = `<div class="wx-view wx-view-power wx-power">${head}${hero}${favorNote}${factionsSection}${ascendRevealed ? `<div class="wx-power-cols">${ascendSection}${heirsSection}</div>` : heirsSection}${endingsSection}</div>`;
 }
 
 /* ============================================================
@@ -2421,7 +2423,22 @@ function errorHtml(err) {
 /* ============================================================
    交互动作
    ============================================================ */
+function checkAscendRevealSafe() {
+  try {
+    const st = currentState();
+    if (st && st.v2 && st.v2.player && !(st.v2.player.flags && st.v2.player.flags.ascendRevealed) && ui.engine && ui.engine.getPowerOverview) {
+      const ca = ui.engine.getPowerOverview(st).canAscend;
+      if (ca && ca.ok) {
+        st.v2.player.flags = st.v2.player.flags || {};
+        st.v2.player.flags.ascendRevealed = true;
+        if (ctxRef && typeof ctxRef.persist === 'function') { try { ctxRef.persist(); } catch { /* ignore */ } }
+      }
+    }
+  } catch { /* ignore */ }
+}
+
 function commit({ persist = true, refresh = true } = {}) {
+  checkAscendRevealSafe();
   try { if (persist && ctxRef && typeof ctxRef.persist === 'function') ctxRef.persist(); } catch (err) { console.warn('[wuxia-ui] persist 失败', err); }
   try { if (refresh && ctxRef && typeof ctxRef.refresh === 'function') ctxRef.refresh(); } catch (err) { console.warn('[wuxia-ui] refresh 失败', err); }
   // 即使 Lead 的 refresh 不重绘当前页签，也保证自身视图与 state 同步（幂等）
