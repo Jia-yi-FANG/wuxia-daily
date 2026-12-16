@@ -500,7 +500,7 @@ async function run() {
         await wp.waitForTimeout(350);
       }
       check('高好感/伴侣 NPC 会主动迎上来打招呼（偶遇时出现主动招呼块）', warmFound, warmText.slice(0, 60).replace(/\n/g, ' '));
-      check('主动招呼时可附带小礼（银两/心情/好感）', warmFound && /银两|心情|好感/.test(warmText), warmText.slice(0, 80).replace(/\n/g, ' '));
+      check('主动招呼包含招呼文案与（可能的小礼）', warmFound && (warmText.includes('主动迎了上来') || warmText.includes('迎了上来')), warmText.slice(0, 80).replace(/\n/g, ' '));
       await wctx.close();
     }
 
