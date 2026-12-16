@@ -8,6 +8,7 @@ import {
   INITIAL_RELATION_POOL, FACTIONS, FACTION_MAP, CORE_NPCS, CORE_MAP, ARCHETYPES,
   LONGLIFE_ACTIONS, ENDINGS, ENDING_MAP, INITIAL_GOSSIP, GOSSIP_CATEGORIES, LONG_OPENING,
   POWER_PATH_DESC, MONTH_NAMES, SEASONS, LONG_START_MONTH, SAVE_KEY_V2,
+  FACTION_RANK_REQS, PROPERTIES, PROPERTY_MAP,
 } from './content.js';
 import {
   createInitialState as createOldState,
@@ -15,11 +16,13 @@ import {
   getOutfitStats as getOldOutfitStats,
 } from '../game.js';
 import { DYES } from '../data.js';
+import { PERSONAL_ROUTES } from './routes.js';
 
 export {
   OUTFIT_KEYS, GENDERS, GENDER_LABEL, ORIGINS, ORIGIN_MAP, TALENTS, FLAWS, SECRETS,
   DEFAULT_NAMES, FACTIONS, FACTION_MAP, CORE_NPCS, CORE_MAP, ENDINGS, ENDING_MAP,
   LONGLIFE_ACTIONS, INITIAL_GOSSIP, SAVE_KEY_V2, LONG_OPENING,
+  FACTION_RANK_REQS, PROPERTIES, PROPERTY_MAP, PERSONAL_ROUTES,
 };
 
 /* ================================================================== */
@@ -770,6 +773,7 @@ function applyInitialRelations(state) {
     if (!npc) continue;
     if (npc.flags.initialApplied) continue;
     npc.metPlayer = true;
+    recordMilestone(state, npc, 'met', '初识');
     npc.flags.initialApplied = true;
     npc.flags.initialRelation = rel.relation || '旧识';
     npc.flags.relationLabel = rel.relation || '旧识';
@@ -863,10 +867,11 @@ export function createV2State(options = {}) {
       factionId: null, rank: 0, rankTitle: null,
       isRuler: false, rulerTitle: null,
       isEmperor: false, emperorTitle: null,
-      influence: 10, leadership: 10, health: 100,
+      influence: 12, leadership: 12, health: 100,
+      properties: [],
       partners: [], lovers: [], ambiguous: [], children: [], heirId: null,
       generation: 1, isRegent: false, regentId: null,
-      formerLoyalty: {}, flags: {},
+      formerLoyalty: {}, flags: { onboarded: false },
       pregnant: null, kinIds: [], parentIds: [], exPartnerIds: [],
     },
     log: [],
@@ -918,6 +923,20 @@ export function startChangjuan(state) {
   state.v2.updatedAt = Date.now();
   state.updatedAt = Date.now();
   return { ok: true, monthInfo: getMonthInfo(state), gossip: state.v2.world.gossip.slice() };
+}
+
+/* ---------- 30 秒上手（长卷首次进入时的一次性引导） ---------- */
+
+export function needsOnboarding(state) {
+  return !!(state && state.v2 && state.v2.started && !(state.v2.player && state.v2.player.flags && state.v2.player.flags.onboarded));
+}
+
+export function completeOnboarding(state) {
+  if (!state?.v2?.player) return { ok: false, reason: '状态无效' };
+  if (!state.v2.player.flags) state.v2.player.flags = {};
+  state.v2.player.flags.onboarded = true;
+  touch(state);
+  return { ok: true };
 }
 
 /* ================================================================== */
@@ -1001,6 +1020,109 @@ function getAffectionTier(state, npc) {
   return '陌生';
 }
 
+/* ---------- 情分里程碑（初识 → 相知 → 心动 → 定情 → 同心 → 共历风雨） ---------- */
+
+const MILESTONE_LABELS = {
+  met: '初识', acquaintance: '相知', ambiguous: '心动', lover: '定情',
+  partner: '同心', soulbond: '共历风雨', child: '添丁',
+};
+
+/** 记录一个不可逆的情分里程碑；返回 { created, milestone }。 */
+function recordMilestone(state, npc, key, label, opts = {}) {
+  if (!npc || !npc.alive) return { created: false, milestone: null };
+  if (!npc.flags) npc.flags = {};
+  if (!npc.flags.milestones) npc.flags.milestones = {};
+  if (npc.flags.milestones[key]) return { created: false, milestone: npc.flags.milestones[key] };
+  const milestone = {
+    key,
+    label: label || MILESTONE_LABELS[key] || key,
+    monthIndex: state.v2?.monthIndex ?? 0,
+    monthLabel: monthLabelOf(state),
+  };
+  npc.flags.milestones[key] = milestone;
+  if (opts.log) {
+    addV2Log(state, 'romance', `情分 · ${npc.name} · ${milestone.label}`, opts.text || `你与${npc.name}之间，走到了「${milestone.label}」。`);
+  }
+  return { created: true, milestone };
+}
+
+/** 相遇：标记 metPlayer，并记下「初识」。 */
+function ensureMet(state, npc, opts = {}) {
+  if (!npc) return null;
+  npc.metPlayer = true;
+  return recordMilestone(state, npc, 'met', '初识', opts).milestone;
+}
+
+/** 好感/关系变化后补齐里程碑；只在成年、可攻略对象上生效。 */
+function syncAffectionMilestones(state, npc) {
+  if (!npc || !npc.alive || npc.age < 18 || npc.affection == null) return;
+  const p = state.v2.player;
+  const aff = Number(npc.affection) || 0;
+  const st = romanceStatusOf(state, npc);
+  ensureMet(state, npc);
+  if (aff >= 25) {
+    recordMilestone(state, npc, 'acquaintance', '相知', {
+      log: true,
+      text: `你与${npc.name}渐渐熟络，已能说上几句不必设防的话。`,
+    });
+  }
+  if (st === 'ambiguous' || st === 'lover' || st === 'partner' || aff >= 55) {
+    recordMilestone(state, npc, 'ambiguous', '心动', {
+      log: true,
+      text: `你与${npc.name}之间，有些东西开始不一样了。`,
+    });
+  }
+  if (st === 'lover' || st === 'partner' || aff >= 75) {
+    recordMilestone(state, npc, 'lover', '定情', {
+      log: true,
+      text: `不必把话说尽，你与${npc.name}都明白，这份情意已经定了。`,
+    });
+  }
+  if (st === 'partner') {
+    recordMilestone(state, npc, 'partner', '同心', {
+      log: true,
+      text: `你与${npc.name}结为同心侣，从此祸福同担。`,
+    });
+  }
+}
+
+/** 情分阶梯：给人物小传与个人线展示用；已达成或当前状态满足的都算完成。 */
+function relationshipStepsFor(state, npc, route) {
+  const p = state.v2.player;
+  const defs = [
+    { key: 'met', label: '初识', hint: '相遇' },
+    { key: 'acquaintance', label: '相知', hint: '好感 ≥ 25' },
+    { key: 'ambiguous', label: '心动', hint: '好感 ≥ 55' },
+    { key: 'lover', label: '定情', hint: '好感 ≥ 75' },
+    { key: 'partner', label: '同心', hint: '结为同心侣' },
+    { key: 'soulbond', label: route ? (route.endingLabel || '共历风雨') : '共历风雨', hint: route ? '个人线终章' : '—' },
+  ];
+  const isMinor = (Number(npc.age) || 0) < 18;
+  const kin = isCloseKin(state, npc);
+  const rec = npc.flags?.milestones || {};
+  const aff = Number(npc.affection) || 0;
+  const st = romanceStatusOf(state, npc);
+  const routeDone = !!(route && route.done);
+  const doneByKey = {
+    met: !!(rec.met || npc.metPlayer),
+    acquaintance: !!(rec.acquaintance || (!isMinor && !kin && aff >= 25)),
+    ambiguous: !!(rec.ambiguous || (!isMinor && !kin && (st === 'ambiguous' || st === 'lover' || st === 'partner' || aff >= 55))),
+    lover: !!(rec.lover || (!isMinor && !kin && (st === 'lover' || st === 'partner' || aff >= 75))),
+    partner: !!(rec.partner || (!isMinor && !kin && (p.partners || []).includes(npc.id))),
+    soulbond: !!(rec.soulbond || routeDone),
+  };
+  const nextIndex = isMinor || kin ? -1 : defs.findIndex((x) => !doneByKey[x.key]);
+  return defs.map((d, i) => {
+    const done = isMinor && i > 0 ? false : !!doneByKey[d.key];
+    return {
+      ...d,
+      done,
+      isNext: i === nextIndex,
+      monthLabel: done ? (rec[d.key]?.monthLabel || '') : '',
+    };
+  });
+}
+
 /** 更新好感并自动推进关系层级（暧昧/情人）；返回实际变化。未成年不涨好感。 */
 function changeAffection(state, npc, delta) {
   if (!npc || !npc.alive || npc.age < 18 || npc.affection == null) return 0;
@@ -1019,6 +1141,7 @@ function changeAffection(state, npc, delta) {
     if (romanceStatusOf(state, npc) === 'none') p.ambiguous.push(npc.id);
   }
   npc.affectionTier = getAffectionTier(state, npc);
+  syncAffectionMilestones(state, npc);
   return after - before;
 }
 
@@ -1630,6 +1753,22 @@ function applyEffectBundle(state, effects) {
       }
     }
   }
+  // 结为同心侣（抢婚 / 旧情复燃等事件用）
+  if (typeof eff.makePartner === 'string') {
+    const npc = getNpc(state, eff.makePartner);
+    if (npc && npc.alive && canRomance(state, npc)) {
+      if (!player.partners.includes(npc.id)) player.partners.push(npc.id);
+      player.lovers = player.lovers.filter((id) => id !== npc.id);
+      player.ambiguous = player.ambiguous.filter((id) => id !== npc.id);
+      npc.flags.tongxin = true;
+      npc.flags.tongxinMonth = state.v2.monthIndex;
+      npc.affection = clamp(Math.max(Number(npc.affection) || 0, 70), 0, 100);
+      npc.affectionTier = getAffectionTier(state, npc);
+      ensureMet(state, npc);
+      recordMilestone(state, npc, 'partner', '同心', { log: true, text: `你与${npc.name}结为同心侣，从此祸福同担。` });
+      addV2Log(state, 'romance', `结为同心侣 · ${npc.name}`, `众目睽睽之下，你与${npc.name}以同心契相许。`);
+    }
+  }
   if (isObj(eff.playerFlags)) {
     for (const [k, v] of Object.entries(eff.playerFlags)) player.flags[k] = v;
   }
@@ -1709,7 +1848,7 @@ export function resolveEvent(state, eventId, choiceIndex) {
     }
   }
   const logKind = event.kind === 'crisis' ? 'crisis'
-    : event.kind === 'jealousy' ? 'romance'
+    : (event.kind === 'jealousy' || event.kind === 'dogblood') ? 'romance'
       : event.kind === 'cross' ? 'power'
         : event.kind === 'family' ? 'family' : 'event';
   addV2Log(state, logKind, event.title, res.text);
@@ -2054,6 +2193,195 @@ function maybePushCrisisEvent(state) {
   else type = 'crisis_impeach';
   const ev = pushCrisisEvent(state, type, npc);
   p.flags.lastCrisisMonth = state.v2.monthIndex;
+  return ev;
+}
+
+/* ---------- 狗血事件池：宴会修罗场 / 逼婚 / 旧爱归来 / 外戚干政 ---------- */
+
+function romanticTiesAlive(state) {
+  const p = state.v2.player;
+  const ids = [...new Set([...(p.partners || []), ...(p.lovers || []), ...(p.ambiguous || [])])];
+  return ids.map((id) => getNpc(state, id)).filter((n) => n && n.alive && n.age >= 18);
+}
+
+function romanticRank(state, npc) {
+  const p = state.v2.player;
+  if ((p.partners || []).includes(npc.id)) return 4;
+  if ((p.lovers || []).includes(npc.id)) return 3;
+  if ((p.ambiguous || []).includes(npc.id)) return 2;
+  return 1;
+}
+
+function dogbloodEligibleTypes(state) {
+  const p = state.v2.player;
+  if (!playerIsAdult(state)) return [];
+  const ties = romanticTiesAlive(state).sort((a, b) => romanticRank(state, b) - romanticRank(state, a));
+  const types = [];
+  const partner = ties.find((n) => (p.partners || []).includes(n.id));
+  if ((p.isEmperor || p.isRuler) && partner) types.push('power_couple');
+  if (ties.length >= 2) types.push('banquet');
+  const forced = ties.find((n) => !(p.partners || []).includes(n.id) && (n.affection || 0) >= 55 && !(n.relations.spouseIds || []).some((sid) => { const s = getNpc(state, sid); return s && s.alive; }));
+  if (forced) types.push('forced_marriage');
+  const exes = (p.exPartnerIds || []).filter((id) => !(p.partners || []).includes(id)).map((id) => getNpc(state, id)).filter((n) => n && n.alive && n.age >= 18);
+  if (exes.length && ties.length) types.push('old_lover');
+  return { types, ties, partner, forced, exes };
+}
+
+function pushBanquetEvent(state, ties) {
+  const p = state.v2.player;
+  const sorted = [...ties].sort((a, b) => romanticRank(state, b) - romanticRank(state, a));
+  const a = sorted[0];
+  const b = sorted[1];
+  if (!a || !b) return null;
+  const aPartner = (p.partners || []).includes(a.id);
+  const choices = [
+    makeChoice(`当众护住${a.name}`, '把偏爱摆到台面上', `你当着满堂宾客，把${a.name}护在身侧，替TA挡了那杯酒。${b.name}坐在对面，笑意一点一点冷下去，指节在杯沿上捏得发白。`, {
+      affection: { [a.id]: 6, [b.id]: -4 }, jealousy: { [b.id]: 22 }, security: { [a.id]: 10 }, trust: { [b.id]: -4 }, mood: 1,
+      spawnGossip: [{ title: `${state.name}宴上偏心，${a.name}与${b.name}同席不同命`, text: `昨夜州桥酒肆那一席，${state.name}当众护着${a.name}，${b.name}全程没说几句话。席散后，有人瞧见${b.name}独自在河边站了很久。`, category: '风月', truth: 'true', heat: 68, aboutIds: [a.id, b.id], aboutPlayer: true, resultText: '确有此事。满席的人都看见了谁得了脸，谁落了单。', source: 'event' }],
+    }),
+    makeChoice('左右端水，谁都不冷落', '累，但先把今夜糊弄过去', `你给${a.name}斟了酒，又替${b.name}布了菜，两个人都照顾到了。可席间那点暗流并没散，只是从台面上转到了台面下。`, {
+      affection: { [a.id]: 2, [b.id]: 2 }, jealousy: { [a.id]: 10, [b.id]: 12 }, security: { [a.id]: -2, [b.id]: -2 }, mood: -2,
+    }),
+    makeChoice(`当众给${a.name}名分`, '把话说死，不留余地', aPartner
+      ? `你牵起${a.name}的手，当众道“这是我的人”。${a.name}怔了怔，耳根慢慢红了；${b.name}低头饮尽了杯中酒，杯底磕在桌上，响得刺耳。`
+      : `你牵起${a.name}的手，当众以同心契相许。满座哗然，${a.name}眼里又惊又喜；${b.name}把酒盏往桌上一放，起身便走。`, {
+      ...(aPartner ? {} : { makePartner: a.id }),
+      affection: { [a.id]: 8, [b.id]: -6 }, jealousy: { [b.id]: 26 }, security: { [a.id]: 12, [b.id]: -8 }, jealousyOthers: { exceptIds: [a.id, b.id], delta: 8 }, mood: 2,
+      playerFlags: { publicFavor: a.id },
+      spawnGossip: [{ title: `${state.name}当众定下${a.name}名分，${b.name}拂袖而去`, text: `酒席上那一声“这是我的人”，今晚已经传遍了州桥。有人替${a.name}高兴，也有人替${b.name}不平。`, category: '风月', truth: 'true', heat: 78, aboutIds: [a.id, b.id], aboutPlayer: true, resultText: '确有此事。名分是给了，可另一位的脸色，满堂都看见了。', source: 'event' }],
+    }),
+    makeChoice('借口更衣，先溜为敬', '三十六计，走为上计', `你推说更衣，从后门溜了出去。夜风一吹，你才发觉后背的衣裳已经湿了。明日的风言风语，怕是躲不过去。`, {
+      jealousy: { [a.id]: 8, [b.id]: 8 }, trust: { [a.id]: -3, [b.id]: -3 }, mood: -3,
+    }),
+  ];
+  return pushEvent(state, {
+    template: 'dogblood_banquet',
+    kind: 'dogblood',
+    title: `修罗场 · ${a.name}与${b.name}同席`,
+    text: `州桥酒肆摆了一席，你左右两边坐的，偏偏是${a.name}与${b.name}。酒过三巡，${b.name}笑着问了一句：“听说你昨夜也在${a.name}那里？”满桌忽然安静下来，所有人的眼睛都在看你。`,
+    aboutIds: [a.id, b.id],
+    choices,
+  });
+}
+
+function pushForcedMarriageEvent(state, npc) {
+  return pushEvent(state, {
+    template: 'dogblood_forced_marriage',
+    kind: 'dogblood',
+    title: `逼婚 · ${npc.name}的庚帖`,
+    text: `${npc.name}家里替TA接了一门亲事，庚帖已经换了，喜期就在下月。TA连夜来寻你，衣袖上还沾着露水：“我不愿嫁/娶一个素未谋面的人。你……会不会来？”`,
+    aboutIds: [npc.id],
+    choices: [
+      makeChoice('去抢婚', '把喜堂变成你的修罗场', `你踏进喜堂的时候，满座宾客都站了起来。${npc.name}隔着红盖头看见你，忽然掀了盖头，朝你伸出手。你牵住TA，在满堂哗然里把人带走了。`, {
+        makePartner: npc.id, affection: { [npc.id]: 10 }, trust: { [npc.id]: 5 }, influence: -2, fame: 3, jealousyOthers: { exceptIds: [npc.id], delta: 14 }, mood: 4,
+        playerFlags: { crashedWeddingFor: npc.id },
+        spawnGossip: [{ title: `${state.name}大闹喜堂，抢走${npc.name}`, text: `今日城东那场喜事，成了州桥今年最大的热闹：${state.name}当众闯进喜堂，把${npc.name}带走了。两家的人追出半条街，也没追上。`, category: '风月', truth: 'true', heat: 86, aboutIds: [npc.id], aboutPlayer: true, resultText: '确有此事。有人骂你们伤风败俗，也有人私下叫好。', source: 'event' }],
+      }),
+      makeChoice('暗中替TA退婚', '花钱、递话，把事办得体面', `你连夜托人递了话，又垫了一笔银子，把庚帖从中间截了下来。事情办得隐秘，${npc.name}只当是家里忽然改了主意。TA来谢你时，你只说是“顺手”。`, {
+        silver: -30, trust: { [npc.id]: 7 }, affection: { [npc.id]: 4 }, influence: 1, npcFlags: { [npc.id]: { escapedMarriage: true } },
+      }),
+      makeChoice('让TA自己选', '不替TA做主，也不逼TA', `你没有替TA拿主意，只把利害一条条摆在桌上。${npc.name}沉默了很久，最后把庚帖收进袖里：“我再想想。”那夜之后，TA到底没再提那门亲事。`, {
+        trust: { [npc.id]: 4 }, affection: { [npc.id]: 2 }, npcFlags: { [npc.id]: { escapedMarriage: true } }, mood: -1,
+      }),
+      makeChoice('忍痛放手', '你给不了名分，就别拦着人家', `你替TA把马车帘子掀开，说了一句“保重”。${npc.name}看了你很久，终究没哭，只把当年你送的那件东西留在车板上，自己走了。`, {
+        affection: { [npc.id]: -8 }, trust: { [npc.id]: -2 }, mood: -4,
+      }),
+    ],
+  });
+}
+
+function pushOldLoverEvent(state, ex, ties) {
+  const currentIds = ties.map((n) => n.id);
+  const currentJealousy = {};
+  const currentSecurity = {};
+  for (const id of currentIds) {
+    if (id === ex.id) continue;
+    currentJealousy[id] = 10;
+    currentSecurity[id] = -4;
+  }
+  const currentJealousyDown = {};
+  const currentTrustUp = {};
+  for (const id of currentIds) {
+    if (id === ex.id) continue;
+    currentJealousyDown[id] = -10;
+    currentTrustUp[id] = 4;
+  }
+  return pushEvent(state, {
+    template: 'dogblood_old_lover',
+    kind: 'dogblood',
+    title: `旧爱归来 · ${ex.name}`,
+    text: `${ex.name}回来了，带着你当年留下的那件旧物。TA在茶肆门口等你，眼下有些青，像是赶了很久的路：“我回来，不是要你为难。只是想问一句——那些年，你当真放下过吗？”而你知道，此刻城里还有别人也在等你。`,
+    aboutIds: [ex.id],
+    choices: [
+      makeChoice('旧情复燃', '过去的人，过去的东西，你都没放下', `你接过那件旧物，也握住了${ex.name}的手。消息传得比风还快，另外几位听说之后，有人摔了茶盏，有人一整夜没点灯。`, {
+        makePartner: ex.id, affection: { [ex.id]: 8 }, trust: { [ex.id]: 4 }, jealousy: currentJealousy, security: currentSecurity, influence: -1, mood: 2,
+        spawnGossip: [{ title: `${state.name}旧爱归来，新欢旧爱同城`, text: `${ex.name}回京不过三日，就有人瞧见${state.name}与TA在听雨茶肆坐到打烊。城里等着看戏的人，已经排到了桥头。`, category: '风月', truth: 'true', heat: 78, aboutIds: [ex.id], aboutPlayer: true, resultText: '确有此事。旧情复燃，新账旧账，怕是有的算了。', source: 'event' }],
+      }),
+      makeChoice('划清界限', '过去的就让它过去', `你把旧物推了回去，声音很轻，却没有转圜：“我如今有要顾的人。”${ex.name}点了点头，把东西收回怀里，笑了笑：“那就好。”TA转身时，背比来时直。`, {
+        affection: { [ex.id]: -4 }, trust: { [ex.id]: -2 }, ...(Object.keys(currentTrustUp).length ? { trust: { [ex.id]: -2, ...currentTrustUp }, jealousy: currentJealousyDown } : {}), mood: -1,
+      }),
+      makeChoice('给TA一笔钱，安置出路', '不见旧人，只尽旧义', `你托人送了一笔盘缠和一封荐书，只说是故人一场。${ex.name}收下了，没有来道谢，也没有再来找你。`, {
+        silver: -40, trust: { [ex.id]: 4, ...currentTrustUp }, jealousy: { [ex.id]: -4, ...currentJealousyDown }, mood: 1,
+      }),
+      makeChoice('把选择交给现在的人', '这一次，让身边人替你做主', `你把旧物放在桌上，把话原原本本说给了现在的人听。有人沉默，有人红了眼眶，最后是${ties.find((n) => n.id !== ex.id)?.name || 'TA'}开口：“你自己怎么想？”`, {
+        affection: { [ex.id]: -6 }, trust: currentTrustUp, jealousy: currentJealousyDown, security: Object.fromEntries(Object.keys(currentSecurity).map((id) => [id, 5])), mood: -2,
+      }),
+    ],
+  });
+}
+
+function pushPowerCoupleEvent(state, partner) {
+  const p = state.v2.player;
+  const title = p.isEmperor ? '外戚干政' : '枕边风';
+  return pushEvent(state, {
+    template: 'dogblood_power_couple',
+    kind: 'dogblood',
+    title: `${title} · ${partner.name}`,
+    text: `${partner.name}的族弟借着你的名头，在外头揽了一桩不该揽的差事，帖子递到案前时，已经有人联名递了话。${partner.name}夜里替你研墨，轻声说：“他是我唯一的弟弟。”案上那封弹劾，墨迹还没干。`,
+    aboutIds: [partner.id],
+    choices: [
+      makeChoice('秉公查办', '你要坐稳这个位子，就不能先坏了自己的规矩', `你命人把差事收了回来，按律办了那位族弟。${partner.name}在堂下站了很久，没有求情，只在退出去的时候说了一句：“我明白了。”`, {
+        affection: { [partner.id]: -8 }, trust: { [partner.id]: -4 }, influence: 3, leadership: 2, loyaltyOthers: { exceptIds: [partner.id], delta: 2 }, mood: -2,
+        playerFlags: { impartial: true },
+      }),
+      makeChoice(`护短，${partner.name}的人就是你的脸面`, '规矩是给别人定的', `你把弹劾压了下去，又给那位族弟换了个更体面的差事。${partner.name}眼里的光又亮起来，可朝野上下的议论，也跟着烧了起来。`, {
+        affection: { [partner.id]: 8 }, trust: { [partner.id]: 4 }, security: { [partner.id]: 8 }, influence: -2, loyaltyOthers: { exceptIds: [partner.id], delta: -9 }, mood: 2,
+        spawnGossip: [{ title: `${partner.name}外戚当道，${state.name}护短`, text: `那位族弟的差事换得蹊跷，朝中已有议论。有人说这是${partner.name}吹的枕边风，也有人说是${state.name}自己愿意护。`, category: '朝堂', truth: 'true', heat: 74, aboutIds: [partner.id], aboutPlayer: true, resultText: '确有此事。护是护住了，可公道二字，在人心里打了折。', source: 'event' }],
+      }),
+      makeChoice('私下敲打，给个台阶', '既全了情分，也留了规矩', `你屏退左右，把利害讲给${partner.name}听。TA听完，起身替你添了茶：“我让他自己把差事辞了。”第二日，那位族弟果然称病归乡。`, {
+        affection: { [partner.id]: 1 }, trust: { [partner.id]: 3 }, loyalty: { [partner.id]: 2 }, influence: 1, silver: -20, mood: -1,
+      }),
+    ],
+  });
+}
+
+/**
+ * 月度狗血事件池：宴会修罗场 / 逼婚 / 旧爱归来 / 外戚干政。
+ * opts.force + opts.type 供测试/调试强制触发；正常月结按冷却与概率触发。
+ */
+export function maybePushDogbloodEvent(state, opts = {}) {
+  if (!state?.v2?.started || !state.v2.player || state.v2.player.flags?.dead) return null;
+  const p = state.v2.player;
+  const world = state.v2.world;
+  if (world.pendingEvents.some((e) => e.kind === 'dogblood')) return null;
+  const info = dogbloodEligibleTypes(state);
+  if (!info.types.length) return null;
+  const force = !!opts.force;
+  const last = p.flags.lastDogbloodMonth;
+  if (!force && last != null && state.v2.monthIndex - last < 2) return null;
+  if (!force && !rngChance(state, 0.62)) return null;
+  let type = opts.type && info.types.includes(opts.type) ? opts.type : null;
+  if (!type) {
+    // 从当前符合条件的类型中随机挑一个，让宴会/逼婚/旧爱/枕边风都有机会出现
+    type = rngPick(state, info.types);
+  }
+  let ev = null;
+  if (type === 'power_couple') ev = pushPowerCoupleEvent(state, info.partner || info.ties[0]);
+  else if (type === 'banquet') ev = pushBanquetEvent(state, info.ties);
+  else if (type === 'forced_marriage') ev = pushForcedMarriageEvent(state, info.forced || info.ties[0]);
+  else if (type === 'old_lover') ev = pushOldLoverEvent(state, info.exes[0], info.ties);
+  if (!ev) return null;
+  p.flags.lastDogbloodMonth = state.v2.monthIndex;
   return ev;
 }
 
@@ -2763,7 +3091,7 @@ export function doMonthlyAction(state, actionId, payload = {}) {
   } else if (actionId === 'social') {
     const npc = targetNpc;
     const wasMet = npc.metPlayer;
-    npc.metPlayer = true;
+    ensureMet(state, npc);
     if (canRomance(state, npc)) {
       const baseGain = 8 + (Number(p.flags.romanceBonus) || 0);
       const gain = clamp(baseGain, 4, 14);
@@ -2814,8 +3142,8 @@ export function doMonthlyAction(state, actionId, payload = {}) {
     if (gossip) { res.gossipId = gossip.id; res.gossip = { id: gossip.id, title: gossip.title, heat: gossip.heat }; }
   } else if (actionId === 'govern') {
     if (p.isEmperor) {
-      addDelta(res, 'influence', applyPlayerStat(state, 'influence', 4));
-      addDelta(res, 'leadership', applyPlayerStat(state, 'leadership', 3));
+      addDelta(res, 'influence', applyPlayerStat(state, 'influence', 5));
+      addDelta(res, 'leadership', applyPlayerStat(state, 'leadership', 4));
       addDelta(res, 'silver', applyPlayerStat(state, 'silver', rngInt(state, 20, 50)));
       addDelta(res, 'mood', applyPlayerStat(state, 'mood', -1));
       for (const npc of v2.world.npcs) {
@@ -2830,7 +3158,7 @@ export function doMonthlyAction(state, actionId, payload = {}) {
         '你微服出了宫门，在州桥边听了半日市声。回宫后，你撤了一道不得人心的税。',
       ]);
     } else if (p.isRuler) {
-      addDelta(res, 'influence', applyPlayerStat(state, 'influence', 3));
+      addDelta(res, 'influence', applyPlayerStat(state, 'influence', 4));
       addDelta(res, 'leadership', applyPlayerStat(state, 'leadership', 3));
       addDelta(res, 'silver', applyPlayerStat(state, 'silver', rngInt(state, 10, 30)));
       addDelta(res, 'mood', applyPlayerStat(state, 'mood', -1));
@@ -2845,12 +3173,15 @@ export function doMonthlyAction(state, actionId, payload = {}) {
         `你在堂中坐到深夜，把积压的旧事一件件理清。有人送来一盏热茶，你才发觉天已经黑了。`,
       ]);
     } else {
-      addDelta(res, 'influence', applyPlayerStat(state, 'influence', 2));
-      addDelta(res, 'leadership', applyPlayerStat(state, 'leadership', 2));
+      const rank = Number(p.rank) || 0;
+      const infGain = rank >= 2 ? 4 : 3;
+      const leadGain = rank >= 2 ? 3 : 2;
+      addDelta(res, 'influence', applyPlayerStat(state, 'influence', infGain));
+      addDelta(res, 'leadership', applyPlayerStat(state, 'leadership', leadGain));
       addDelta(res, 'silver', applyPlayerStat(state, 'silver', rngInt(state, 5, 15)));
       addDelta(res, 'mood', applyPlayerStat(state, 'mood', -1));
       res.title = '理政理事';
-      res.text = `你到${factionNameOf(p.factionId)}帮着料理了几桩杂务，跑前跑后，虽无大功，也混了个脸熟。`;
+      res.text = `你到${factionNameOf(p.factionId)}帮着料理了几桩${rank >= 2 ? '要紧' : '杂'}务，跑前跑后，${rank >= 2 ? '办得颇为漂亮' : '虽无大功，也混了个脸熟'}。`;
     }
   } else if (actionId === 'family') {
     const npc = targetNpc;
@@ -2893,6 +3224,41 @@ export function doMonthlyAction(state, actionId, payload = {}) {
   addV2Log(state, 'action', res.title, res.text);
   touch(state);
   return res;
+}
+
+/** 玩家在势力内的自动升迁（月结时结算；接掌仍由 seekLeadership 决定）。 */
+function advancePlayerRank(state) {
+  const p = state.v2.player;
+  if (!p || p.flags?.dead || p.isRuler || p.isEmperor || !p.factionId) return [];
+  const f = state.v2.world.factions.find((x) => x.id === p.factionId);
+  if (!f) return [];
+  const ups = [];
+  let rank = Number(p.rank) || 0;
+  for (const req of FACTION_RANK_REQS) {
+    if (rank >= req.rank || rank + 1 !== req.rank) continue;
+    if ((Number(p.influence) || 0) < req.influence || (Number(p.leadership) || 0) < req.leadership) break;
+    rank += 1;
+    p.rank = rank;
+    p.rankTitle = (f.ladder && f.ladder[rank]) || p.rankTitle || f.memberTitle || '门人';
+    ups.push({ rank, rankTitle: p.rankTitle, factionName: f.name });
+    addV2Log(state, 'power', `升迁 · ${p.rankTitle}`, `你在${f.name}中升任${p.rankTitle}。`);
+  }
+  return ups;
+}
+
+/** 当前产业月收益与月开销。 */
+function propertyIncomeOf(state) {
+  const p = state.v2.player || {};
+  let total = 0;
+  for (const id of p.properties || []) {
+    const def = PROPERTY_MAP[id];
+    if (def) total += Number(def.income) || 0;
+  }
+  return total;
+}
+
+function monthlyExpenseOf(state) {
+  return 12 + 5 * (Number(state.tea?.level) || 1);
 }
 
 /**
@@ -2965,6 +3331,7 @@ export function advanceMonth(state) {
       npc.pregnant = null;
       if (isPlayerBaby) {
         const child = createChild(state, { parentA: npc, parentB: null, isPlayerChild: true });
+        recordMilestone(state, npc, 'child', '添丁');
         ctx.births.push({ child, parentIds: [npc.id], parentNames: [npc.name, state.name], isPlayerChild: true, sameSex: npc.gender === state.profile.gender, carrierName: npc.name });
       } else {
         const otherAlive = other && other.alive ? other : null;
@@ -2985,6 +3352,7 @@ export function advanceMonth(state) {
     state.v2.player.pregnant = null;
     if (partner && partner.alive) {
       const child = createChild(state, { parentA: partner, parentB: null, isPlayerChild: true });
+      recordMilestone(state, partner, 'child', '添丁');
       ctx.births.push({ child, parentIds: [partner.id], parentNames: [partner.name, state.name], isPlayerChild: true, sameSex: partner.gender === state.profile.gender, carrierName: state.name });
     } else {
       const child = createChild(state, { parentA: null, parentB: null, isPlayerChild: true });
@@ -3011,21 +3379,24 @@ export function advanceMonth(state) {
     playerDied = true;
   }
 
-  // 6) 事件：残留吃醋 / 交叉事件 / 翻车 / 势力招揽
+  // 6) 升迁 / 事件：残留吃醋 / 交叉事件 / 翻车 / 狗血 / 势力招揽
+  const rankUps = ending ? [] : advancePlayerRank(state);
   if (!ending) {
     maybePushLingeringJealousy(state);
     maybePushCrossEvents(state);
     maybePushCrisisEvent(state);
+    maybePushDogbloodEvent(state);
     maybePushFactionInvite(state);
   }
 
   // 7) 风闻（每月新增 3–5 条，含行动期间新增的）
   generateMonthlyGossip(state, ctx);
 
-  // 8) 月度房钱柴火（沿用旧规则：12 + 5×茶肆等级，按月扣一次）
-  const expense = 12 + 5 * (Number(state.tea?.level) || 1);
+  // 8) 月度进项与房钱柴火：产业收益先入账，再扣 12 + 5×茶肆等级
+  const expense = monthlyExpenseOf(state);
+  const propertyIncome = propertyIncomeOf(state);
   const silverBefore = Number(state.silver) || 0;
-  state.silver = Math.max(0, silverBefore - expense);
+  state.silver = Math.max(0, silverBefore + propertyIncome - expense);
   const silverAfter = state.silver;
 
   // 9) 重置
@@ -3061,7 +3432,10 @@ export function advanceMonth(state) {
     eventsCount: newlyPushed,
     pendingCount: world.pendingEvents.length,
     population: aliveCount,
+    rankUps,
+    propertyIncome,
     expense,
+    netSilver: silverAfter - silverBefore,
     silverBefore,
     silverAfter,
     playerAge: state.profile.age,
@@ -3069,7 +3443,7 @@ export function advanceMonth(state) {
     endingId: ending ? ending.id : null,
     successionTo: succession ? succession.toName : null,
   };
-  addV2Log(state, 'month', `${endedMonthInfo.label} · 月结`, `人口 ${aliveCount} · 新生 ${ctx.births.length} · 故去 ${deathsNames.length} · 成婚 ${ctx.marriages.length} · 风闻 +${summary.gossipAdded} · 开销 ${expense} 两`);
+  addV2Log(state, 'month', `${endedMonthInfo.label} · 月结`, `人口 ${aliveCount} · 新生 ${ctx.births.length} · 故去 ${deathsNames.length} · 成婚 ${ctx.marriages.length} · 风闻 +${summary.gossipAdded} · 产业 +${propertyIncome} 两 · 开销 ${expense} 两${rankUps.length ? ` · 升迁 ${rankUps.map((x) => x.rankTitle).join('、')}` : ''}`);
   touch(state);
   return { ok: true, summary, pendingEvents: world.pendingEvents, ending, succession };
 }
@@ -3602,9 +3976,9 @@ function meetsReq(state, req) {
 function ascendPathInfo(state) {
   const p = state.v2.player;
   const profile = state.profile || {};
-  const base = (Number(p.influence) || 0) >= 60 && (Number(p.leadership) || 0) >= 50;
-  const baseReason = '需影响力 ≥ 60、领导力 ≥ 50';
-  const isRoyal = profile.originId === 'origin_zongshi' || /宗室/.test(String(profile.originName || ''));
+  const base = (Number(p.influence) || 0) >= 55 && (Number(p.leadership) || 0) >= 45;
+  const baseReason = '需影响力 ≥ 55、领导力 ≥ 45';
+  const isRoyal = profile.originId === 'origin_zongshi' || /宗室/.test(String(profile.originName || '')) || !!(p.flags && (p.flags.royalBlood || p.flags.royalSecret)) || profile.secret?.id === 'secret_royal';
   const paths = [];
 
   // 清君侧 → 受禅
@@ -3613,7 +3987,7 @@ function ascendPathInfo(state) {
     if (p.isEmperor) reason = '已登大宝';
     else if (!base) reason = baseReason;
     else if (!(p.isRuler || p.factionId === 'faction_chaotang')) reason = '需先执掌一方势力，或入朝堂';
-    else if ((Number(state.fame) || 0) < 45 && (Number(state.chivalry) || 0) < 40) reason = '需名望 ≥ 45 或侠义 ≥ 40';
+    else if ((Number(state.fame) || 0) < 40 && (Number(state.chivalry) || 0) < 35) reason = '需名望 ≥ 40 或侠义 ≥ 35';
     else ok = true;
     paths.push({ id: 'qingjun', name: '清君侧 · 受禅', desc: POWER_PATH_DESC.qingjun || '', ok, reason });
   }
@@ -3622,7 +3996,7 @@ function ascendPathInfo(state) {
     let ok = false; let reason = '';
     if (p.isEmperor) reason = '已登大宝';
     else if (!base) reason = baseReason;
-    else if ((Number(state.chivalry) || 0) < 50 && (Number(state.martial) || 0) < 60) reason = '需侠义 ≥ 50 或武学 ≥ 60';
+    else if ((Number(state.chivalry) || 0) < 45 && (Number(state.martial) || 0) < 55) reason = '需侠义 ≥ 45 或武学 ≥ 55';
     else ok = true;
     paths.push({ id: 'qiyi', name: '举义 · 黄袍加身', desc: POWER_PATH_DESC.qiyi || '', ok, reason });
   }
@@ -3632,7 +4006,7 @@ function ascendPathInfo(state) {
     if (p.isEmperor) reason = '已登大宝';
     else if (!base) reason = baseReason;
     else if (!isRoyal) reason = '需宗室血脉（宗室旁支出身）';
-    else if ((Number(state.fame) || 0) < 40) reason = '需名望 ≥ 40';
+    else if ((Number(state.fame) || 0) < 35) reason = '需名望 ≥ 35';
     else ok = true;
     paths.push({ id: 'zongshi', name: '宗室入主', desc: POWER_PATH_DESC.zongshi || '', ok, reason });
   }
@@ -3678,6 +4052,10 @@ function npcViewOf(state, npc) {
     known: !!npc.secretKnown,
   };
   const isAvatar = !!npc.flags?.isPlayerAvatar;
+  const route = (() => { try { return typeof getNpcRoute === 'function' ? getNpcRoute(state, npc.id) : null; } catch { return null; } })();
+  const milestones = Object.values(npc.flags?.milestones || {})
+    .filter((m) => m && m.key)
+    .sort((a, b) => (Number(a.monthIndex) || 0) - (Number(b.monthIndex) || 0));
   return {
     id: npc.id, name: npc.name, gender: npc.gender, age: npc.age, adult: !isMinor,
     ageModel: isMinor ? 'child' : 'adult', isCore: !!npc.isCore, alive, isAvatar,
@@ -3710,6 +4088,9 @@ function npcViewOf(state, npc) {
     relationsSummary, childrenNames,
     relationIds: { ...(npc.relations || {}) },
     isMet: !!npc.metPlayer,
+    milestones,
+    relationshipSteps: relationshipStepsFor(state, npc, route),
+    route,
   };
 }
 
@@ -3783,6 +4164,7 @@ export function interactNpc(state, npcId, actionId, options = {}) {
   if (!meta) return { ok: false, reason: '未知互动' };
   if (!meta.available) return { ok: false, reason: meta.reason || '此刻做不得' };
   const p = state.v2.player;
+  ensureMet(state, npc);
   const res = makeResult();
   const pushed = [];
   const energyCost = Number(meta.cost) || 0;
@@ -3853,6 +4235,8 @@ export function interactNpc(state, npcId, actionId, options = {}) {
     p.ambiguous = p.ambiguous.filter((id) => id !== npc.id);
     npc.flags.tongxin = true;
     npc.flags.tongxinMonth = state.v2.monthIndex;
+    syncAffectionMilestones(state, npc);
+    recordMilestone(state, npc, 'partner', '同心', { log: true, text: `你与${npc.name}结为同心侣，从此祸福同担。` });
     rel('affection', 6); rel('trust', 5); rel('security', 5);
     if (npc.possessiveness >= 70) rel('jealousy', 6);
     jealousy(14);
@@ -3954,6 +4338,433 @@ export function interactNpc(state, npcId, actionId, options = {}) {
   res.ending = null;
   res.succession = null;
   addV2Log(state, 'action', res.title, res.text);
+  touch(state);
+  return res;
+}
+
+/* ---------- 多轮偶遇：一轮问话 + 一轮应对 ---------- */
+
+const ENCOUNTER_TONES = [
+  { id: 'warm', label: '温言问好', hint: '先递一句暖话' },
+  { id: 'probe', label: '试探来意', hint: '看看TA到底想做什么' },
+  { id: 'jest', label: '打趣两句', hint: '不端着，先逗个乐' },
+];
+
+const CORE_ENCOUNTER_LINES = {
+  core_pei_zhaoye: {
+    warm: '裴照野按着刀柄朝你点了点头，风尘仆仆的眉眼里难得松了一分：“来了？今日没起风，正好说说话。”',
+    probe: '“你今日来，是碰巧，还是有事想问？”裴照野目光落在你脸上，像是早把你的来意看穿了一半。',
+    jest: '“少将大人也逛夜市？”你话音刚落，裴照野的嘴角就动了一下：“我守的是关，不是摊子。”',
+  },
+  core_gu_qinglan: {
+    warm: '顾青岚收剑入鞘，霜色的剑穗还在轻轻晃：“你来得正好。今日的剑，总差一点意思，你替我看看。”',
+    probe: '“你一路跟到竹林，不只是为了看我练剑吧？”顾青岚语气平静，眼睛却已经先一步看过来。',
+    jest: '“大师姐，你这剑再快些，山门前的竹子就要不够砍了。”顾青岚愣了一下，唇角极轻地弯了弯。',
+  },
+  core_shen_yanzhou: {
+    warm: '沈砚舟把茶盏往你手边推了推，笑意不深不浅：“坐。今日不谈公事，只谈风月——你信么？”',
+    probe: '“你盯着我看这么久，是想从我脸上看出什么？”沈砚舟慢条斯理地拢了拢袖口，反把问题抛了回来。',
+    jest: '“沈御史今日没参人？”他抬了抬眉：“这才哪到哪。何况，参人不如参心。”',
+  },
+  core_su_wantang: {
+    warm: '苏晚棠把药臼放下，随手递来一盏温热的药茶：“脸色不太好。先喝，苦是苦了点，比躺着强。”',
+    probe: '“你是来抓药，还是来打听药的？”苏晚棠手上没停，眼风却轻轻扫过来，温柔里带着一点锋利。',
+    jest: '“苏大夫，我这心病可有得治？”她头也不抬：“有。少熬夜，少招惹人，少吃瓜。”',
+  },
+  core_liu_jinghong: {
+    warm: '柳惊鸿把折扇一合，笑着朝你拱手：“哟，稀客。今日这一段，我可正要拿你当主角呢。”',
+    probe: '“你这一脸认真，是来听书的，还是来查我底稿的？”柳惊鸿笑着，眼神却比平时亮了一点。',
+    jest: '“柳先生，你这嘴是租来的吗，一刻都停不得？”他摇扇大笑：“租来的倒好了，偏是胎里带的。”',
+  },
+  core_xiao_yunqi: {
+    warm: '萧云绮把酒碗往桌上一放，朝你扬了扬下巴：“来得正好，陪我喝一碗。今天不想一个人喝。”',
+    probe: '“你一直往我这边看，是路过，还是有事？”萧云绮擦刀的手没停，目光却已经牢牢落在你身上。',
+    jest: '“萧捕头，你办案的时候也这么凶吗？”她挑眉：“不凶。只是对不老实的人，手会重一点。”',
+  },
+  core_song_zhiwei: {
+    warm: '宋知微把手里的诗笺往身后藏了藏，耳根有点红：“你、你怎么找到这儿来了？……算了，来都来了。”',
+    probe: '“你盯着我作什么？”宋知微把诗笺折好，故作镇定地抬起下巴，“我可不是在等人。”',
+    jest: '“京城第一才女，原来也会躲在这儿吃糖葫芦？”她瞪了你一眼，紧接着自己先笑出了声。',
+  },
+};
+
+const GENERIC_ENCOUNTER_LINES = {
+  warm: [
+    '对方怔了一下，随即笑意慢慢爬上眼角：“今日这趟门，倒没白出。”',
+    '“难得有人肯停下来听我说两句话。”对方把手里的事暂且放下，认真看向你。',
+    '对方朝你微微颔首，语气不自觉放软了些：“这地方风大，你衣裳穿得单薄。”',
+  ],
+  probe: [
+    '对方眯了眯眼，像是在掂量你这句话里有几分真心：“你问得倒直接。”',
+    '“想知道我为什么在这儿？”对方轻轻笑了一声，“先说说，你为什么在这儿。”',
+    '对方没有立刻回答，只把手里的小物件转了半圈，反问：“你猜？”',
+  ],
+  jest: [
+    '对方没忍住笑出声来：“你这张嘴，倒比这地方的茶还烫。”',
+    '“你倒会挑人打趣。”对方嘴上嫌弃，眼里却添了点兴味。',
+    '对方被你逗得摇了摇头，原本端着的神色松了下来。',
+  ],
+};
+
+function encounterFollowupOptions(npc, toneId) {
+  const minor = (Number(npc.age) || 0) < 18;
+  const invite = minor ? null : { id: 'invite', label: '邀TA同坐片刻', hint: '把这一面延长一些' };
+  if (toneId === 'warm') {
+    return [
+      { id: 'listen', label: '安静听TA说下去', hint: '有些话，只需要一个听的人' },
+      { id: 'share', label: '也说点自己的事', hint: '把话头接过来，别让TA一个人撑场' },
+      invite || { id: 'chat', label: '陪TA说会儿话', hint: '不急着走' },
+    ];
+  }
+  if (toneId === 'probe') {
+    return [
+      { id: 'ask', label: '把话问透', hint: '既然开了口，就问到底' },
+      { id: 'backoff', label: '点到为止', hint: '给彼此留一点余地' },
+      { id: 'joke', label: '笑着揭过', hint: '把试探化成一句玩笑' },
+    ];
+  }
+  return [
+    { id: 'laugh', label: '顺着接梗', hint: '难得投机，再多说两句' },
+    { id: 'banter', label: '再斗两句嘴', hint: '看看谁先绷不住' },
+    invite || { id: 'chat', label: '陪TA说会儿话', hint: '不急着走' },
+  ];
+}
+
+function encounterFlagMonth(state, npc, key) {
+  if (!npc.flags) npc.flags = {};
+  const same = npc.flags[key] === state.v2.monthIndex;
+  npc.flags[key] = state.v2.monthIndex;
+  return same;
+}
+
+/** 偶遇第一轮：选一种问话方式，听TA如何接。 */
+export function encounterTalk(state, npcId, toneId) {
+  if (!state || !state.v2 || !state.v2.started) return { ok: false, reason: '长卷尚未开启' };
+  const npc = getNpc(state, npcId);
+  if (!npc) return { ok: false, reason: '查无此人' };
+  if (!npc.alive) return { ok: false, reason: '斯人已逝' };
+  const tone = ENCOUNTER_TONES.find((x) => x.id === toneId);
+  if (!tone) return { ok: false, reason: '不知如何开口' };
+  const p = state.v2.player;
+  if (!p.flags) p.flags = {};
+  if (!p.flags.metNpcs) p.flags.metNpcs = {};
+  p.flags.metNpcs[npc.id] = 1;
+  ensureMet(state, npc);
+
+  const firstTone = !encounterFlagMonth(state, npc, 'encounterToneMonth');
+  const minor = (Number(npc.age) || 0) < 18;
+  let effects = {};
+  if (firstTone) {
+    if (toneId === 'warm') effects = { trust: { [npc.id]: 2 }, affection: { [npc.id]: 1 }, mood: 1 };
+    else if (toneId === 'probe') effects = { trust: { [npc.id]: 1 }, mood: 1 };
+    else effects = { trust: { [npc.id]: 1 }, affection: { [npc.id]: 1 }, mood: 2 };
+  }
+  const bundle = applyEffectBundle(state, effects);
+  const res = makeResult(`偶遇 · ${npc.name}`, '');
+  res.deltas = bundle.deltas;
+  res.relationDeltas = bundle.relationDeltas;
+  res.tone = toneId;
+  res.npcId = npc.id;
+  res.npcName = npc.name;
+  res.firstTone = firstTone;
+  res.minor = minor;
+  const coreLine = CORE_ENCOUNTER_LINES[npc.id]?.[toneId];
+  const role = npc.identity || npc.job || '过往之人';
+  let line;
+  if (coreLine) line = coreLine;
+  else if (minor) {
+    const childLines = toneId === 'warm'
+      ? [`孩子抬头看了你一会儿，小声问：“你是来找我玩的吗？”`, `${npc.name}把手里的东西往身后藏了藏，有点不好意思地朝你笑了笑。`]
+      : toneId === 'probe'
+        ? [`${npc.name}歪着头打量你：“你先说你是好人还是坏人。”`, `“我娘说，不能随便跟生人走。”${npc.name}一本正经地看着你。`]
+        : [`${npc.name}被你逗得咯咯笑，方才那点拘谨一下子没了。`, `“你好有意思。”${npc.name}眼睛亮亮地看着你。`];
+    line = rngPick(state, childLines);
+  } else {
+    line = rngPick(state, GENERIC_ENCOUNTER_LINES[toneId]);
+  }
+  res.text = line;
+  res.followups = encounterFollowupOptions(npc, toneId);
+  res.route = (() => { try { return typeof getNpcRoute === 'function' ? getNpcRoute(state, npc.id) : null; } catch { return null; } })();
+  touch(state);
+  return res;
+}
+
+const FOLLOWUP_EFFECTS = {
+  listen: { trust: 3, affection: 2, mood: 1 },
+  share: { trust: 2, affection: 2, mood: 1 },
+  invite: { trust: 1, affection: 3, mood: 2 },
+  ask: { trust: 2, affection: 1, mood: 1 },
+  backoff: { trust: 1, mood: 1 },
+  joke: { trust: 2, affection: 1, mood: 2 },
+  laugh: { affection: 2, trust: 1, mood: 2 },
+  banter: { affection: 3, trust: 2, mood: 2 },
+  chat: { trust: 3, mood: 1 },
+};
+
+/** 偶遇第二轮：选一种应对方式收束这段相遇；同时记录本轮效果、已遇与个人线入口。 */
+export function encounterFollowup(state, npcId, toneId, followupId) {
+  if (!state || !state.v2 || !state.v2.started) return { ok: false, reason: '长卷尚未开启' };
+  const npc = getNpc(state, npcId);
+  if (!npc) return { ok: false, reason: '查无此人' };
+  if (!npc.alive) return { ok: false, reason: '斯人已逝' };
+  const tone = ENCOUNTER_TONES.find((x) => x.id === toneId);
+  if (!tone) return { ok: false, reason: '不知如何开口' };
+  const allowed = encounterFollowupOptions(npc, toneId);
+  const followup = allowed.find((x) => x.id === followupId);
+  if (!followup) return { ok: false, reason: '此刻不知如何应对' };
+  const p = state.v2.player;
+  if (!p.flags) p.flags = {};
+  if (!p.flags.metNpcs) p.flags.metNpcs = {};
+  p.flags.metNpcs[npc.id] = 1;
+  ensureMet(state, npc);
+
+  const firstFollowup = !encounterFlagMonth(state, npc, 'encounterFollowupMonth');
+  const fx = FOLLOWUP_EFFECTS[followupId] || {};
+  const effects = firstFollowup && fx ? {
+    ...(fx.mood ? { mood: fx.mood } : {}),
+    ...(fx.trust ? { trust: { [npc.id]: fx.trust } } : {}),
+    ...(fx.affection ? { affection: { [npc.id]: fx.affection } } : {}),
+  } : {};
+  const bundle = applyEffectBundle(state, effects);
+  const res = makeResult(`偶遇 · ${npc.name}`, '');
+  res.deltas = bundle.deltas;
+  res.relationDeltas = bundle.relationDeltas;
+  res.tone = toneId;
+  res.followup = followupId;
+  res.npcId = npc.id;
+  res.npcName = npc.name;
+  res.firstFollowup = firstFollowup;
+  res.minor = (Number(npc.age) || 0) < 18;
+  // 用确定性 RNG 选一句结果文案
+  res.text = (() => {
+    const minor = res.minor;
+    const name = npc.name;
+    const common = {
+      listen: `你安静听${name}把话说完，没有打断。${name}说到后来，声音慢下来，像是把什么压了很久的东西轻轻放下了。`,
+      share: `你也说了些自己的事，没怎么修饰。${name}听得很认真，末了轻轻点头：“原来你也走过这样的路。”`,
+      invite: `“前面有家茶摊，坐一会儿？”你问。${name}看了看天色，把手里的事收了：“就一会儿。你请。”`,
+      ask: `你把话往前推了一步，${name}沉默片刻，终于不再绕弯子：“你想知道的，我告诉你。但只告诉你。”`,
+      backoff: `你没有再追问。${name}看了你一眼，像是松了口气，又像是有那么一点说不清的失落：“你倒比旁人识趣。”`,
+      joke: `你笑着把话岔开，${name}也配合地接了句玩笑。方才那点试探，就这么轻飘飘揭了过去，但彼此都明白，话已经递到了。`,
+      laugh: `你顺着${name}的话接下去，两人越说越投机。${name}笑到一半忽然停下来，认真道：“今日这几句，我记下了。”`,
+      banter: `你和${name}你一句我一句，谁也不肯让谁。到最后${name}先绷不住笑了：“罢了罢了，再斗下去，天都要亮了。”`,
+      chat: `你陪${name}说了一会儿话，没聊什么要紧的，却难得地松快。${name}临走时说：“下回见面，别再这么生分。”`,
+    };
+    const child = {
+      listen: `你蹲下来听${name}把话说完。TA讲得很认真，连路边一只蚂蚁都不肯漏掉。`,
+      share: `你也讲了点自己的事。${name}听得眼睛发亮，追问：“后来呢？后来呢？”`,
+      chat: `你陪${name}在路边坐了一会儿，看人来人往。TA时不时指给你看些你早没留意的小玩意。`,
+      laugh: `${name}笑得前仰后合，好半天才停下来，一本正经地说：“你是我今天遇到的最好玩的大人。”`,
+      banter: `你和${name}你一句我一句地斗嘴，最后是TA先笑场，摆手认输。`,
+      ask: `你把话问得直接了些。${name}歪着头想了想，认真地答了，倒比许多大人坦率。`,
+      backoff: `你没有再追问。${name}悄悄松了口气，又主动凑近了一点。`,
+      joke: `你笑着把话岔开，${name}也跟着笑起来，方才那点紧张像被风吹散了。`,
+    };
+    const lines = minor ? (child[followupId] ? [child[followupId]] : []) : (common[followupId] ? [common[followupId]] : []);
+    return lines[0] || `你与${name}又说了几句，气氛比方才亲近了些。`;
+  })();
+  res.route = (() => { try { return typeof getNpcRoute === 'function' ? getNpcRoute(state, npc.id) : null; } catch { return null; } })();
+  const log = `偶遇${npc.name}：${res.text}`;
+  addV2Log(state, 'social', `偶遇 · ${npc.name}`, log);
+  touch(state);
+  return res;
+}
+
+export function getEncounterTones() {
+  return ENCOUNTER_TONES.map((x) => ({ ...x }));
+}
+
+/* ---------- 核心角色个人线（7 人 × 4 幕；内容见 ./routes.js） ---------- */
+
+function routeStateOf(npc) {
+  const r = (npc && npc.flags && npc.flags.route) || {};
+  return {
+    completed: Array.isArray(r.completed) ? r.completed.filter((x) => typeof x === 'string') : [],
+    choices: (r.choices && typeof r.choices === 'object') ? r.choices : {},
+    ending: r.ending || null,
+    endingLabel: r.endingLabel || '',
+    doneMonth: r.doneMonth ?? null,
+  };
+}
+
+function routeDefForNpc(npcId) {
+  return PERSONAL_ROUTES.find((x) => x && x.npcId === npcId) || null;
+}
+
+/** 人物是否有个人线 + 进度/下一幕/解锁情况（人物小传、偶遇提示用）。 */
+export function getNpcRoute(state, npcId) {
+  if (!state || !state.v2 || !Array.isArray(PERSONAL_ROUTES)) return null;
+  const npc = getNpc(state, npcId);
+  if (!npc) return null;
+  const def = routeDefForNpc(npcId);
+  if (!def) return null;
+  const rs = routeStateOf(npc);
+  const chaptersDef = Array.isArray(def.chapters) ? def.chapters : [];
+  const total = chaptersDef.length;
+  const nextIndex = chaptersDef.findIndex((c) => c && !rs.completed.includes(c.id));
+  const done = !!rs.done || nextIndex < 0 || (total > 0 && rs.completed.length >= total);
+  const nextChapter = nextIndex >= 0 ? chaptersDef[nextIndex] : null;
+  const alive = npc.alive !== false;
+  let canStart = false;
+  let reason = '';
+  if (done) reason = '个人线已完';
+  else if (!alive) reason = '斯人已逝';
+  else if (!playerIsAdult(state)) reason = '你尚未成年';
+  else if ((Number(npc.age) || 0) < 18) reason = '对方尚未成年';
+  else if (isCloseKin(state, npc)) reason = '直系血亲，不可攻略';
+  else {
+    const need = Number(nextChapter?.require?.affection) || 0;
+    if ((Number(npc.affection) || 0) < need) reason = `需好感 ≥ ${need}（当前 ${Math.round(Number(npc.affection) || 0)}）`;
+    else canStart = true;
+  }
+  const chapters = chaptersDef.map((c, i) => {
+    const doneCh = rs.completed.includes(c.id);
+    const current = !done && i === nextIndex;
+    return {
+      id: c.id,
+      title: c.title || `第${i + 1}幕`,
+      requireAffection: Number(c.require?.affection) || 0,
+      done: doneCh,
+      current,
+      choiceId: rs.choices?.[c.id]?.choiceId || null,
+    };
+  });
+  const nextNeed = Number(nextChapter?.require?.affection) || 0;
+  return {
+    id: def.id,
+    npcId,
+    npcName: npc.name,
+    name: def.name || '个人线',
+    tagline: def.tagline || '',
+    endingLabel: rs.endingLabel || def.endingLabel || '共历风雨',
+    total,
+    chapters,
+    completedCount: Math.min(total, rs.completed.length),
+    nextIndex,
+    nextTitle: nextChapter ? (nextChapter.title || '') : '',
+    nextRequirement: nextChapter ? nextNeed : null,
+    requirementText: nextChapter ? `需好感 ≥ ${nextNeed}` : '',
+    canStart,
+    reason,
+    done,
+    ending: rs.ending,
+    doneMonth: rs.doneMonth,
+    choices: rs.choices,
+  };
+}
+
+/** 开启下一幕：返回章节正文与选择（不写入状态，选择由 resolveNpcRoute 落笔）。 */
+export function startNpcRoute(state, npcId) {
+  if (!state?.v2?.started) return { ok: false, reason: '长卷尚未开启' };
+  const npc = getNpc(state, npcId);
+  if (!npc) return { ok: false, reason: '查无此人' };
+  const info = getNpcRoute(state, npcId);
+  if (!info) return { ok: false, reason: '此人没有手写个人线' };
+  if (!info.canStart) return { ok: false, reason: info.reason || '眼下尚未到时机' };
+  const def = routeDefForNpc(npcId);
+  const chapter = def.chapters[info.nextIndex];
+  if (!chapter) return { ok: false, reason: '个人线已完' };
+  return {
+    ok: true,
+    title: `${info.name} · ${chapter.title || ''}`,
+    npcId,
+    npcName: npc.name,
+    route: info,
+    chapterIndex: info.nextIndex,
+    chapter: {
+      id: chapter.id,
+      title: chapter.title || '',
+      text: chapter.text || '',
+      require: { ...(chapter.require || {}) },
+    },
+    choices: (chapter.choices || []).map((c, i) => ({
+      index: i, id: c.id || `c${i}`, label: c.label || `选择 ${i + 1}`, hint: c.hint || '',
+    })),
+    total: info.total,
+  };
+}
+
+/** 落笔一幕：应用选择效果、记录进度/选择/终章印记与情分里程碑。 */
+export function resolveNpcRoute(state, npcId, chapterIndex, choiceIndex) {
+  if (!state?.v2?.started) return { ok: false, reason: '长卷尚未开启' };
+  const npc = getNpc(state, npcId);
+  if (!npc) return { ok: false, reason: '查无此人' };
+  if (!npc.alive) return { ok: false, reason: '斯人已逝' };
+  const def = routeDefForNpc(npcId);
+  if (!def) return { ok: false, reason: '此人没有手写个人线' };
+  const info = getNpcRoute(state, npcId);
+  if (!info) return { ok: false, reason: '此人没有手写个人线' };
+  if (info.done) return { ok: false, reason: '这条个人线已经走完' };
+  if (!Number.isInteger(chapterIndex) || chapterIndex !== info.nextIndex) {
+    return { ok: false, reason: '这一幕尚未轮到，或已经落笔' };
+  }
+  if (!info.canStart) return { ok: false, reason: info.reason || '眼下尚未到时机' };
+  const chapter = def.chapters[chapterIndex];
+  if (!chapter) return { ok: false, reason: '这一幕不存在' };
+  const choices = Array.isArray(chapter.choices) ? chapter.choices : [];
+  if (!Number.isInteger(choiceIndex) || choiceIndex < 0 || choiceIndex >= choices.length) {
+    return { ok: false, reason: '请选择一个应对方式' };
+  }
+  const choice = choices[choiceIndex];
+  const bundle = applyChoiceEffects(state, choice);
+  const p = state.v2.player;
+  ensureMet(state, npc);
+
+  if (!npc.flags) npc.flags = {};
+  if (!npc.flags.route) npc.flags.route = {};
+  const rs = npc.flags.route;
+  if (!Array.isArray(rs.completed)) rs.completed = [];
+  if (!rs.choices || typeof rs.choices !== 'object') rs.choices = {};
+  if (!rs.completed.includes(chapter.id)) rs.completed.push(chapter.id);
+  rs.choices[chapter.id] = {
+    choiceId: choice.id || `c${choiceIndex}`,
+    label: choice.label || '',
+    monthIndex: state.v2.monthIndex,
+    monthLabel: monthLabelOf(state),
+  };
+  const isLast = chapterIndex >= def.chapters.length - 1 || rs.completed.length >= def.chapters.length;
+  let finalLabel = '';
+  if (isLast) {
+    rs.done = true;
+    rs.ending = choice.id || `c${choiceIndex}`;
+    rs.endingLabel = def.endingLabel || '共历风雨';
+    rs.doneMonth = state.v2.monthIndex;
+    finalLabel = rs.endingLabel;
+    npc.flags.routeDone = true;
+    ensureMet(state, npc);
+    recordMilestone(state, npc, 'soulbond', finalLabel, {
+      log: true,
+      text: `你与${npc.name}的故事，落笔为「${finalLabel}」。`,
+    });
+    if (!p.flags.routeBonds || typeof p.flags.routeBonds !== 'object') p.flags.routeBonds = {};
+    p.flags.routeBonds[npc.id] = {
+      routeId: def.id,
+      routeName: def.name || '个人线',
+      ending: rs.ending,
+      endingLabel: finalLabel,
+      monthIndex: state.v2.monthIndex,
+      monthLabel: monthLabelOf(state),
+    };
+  }
+
+  const routeInfo = getNpcRoute(state, npcId);
+  const res = makeResult(`个人线 · ${def.name || '个人线'} · ${chapter.title || ''}`, '');
+  res.text = choice.outcome || choice.followupText || bundle.text || '';
+  res.deltas = bundle.deltas;
+  res.relationDeltas = bundle.relationDeltas;
+  res.ending = bundle.ending || null;
+  res.succession = bundle.succession || null;
+  res.pendingEvents = [];
+  res.npcId = npc.id;
+  res.npcName = npc.name;
+  res.chapterIndex = chapterIndex;
+  res.chapterTitle = chapter.title || '';
+  res.choiceId = choice.id || `c${choiceIndex}`;
+  res.completed = isLast;
+  res.endingLabel = finalLabel || null;
+  res.route = routeInfo;
+  res.routeProgress = routeInfo ? `${routeInfo.completedCount}/${routeInfo.total}` : '';
+  addV2Log(state, 'romance', res.title, res.text);
   touch(state);
   return res;
 }
@@ -4118,10 +4929,35 @@ export function abdicate(state) {
   return { ok: true, title: '退位', text: out.ending ? `你退了位。${out.ending.text || ''}` : '你退了位。', ending: out.ending || null, succession: out.succession || null, deltas: {} };
 }
 
+/* ---------- 产业置办 ---------- */
+
+/** 置办一处产业：一次性付清，按月产生收益；每处限购一次。 */
+export function buyProperty(state, propertyId) {
+  if (!state || !state.v2 || !state.v2.started) return { ok: false, reason: '长卷尚未开启' };
+  const p = state.v2.player;
+  if (p.flags?.dead) return { ok: false, reason: '斯人已逝' };
+  const def = PROPERTY_MAP[propertyId];
+  if (!def) return { ok: false, reason: '查无此产业' };
+  if (!Array.isArray(p.properties)) p.properties = [];
+  if (p.properties.includes(def.id)) return { ok: false, reason: '这处产业已是你的' };
+  const silver = Number(state.silver) || 0;
+  if (silver < def.price) return { ok: false, reason: `银两不足（需 ${def.price} 两）` };
+  const before = state.silver;
+  state.silver = silver - def.price;
+  p.properties.push(def.id);
+  const res = makeResult(`置产 · ${def.name}`, `你盘下了${def.name}。从今往后，每月可添 ${def.income} 两进项。`);
+  addDelta(res, 'silver', state.silver - before);
+  res.propertyId = def.id;
+  res.propertyIncome = propertyIncomeOf(state);
+  addV2Log(state, 'economy', `置产 · ${def.name}`, `你以 ${def.price} 两盘下${def.name}，每月可添 ${def.income} 两收益。`);
+  touch(state);
+  return res;
+}
+
 /* ---------- 家业总览 ---------- */
 
 export function getPowerOverview(state) {
-  if (!state || !state.v2) return { player: {}, factions: [], canAscend: { ok: false, reason: '', paths: [] }, heirs: [], canAbdicate: false, abdicateReason: '', endings: [] };
+  if (!state || !state.v2) return { player: {}, factions: [], canAscend: { ok: false, reason: '', paths: [] }, heirs: [], canAbdicate: false, abdicateReason: '', endings: [], properties: [], propertyIncome: 0, monthlyExpense: 0 };
   const p = state.v2.player;
   const world = state.v2.world;
   const rule = p.isEmperor ? 'emperor' : p.isRuler ? 'power' : 'none';
@@ -4160,6 +4996,42 @@ export function getPowerOverview(state) {
     canAbdicate: true,
     abdicateReason: '',
   };
+
+  const careerFaction = p.factionId ? world.factions.find((f) => f.id === p.factionId) : null;
+  let career = null;
+  if (careerFaction && !p.isRuler && !p.isEmperor) {
+    const rank = Number(p.rank) || 0;
+    const next = FACTION_RANK_REQS.find((r) => r.rank === rank + 1) || null;
+    const reqs = next ? [
+      { key: 'influence', label: '影响力', have: Number(p.influence) || 0, need: next.influence },
+      { key: 'leadership', label: '领导力', have: Number(p.leadership) || 0, need: next.leadership },
+    ].map((r) => ({ ...r, ok: r.have >= r.need })) : [];
+    const seek = meetsReq(state, careerFaction.seekReq || {});
+    career = {
+      factionId: careerFaction.id,
+      factionName: careerFaction.name,
+      rank,
+      rankTitle: p.rankTitle || careerFaction.memberTitle || '',
+      nextRank: next ? next.rank : null,
+      nextRankTitle: next ? (careerFaction.ladder?.[next.rank] || '') : '',
+      reqs,
+      allMet: reqs.length > 0 && reqs.every((r) => r.ok),
+      canSeek: seek.ok,
+      seekReason: seek.ok ? '' : seek.reason,
+      isMaxRank: !next,
+    };
+  }
+  const ownedProperties = new Set(p.properties || []);
+  const silverNow = Number(state.silver) || 0;
+  const properties = PROPERTIES.map((def) => {
+    const owned = ownedProperties.has(def.id);
+    return {
+      id: def.id, name: def.name, seal: def.seal, price: def.price, income: def.income, desc: def.desc,
+      owned, canBuy: !owned && silverNow >= def.price,
+      reason: owned ? '已购置' : silverNow < def.price ? `银两不足（需 ${def.price}）` : '',
+    };
+  });
+  player.career = career;
 
   const factions = (world.factions || []).map((f) => {
     const leader = f.leaderId === PLAYER_ID ? null : getNpc(state, f.leaderId);
@@ -4202,6 +5074,9 @@ export function getPowerOverview(state) {
     canAbdicate: !p.flags?.dead,
     abdicateReason: p.flags?.dead ? '斯人已逝' : '',
     endings,
+    properties,
+    propertyIncome: propertyIncomeOf(state),
+    monthlyExpense: monthlyExpenseOf(state),
   };
 }
 
@@ -4235,6 +5110,9 @@ export function loadV2(storage = globalThis.localStorage) {
     if (!Array.isArray(parsed.v2.endingHistory)) parsed.v2.endingHistory = [];
     if (parsed.v2.pendingEnding === undefined) parsed.v2.pendingEnding = null;
     if (parsed.v2.pendingSuccession === undefined) parsed.v2.pendingSuccession = null;
+    if (!Array.isArray(parsed.v2.player.properties)) parsed.v2.player.properties = [];
+    if (!parsed.v2.player.flags || typeof parsed.v2.player.flags !== 'object') parsed.v2.player.flags = {};
+    if (!Array.isArray(parsed.v2.player.exPartnerIds)) parsed.v2.player.exPartnerIds = [];
     return parsed;
   } catch (err) {
     return null;

@@ -75,6 +75,29 @@ async function readSave(page) {
   }, SAVE_KEY);
 }
 
+async function canvasStats(page, selector) {
+  return page.evaluate((sel) => {
+    const cv = document.querySelector(sel);
+    if (!cv) return null;
+    try {
+      const ctx = cv.getContext('2d');
+      const data = ctx.getImageData(0, 0, cv.width, cv.height).data;
+      const set = new Set();
+      let max = 0;
+      let bright = 0;
+      for (let i = 0; i < data.length; i += 4 * 17) {
+        const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+        if (a > 0) {
+          set.add(`${r >> 3},${g >> 3},${b >> 3}`);
+          if (r + g + b > max) max = r + g + b;
+          if (r + g + b > 180) bright++;
+        }
+      }
+      return { w: cv.width, h: cv.height, colors: set.size, max, bright };
+    } catch (err) { return { error: String(err) }; }
+  }, selector);
+}
+
 // 关闭入世卷里可能出现的旧弹窗（茶肆/章节/日终）
 async function closeRushiModals(page) {
   for (let i = 0; i < 8; i++) {
@@ -252,6 +275,14 @@ async function run() {
     const lifeText = await page.locator('#wx-life').innerText();
     check('长卷起居含月回合/精力/行动卡', /长卷|第\s*1\s*月|四月/.test(lifeText) && /精力/.test(lifeText) && (await page.locator('#wx-life [data-wx-act="life-action"]').count()) >= 5, lifeText.slice(0, 120));
     check('初始风闻已生成（≥5 条）', (sl.v2?.world?.gossip || []).length >= 5, String((sl.v2?.world?.gossip || []).length));
+    // 首次进入长卷：三步上手（内联引导卡）
+    const onboardText0 = await page.locator('.wx-onboard').innerText().catch(() => '');
+    check('首次进长卷显示「三步上手」引导卡', (await page.locator('.wx-onboard').count()) === 1 && ['三步上手', '四处走走', '去人物志', '翻到下个月'].every((x) => onboardText0.includes(x)), onboardText0.slice(0, 80).replace(/\n/g, ' | '));
+    await page.screenshot({ path: join(SHOT_DIR, 'v2-05b-onboarding.png') });
+    await page.locator('[data-wx-act="onboard-skip"]').click();
+    await page.waitForTimeout(600);
+    const obSave = await readSave(page);
+    check('「先随便逛逛」可关闭引导并写入存档', obSave?.v2?.player?.flags?.onboarded === true && (await page.locator('.wx-onboard').count()) === 0, JSON.stringify({ onboarded: obSave?.v2?.player?.flags?.onboarded }));
     await page.screenshot({ path: join(SHOT_DIR, 'v2-05-long-life.png') });
 
     // 行止：修炼 → 下个月
@@ -333,6 +364,73 @@ async function run() {
     }
 
     // ============================================================
+    section('四·二、个人线与情分里程碑');
+    {
+      const routeJson = await page.evaluate(async () => {
+        const w = await import(new URL('js/wuxia/engine.js', location.href).href);
+        const s = w.loadV2();
+        const pei = s.v2.world.npcs.find((n) => n.id === 'core_pei_zhaoye');
+        pei.affection = 80;
+        pei.metPlayer = true;
+        s.v2.player.flags = s.v2.player.flags || {};
+        s.v2.player.flags.onboarded = true;
+        s.v2.energy = 16;
+        return JSON.stringify(s);
+      });
+      const rctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      const rbucket = [];
+      await rctx.addInitScript(({ key, state }) => { try { localStorage.setItem(key, state); } catch { /* ignore */ } }, { key: SAVE_KEY, state: routeJson });
+      const rp = await openFresh(rctx, rbucket);
+      await rp.click('#btn-continue');
+      await rp.locator('#wx-life .wx-view').waitFor({ state: 'visible', timeout: 20000 });
+      await rp.waitForTimeout(1100);
+      await settleWx(rp);
+      await rp.locator('.rail-nav [data-tab="people"]').click();
+      await rp.waitForTimeout(700);
+      const routeFilter = rp.locator('#wx-people [data-wx-act="people-filter"][data-filter="route"]');
+      check('人物志新增「个人线」筛选', (await routeFilter.count()) === 1);
+      if (await routeFilter.count()) {
+        await routeFilter.click();
+        await rp.waitForTimeout(500);
+        const routeCount = await rp.locator('#wx-people [data-wx-act="open-npc"]').count();
+        check('个人线筛选列出 7 位核心人物', routeCount === 7, String(routeCount));
+        await rp.locator('#wx-people [data-wx-act="people-filter"][data-filter="all"]').click();
+        await rp.waitForTimeout(350);
+      }
+      const rSearch = rp.locator('#wx-people [data-wx-input="people-search"]');
+      await rSearch.fill('裴照野');
+      await rp.waitForTimeout(450);
+      await rp.locator('#wx-people [data-wx-act="open-npc"]').first().click();
+      await rp.locator('#wx-overlay').waitFor({ state: 'visible' });
+      await rp.waitForTimeout(650);
+      const sheet0 = await rp.locator('#wx-overlay').innerText();
+      check('人物小传显示个人线与情分历程', sheet0.includes('个人线') && sheet0.includes('情分历程') && sheet0.includes('初识'), sheet0.slice(0, 220).replace(/\n/g, ' | '));
+      check('人物小传显示四幕进度与开启按钮', (await rp.locator('#wx-overlay .wx-route-node').count()) === 4 && (await rp.locator('#wx-overlay [data-wx-act="npc-route"]').count()) === 1, String(await rp.locator('#wx-overlay .wx-route-node').count()));
+      await rp.screenshot({ path: join(SHOT_DIR, 'v2-19-route-sheet.png') });
+      await rp.locator('#wx-overlay [data-wx-act="npc-route"]').click();
+      await rp.waitForTimeout(800);
+      const routeModalText = await rp.locator('#wx-overlay .wx-route-modal').innerText();
+      const choiceCount = await rp.locator('#wx-overlay [data-wx-act="route-choice"]').count();
+      check('个人线弹窗：第一幕正文 + 2-3 个选择', routeModalText.includes('第 1 幕') && choiceCount >= 2, JSON.stringify({ choices: choiceCount, text: routeModalText.slice(0, 80).replace(/\n/g, ' | ') }));
+      await rp.screenshot({ path: join(SHOT_DIR, 'v2-19-route.png') });
+      await rp.locator('#wx-overlay [data-wx-act="route-choice"]').first().click();
+      await rp.waitForTimeout(900);
+      const afterChoice = await readSave(rp);
+      const peiRoute = afterChoice.v2.world.npcs.find((n) => n.id === 'core_pei_zhaoye').flags.route || {};
+      check('个人线选择生效并写入存档（第 1 幕完成）', Array.isArray(peiRoute.completed) && peiRoute.completed.length === 1, JSON.stringify(peiRoute));
+      const resultText = await rp.locator('#wx-overlay').innerText();
+      check('个人线结果弹窗展示后果', resultText.includes('个人线') && (await rp.locator('#wx-overlay .wx-result-text').count()) >= 1, resultText.slice(0, 100).replace(/\n/g, ' | '));
+      await rp.screenshot({ path: join(SHOT_DIR, 'v2-19-route-result.png') });
+      const rClose = rp.locator('#wx-overlay .wx-result [data-wx-act="close"]').last();
+      if (await rClose.count()) { await rClose.click(); await rp.waitForTimeout(800); }
+      const sheet1 = await rp.locator('#wx-overlay').innerText().catch(() => '');
+      check('个人线进度回写人物小传（1 / 4 幕）', sheet1.includes('1 / 4') || sheet1.includes('已历'), sheet1.slice(0, 140).replace(/\n/g, ' | '));
+      const persisted = await readSave(rp);
+      check('个人线进度持久化（存档保留 completed）', (() => { const rr = persisted.v2.world.npcs.find((n) => n.id === 'core_pei_zhaoye').flags.route; return !!(rr && Array.isArray(rr.completed) && rr.completed.length === 1); })());
+      await rctx.close();
+    }
+
+    // ============================================================
     section('五、风闻：真实事件、围观/查证/压下/添火');
     await openTab(page, 'gossip');
     await page.waitForTimeout(800);
@@ -367,6 +465,57 @@ async function run() {
     check('家业页未满足条件时不显示称帝（隐藏路线）', !powerText.includes('称帝') && !powerText.includes('登基'));
     check('家业页明示“未当权/忠诚规则”', /未当权|不计忠诚|权力关系/.test(powerText));
     await page.screenshot({ path: join(SHOT_DIR, 'v2-09-power.png') });
+
+    // 六·二、升迁阶梯与营生产业
+    {
+      const ecoJson = await page.evaluate(async () => {
+        const w = await import(new URL('js/wuxia/engine.js', location.href).href);
+        const s = w.loadV2();
+        s.silver = Math.max(600, Number(s.silver) || 0);
+        s.v2.energy = 16;
+        const p = s.v2.player;
+        p.factionId = 'faction_chaotang';
+        p.factionName = '朝堂';
+        p.rank = 1;
+        p.rankTitle = '郎中';
+        p.influence = 30;
+        p.leadership = 24;
+        p.isRuler = false;
+        p.isEmperor = false;
+        p.flags = p.flags || {};
+        p.flags.onboarded = true;
+        return JSON.stringify(s);
+      });
+      const ectx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      const ebucket = [];
+      await ectx.addInitScript(({ key, state }) => { try { localStorage.setItem(key, state); } catch { /* ignore */ } }, { key: SAVE_KEY, state: ecoJson });
+      const ep = await openFresh(ectx, ebucket);
+      await ep.click('#btn-continue');
+      await ep.locator('#wx-life .wx-view').waitFor({ state: 'visible', timeout: 20000 });
+      await ep.waitForTimeout(1000);
+      await settleWx(ep);
+      await ep.locator('.rail-nav [data-tab="power"]').click();
+      await ep.waitForTimeout(800);
+      const powerEco = await ep.locator('#wx-power').innerText();
+      check('家业页出现升迁阶梯与营生产业', ['升迁', '郎中', '侍郎', '营生', '州桥小铺', '汴河船股'].every((x) => powerEco.includes(x)), powerEco.slice(0, 160).replace(/\n/g, ' | '));
+      check('升迁进度显示影响力/领导力需求与月结提示', powerEco.includes('影响力') && powerEco.includes('30') && powerEco.includes('24') && /月结后晋级|月结时按门槛/.test(powerEco), powerEco.slice(0, 200).replace(/\n/g, ' | '));
+      check('营生列出 4 处产业与月入/月开销', (await ep.locator('#wx-power .wx-property').count()) === 4 && /产业月入 \+\d+ 两/.test(powerEco) && /月开销 \d+ 两/.test(powerEco), powerEco.slice(0, 160).replace(/\n/g, ' | '));
+      await ep.screenshot({ path: join(SHOT_DIR, 'v2-21-power-career-property.png') });
+      const beforeBuy = await readSave(ep);
+      await ep.locator('#wx-power [data-wx-act="buy-property"][data-id="prop_shop"]').click();
+      await ep.waitForTimeout(500);
+      check('置产需确认（防误触）', (await ep.locator('#wx-overlay [data-wx-act="confirm"]').count()) === 1);
+      await ep.locator('#wx-overlay [data-wx-act="confirm"]').click();
+      await ep.waitForTimeout(900);
+      const afterBuy = await readSave(ep);
+      check('盘下产业：扣银两并写入存档', afterBuy.silver === beforeBuy.silver - 120 && (afterBuy.v2.player.properties || []).includes('prop_shop'), JSON.stringify({ s0: beforeBuy.silver, s1: afterBuy.silver, props: afterBuy.v2.player.properties }));
+      await settleWx(ep);
+      await ep.waitForTimeout(700);
+      const powerAfterBuy = await ep.locator('#wx-power').innerText();
+      check('营生卡片回写「已置办」与月入增加', powerAfterBuy.includes('已置办') && /产业月入 \+10 两/.test(powerAfterBuy), powerAfterBuy.slice(0, 180).replace(/\n/g, ' | '));
+      await ep.screenshot({ path: join(SHOT_DIR, 'v2-22-property-owned.png') });
+      await ectx.close();
+    }
 
     // 注入一位当权者/称帝者，验证忠诚度显示规则（规则本身由引擎单测覆盖）
     const injected = await page.evaluate(async () => {
@@ -418,7 +567,20 @@ async function run() {
     section('七、长卷场景与偶遇：换场景 / 走一走 / 双立绘对话');
     await openTab(page, 'life');
     await page.waitForTimeout(700);
-    check('起居页出现可切换场景（5 处）与场景画布', (await page.locator('.wx-scene-tab').count()) === 5 && (await page.locator('canvas[data-wx-scene-canvas]').count()) === 1, String(await page.locator('.wx-scene-tab').count()));
+    const sceneTabNames = await page.locator('.wx-scene-tab').allInnerTexts();
+    check('起居页出现 7 处可切换场景与场景画布', (await page.locator('.wx-scene-tab').count()) === 7 && (await page.locator('canvas[data-wx-scene-canvas]').count()) === 1 && ['听雨茶肆', '州桥街市', '州桥夜市', '寒山竹林', '回春堂', '演武场', '朔方关'].every((n) => sceneTabNames.some((t) => t.includes(n))), JSON.stringify(sceneTabNames.map((x) => x.replace(/\n/g, ' '))));
+    await page.locator('.wx-scene-tab[data-scene-id="nightmarket"]').click();
+    await page.waitForTimeout(900);
+    const nmStats = await canvasStats(page, 'canvas[data-wx-scene-canvas]');
+    const nmRows = await page.locator('.wx-scene-npc-list .wx-npc-row').count();
+    check('州桥夜市：画布非空且有人气', (await page.locator('.wx-scene-tab.is-active').innerText()).includes('州桥夜市') && !!nmStats && nmStats.colors > 16 && nmRows > 8, JSON.stringify({ nmStats, nmRows }));
+    await page.screenshot({ path: join(SHOT_DIR, 'v2-19-nightmarket.png') });
+    await page.locator('.wx-scene-tab[data-scene-id="clinic"]').click();
+    await page.waitForTimeout(900);
+    const clStats = await canvasStats(page, 'canvas[data-wx-scene-canvas]');
+    const clRows = await page.locator('.wx-scene-npc-list .wx-npc-row').count();
+    check('回春堂：画布非空且有人气', (await page.locator('.wx-scene-tab.is-active').innerText()).includes('回春堂') && !!clStats && clStats.colors > 16 && clRows > 8, JSON.stringify({ clStats, clRows }));
+    await page.screenshot({ path: join(SHOT_DIR, 'v2-20-clinic.png') });
     await page.locator('.wx-scene-tab[data-scene-id="bamboo"]').click();
     await page.waitForTimeout(800);
     check('切换场景生效（寒山竹林高亮）', (await page.locator('.wx-scene-tab.is-active').innerText()).includes('寒山竹林'));
@@ -449,17 +611,31 @@ async function run() {
     await page.locator('#wx-overlay .wx-encounter').waitFor({ state: 'visible', timeout: 8000 });
     await page.waitForTimeout(500);
     const encText = await page.locator('#wx-overlay').innerText();
-    check('偶遇弹出文游式对话框（地点/相遇/说话/选项）', encText.includes('寒山竹林') && (await page.locator('#wx-overlay .wx-dialog-line').count()) === 1 && (await page.locator('#wx-overlay [data-wx-act="enc-say"]').count()) === 1, encText.slice(0, 90).replace(/\n/g, ' | '));
+    check('偶遇弹出文游式对话框（第一轮 · 三选一开口）', encText.includes('寒山竹林') && (await page.locator('#wx-overlay .wx-dialog-line').count()) === 1 && (await page.locator('#wx-overlay [data-wx-act="enc-tone"]').count()) === 3 && encText.includes('第一轮'), encText.slice(0, 100).replace(/\n/g, ' | '));
     check('偶遇同框：NPC 立绘 + 主角立绘', (await page.locator('#wx-overlay canvas[data-wx-npc]').count()) >= 1 && (await page.locator('#wx-overlay canvas[data-wx-player-char]').count()) >= 1);
     const afterWalk = await readSave(page);
     check('走一遭耗 1 精力并记录已遇人物', afterWalk.v2.energy === beforeWalk.v2.energy - 1 && Object.keys(afterWalk.v2.player.flags?.metNpcs || {}).length >= 1, JSON.stringify({ e0: beforeWalk.v2.energy, e1: afterWalk.v2.energy, met: Object.keys(afterWalk.v2.player.flags?.metNpcs || {}).length }));
     await page.screenshot({ path: join(SHOT_DIR, 'v2-15-scene-encounter.png') });
-    // 对话选项：上前交谈 → 结果
+    // 多轮偶遇 第一轮：选一种问话方式
+    await page.locator('#wx-overlay [data-wx-act="enc-tone"]').first().click();
+    await page.waitForTimeout(750);
+    const round2Text = await page.locator('#wx-overlay').innerText();
+    check('偶遇第二轮：TA回应 + 应对选项', round2Text.includes('第二轮') && (await page.locator('#wx-overlay .wx-dialog-line').count()) === 1 && (await page.locator('#wx-overlay [data-wx-act="enc-followup"]').count()) >= 2, round2Text.slice(0, 100).replace(/\n/g, ' | '));
+    const afterTone = await readSave(page);
+    check('偶遇问话写入存档且不重复扣精力', afterTone.v2.energy === afterWalk.v2.energy && Object.keys(afterTone.v2.player.flags?.metNpcs || {}).length >= 1, JSON.stringify({ e0: afterWalk.v2.energy, e1: afterTone.v2.energy }));
+    await page.screenshot({ path: join(SHOT_DIR, 'v2-15-encounter-round2.png') });
+    // 多轮偶遇 第二轮：应对 → 收束
+    await page.locator('#wx-overlay [data-wx-act="enc-followup"]').first().click();
+    await page.waitForTimeout(700);
+    const round3Text = await page.locator('#wx-overlay').innerText();
+    check('偶遇收束：结果 + 深谈选项', round3Text.includes('这一面') && (await page.locator('#wx-overlay [data-wx-act="enc-say"][data-action="talk"]').count()) === 1, round3Text.slice(0, 100).replace(/\n/g, ' | '));
+    await page.screenshot({ path: join(SHOT_DIR, 'v2-15-encounter-result.png') });
+    // 深谈：上前交谈 → 结果
     await page.locator('#wx-overlay [data-wx-act="enc-say"][data-action="talk"]').click();
-    await page.waitForTimeout(800);
+    await page.waitForTimeout(850);
     await settleWx(page);
     const talked = await readSave(page);
-    check('偶遇中「上前交谈」生效（精力/好感或信任变化）', (talked.v2.energy <= afterWalk.v2.energy && (talked.v2.log || []).length > (afterWalk.v2.log || []).length), JSON.stringify({ e: talked.v2.energy }));
+    check('偶遇中「再深谈几句」生效（耗 1 精力并留下记录）', talked.v2.energy === afterWalk.v2.energy - 1 && (talked.v2.log || []).length > (afterWalk.v2.log || []).length, JSON.stringify({ e0: afterWalk.v2.energy, e: talked.v2.energy }));
     // 关掉所有弹窗
     for (let i = 0; i < 6; i++) {
       if (!(await page.locator('#wx-overlay').isVisible().catch(() => false))) break;
@@ -520,7 +696,7 @@ async function run() {
     await page.locator('.modal-achieve').waitFor({ state: 'visible' });
     await page.waitForTimeout(400);
     const achText = await page.locator('.modal-achieve').innerText();
-    check('成就图鉴含入世小传/本纪/收藏三大类', achText.includes('入世小传') && achText.includes('本纪图鉴') && achText.includes('收藏与游历'), achText.slice(0, 80).replace(/\n/g, ' | '));
+    check('成就图鉴含入世小传/本纪/个人线/收藏', achText.includes('入世小传') && achText.includes('本纪图鉴') && achText.includes('个人线') && achText.includes('收藏与游历'), achText.slice(0, 80).replace(/\n/g, ' | '));
     check('成就图鉴列出 16 本纪与收藏条目', (await page.locator('.modal-achieve .ach-sec').count()) >= 3 && (await page.locator('.modal-achieve .ach-item').count()) >= 20);
     await page.screenshot({ path: join(SHOT_DIR, 'v2-16-achievements.png') });
     await page.locator('[data-ach-close]').click();
@@ -634,8 +810,15 @@ async function run() {
       await qpage.locator('#wx-life .wx-view').waitFor({ state: 'visible', timeout: 20000 });
       await qpage.waitForTimeout(1200);
       await settleWx(qpage);
+      const qOnboard = await qpage.locator('.wx-onboard').isVisible().catch(() => false);
+      check('快捷入口首次进入也显示三步上手', qOnboard);
+      if (qOnboard) {
+        await qpage.locator('.wx-onboard [data-wx-act="onboard-step"][data-step="people"]').click();
+        await qpage.waitForTimeout(900);
+      }
       const qs = await readSave(qpage);
       check('跳过入世后直接进入长卷（stage=changjuan / 330 人）', qs?.stage === 'changjuan' && qs?.v2?.started === true && qs?.v2?.world?.npcs?.length >= 330, JSON.stringify({ stage: qs?.stage, npcs: qs?.v2?.world?.npcs?.length }));
+      check('三步上手「去人物志」直接切页并记完成', qs?.v2?.player?.flags?.onboarded === true && (await qpage.locator('#wx-people .wx-view').isVisible().catch(() => false)), JSON.stringify({ onboarded: qs?.v2?.player?.flags?.onboarded }));
       check('快捷入口后人物/风闻/家业页签出现', (await qpage.locator('.rail-nav [data-tab="people"]').isVisible()) && (await qpage.locator('.rail-nav [data-tab="gossip"]').isVisible()) && (await qpage.locator('.rail-nav [data-tab="power"]').isVisible()));
       await qpage.locator('.rail-nav [data-tab="people"]').click();
       await qpage.waitForTimeout(700);

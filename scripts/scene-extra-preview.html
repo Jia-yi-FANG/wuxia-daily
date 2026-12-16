@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>州桥夜市 · 回春堂 · 场景预览</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #0b0f0e; color: #e9e0cc; font-family: "Songti SC", "Noto Serif SC", serif; }
+  body { padding: 22px 26px 34px; }
+  h1 { margin: 0 0 4px; font-size: 22px; font-weight: 500; letter-spacing: .12em; color: #f3e8d0; }
+  h1 small { font-size: 11px; letter-spacing: .18em; color: #b99d6a; margin-left: 10px; }
+  .sub { margin: 0 0 18px; font-size: 12px; color: #a99f8c; letter-spacing: .04em; }
+  .toolbar { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; font-size: 12px; color: #c8bda7; }
+  .toolbar label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .toolbar a { color: #d7b878; text-decoration: none; border-bottom: 1px dotted rgba(215,184,120,.5); }
+  section.scene { margin: 0 0 26px; padding: 14px 14px 6px; background: #101513; border: 1px solid rgba(201,167,101,.22); width: fit-content; }
+  section.scene > h2 { margin: 0 0 2px; font-size: 16px; font-weight: 500; letter-spacing: .1em; color: #f0e2c6; }
+  section.scene > h2 span { font-size: 10px; letter-spacing: .14em; color: #b99d6a; margin-left: 8px; font-family: ui-monospace, monospace; }
+  section.scene > p { margin: 0 0 12px; font-size: 11.5px; color: #a99f8c; }
+  .cells { display: grid; grid-template-columns: repeat(2, 480px); gap: 12px 14px; }
+  figure.cell { margin: 0; position: relative; width: 480px; }
+  .shot { position: relative; width: 480px; height: 270px; overflow: hidden; background: #0a0d0c; box-shadow: 0 0 0 1px rgba(0,0,0,.8), 0 8px 20px rgba(0,0,0,.35); }
+  .shot canvas { display: block; width: 480px; height: 270px; image-rendering: pixelated; }
+  figcaption { display: flex; justify-content: space-between; align-items: baseline; padding: 5px 2px 0; font-size: 11px; color: #b8ad97; letter-spacing: .04em; }
+  figcaption b { color: #ecd9ae; font-weight: 500; }
+  figcaption em { font-style: normal; font-family: ui-monospace, monospace; font-size: 10px; color: #8f8a7c; }
+  /* 主角站位占位：与 css/wuxia.css .wx-scene-player 同一几何（left 22% / bottom 7% / height 62%，96×128 比例） */
+  .ghost { display: none; position: absolute; left: 22%; bottom: 7%; height: 62%; aspect-ratio: 96 / 128; pointer-events: none; z-index: 3; border: 1px dashed rgba(255, 226, 170, .55); }
+  .ghost::before { content: ""; position: absolute; left: 27%; bottom: 7%; width: 46%; height: 84%; border-radius: 42% 42% 30% 30% / 22% 22% 14% 14%; background: rgba(8, 12, 16, .62); box-shadow: 0 0 0 1px rgba(255, 226, 170, .25); }
+  body.show-player .ghost { display: block; }
+  /* 原始画布模式（截图用）：只显示 480×270 一帧 */
+  body.raw { padding: 0; background: #000; overflow: hidden; }
+  body.raw #app { display: block; }
+  body.raw .cell { width: 480px; }
+  body.raw .shot { width: 480px; height: 270px; }
+  body.raw figcaption, body.raw h1, body.raw .sub, body.raw .toolbar { display: none; }
+  @media (max-width: 1060px) { .cells { grid-template-columns: 480px; } }
+</style>
+</head>
+<body>
+<header id="head">
+  <h1>州桥夜市 · 回春堂<small>WUXIA DAILY / SCENE EXTRA</small></h1>
+  <p class="sub">《武侠的日常》长卷新增场景 · 480×270 纯 Canvas 像素自绘 · 4 相位 × 4 天气</p>
+  <div class="toolbar">
+    <label><input type="checkbox" id="ghostToggle"> 显示主角站位占位（左 22% / 底 7% / 高 62%，96×128）</label>
+    <a href="?raw=nightmarket&amp;phase=night&amp;weather=sunny">夜市单帧</a>
+    <a href="?raw=clinic&amp;phase=noon&amp;weather=sunny">回春堂单帧</a>
+  </div>
+</header>
+<main id="app"></main>
+<script type="module">
+import { drawScene } from '../js/scenes.js';
+
+const q = new URLSearchParams(location.search);
+const SHOTS = {
+  nightmarket: [
+    ['night', 'sunny', '夜 · 晴（主图）'], ['dusk', 'sunny', '暮 · 晴'],
+    ['night', 'rain', '夜 · 雨'], ['night', 'snow', '夜 · 雪'],
+    ['morning', 'sunny', '晨 · 晴'], ['noon', 'sunny', '午 · 晴'],
+    ['dusk', 'rain', '暮 · 雨'], ['noon', 'wind', '午 · 风'],
+  ],
+  clinic: [
+    ['noon', 'sunny', '午 · 晴（主图）'], ['morning', 'sunny', '晨 · 晴'],
+    ['dusk', 'sunny', '暮 · 晴'], ['night', 'sunny', '夜 · 晴'],
+    ['noon', 'rain', '午 · 雨'], ['noon', 'snow', '午 · 雪'],
+    ['morning', 'wind', '晨 · 风'], ['night', 'snow', '夜 · 雪'],
+  ],
+};
+const NAMES = {
+  nightmarket: ['州桥夜市', 'nightmarket', '汴河灯市：城楼塔影与月 → 州桥/画舫 → 热食摊、花灯糖葫芦摊、酒肆 → 石板路与炉火小摊'],
+  clinic: ['回春堂', 'clinic', '甜水巷药铺：百子柜与「回春堂」匾 → 算盘戥子柜台 → 泥炉煎药与切药案，窗外四时竹影天光'],
+};
+
+function makeShot(scene, phase, weather) {
+  const fig = document.createElement('figure');
+  fig.className = 'cell';
+  const shot = document.createElement('div');
+  shot.className = 'shot';
+  const cv = document.createElement('canvas');
+  cv.width = 480;
+  cv.height = 270;
+  cv.dataset.scene = scene;
+  cv.dataset.phase = phase;
+  cv.dataset.weather = weather;
+  drawScene(cv, { scene, phase, weather });
+  shot.appendChild(cv);
+  const ghost = document.createElement('div');
+  ghost.className = 'ghost';
+  shot.appendChild(ghost);
+  fig.appendChild(shot);
+  const cap = document.createElement('figcaption');
+  cap.innerHTML = `<span><b>${scene === 'nightmarket' ? '州桥夜市' : '回春堂'}</b> · ${phaseName(phase)} · ${weatherName(weather)}</span><em>${scene} / ${phase} / ${weather}</em>`;
+  fig.appendChild(cap);
+  return fig;
+}
+function phaseName(p) { return { morning: '晨', noon: '午', dusk: '暮', night: '夜' }[p]; }
+function weatherName(w) { return { sunny: '晴', rain: '雨', wind: '风', snow: '雪' }[w]; }
+
+const app = document.getElementById('app');
+const rawScene = q.get('raw');
+if (rawScene) {
+  document.body.classList.add('raw');
+  if (q.get('player') === '1') document.body.classList.add('show-player');
+  const phase = q.get('phase') || 'night';
+  const weather = q.get('weather') || 'sunny';
+  const fig = makeShot(rawScene, phase, weather);
+  fig.querySelector('figcaption').remove();
+  app.appendChild(fig);
+  window.__ready = true;
+} else {
+  if (q.get('player') === '1') document.body.classList.add('show-player');
+  const only = q.get('scenes');
+  for (const scene of Object.keys(SHOTS)) {
+    if (only && !only.split(',').includes(scene)) continue;
+    const sec = document.createElement('section');
+    sec.className = 'scene';
+    sec.id = `sec-${scene}`;
+    sec.innerHTML = `<h2>${NAMES[scene][0]}<span>${NAMES[scene][1]}</span></h2><p>${NAMES[scene][2]}</p>`;
+    const cells = document.createElement('div');
+    cells.className = 'cells';
+    for (const [phase, weather, label] of SHOTS[scene]) {
+      const cell = makeShot(scene, phase, weather);
+      cell.querySelector('figcaption span').innerHTML = `<b>${NAMES[scene][0]}</b> · ${label}`;
+      cells.appendChild(cell);
+    }
+    sec.appendChild(cells);
+    app.appendChild(sec);
+  }
+  const toggle = document.getElementById('ghostToggle');
+  toggle.checked = document.body.classList.contains('show-player');
+  toggle.addEventListener('change', () => document.body.classList.toggle('show-player', toggle.checked));
+  document.fonts.ready.then(() => { window.__ready = true; });
+  setTimeout(() => { window.__ready = true; }, 2000);
+}
+console.log('[scene-extra] ready');
+</script>
+</body>
+</html>

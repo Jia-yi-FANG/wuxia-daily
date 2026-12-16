@@ -9,6 +9,7 @@ import * as E from '../js/wuxia/engine.js';
 import * as C from '../js/wuxia/content.js';
 import * as game from '../js/game.js';
 import { OUTFIT_KEYS as PORTRAIT_OUTFIT_KEYS } from '../js/wuxia/portraits.js';
+import { getPlayerLook, getPlayerIdentityKey } from '../js/wuxia/player-look.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -795,4 +796,359 @@ test('势力招揽：满足入门条件后月结弹出邀请；接受即入势�
   Object.assign(s4, { fame: 5, martial: 5, chivalry: 5, silver: 0 });
   E.advanceMonth(s4);
   assert.equal(E.getPendingEvents(s4).filter((e) => e.kind === 'faction_invite').length, 0);
+});
+
+
+test('P0 重平衡：理政成长、升迁阶梯、势力门槛与称帝路线', () => {
+  const s = mk({ seed: 301 });
+  assert.ok(s.v2.player.influence >= 12, '初始影响力应在 12 左右（含天赋/秘密加成）');
+  assert.ok(s.v2.player.leadership >= 12);
+  Object.assign(s, { fame: 30, chivalry: 20, martial: 20 });
+  assert.equal(E.joinFaction(s, 'faction_chaotang').ok, true);
+  s.v2.player.influence = 12;
+  s.v2.player.leadership = 12;
+  refill(s);
+  const g1 = E.doMonthlyAction(s, 'govern');
+  assert.equal(g1.ok, true);
+  assert.equal(s.v2.player.influence, 15, '基层理政应 +3 影响力');
+  assert.equal(s.v2.player.leadership, 14, '基层理政应 +2 领导力');
+  refill(s); E.doMonthlyAction(s, 'govern');
+  refill(s); E.doMonthlyAction(s, 'govern');
+  refill(s); E.doMonthlyAction(s, 'govern');
+  assert.equal(s.v2.player.influence, 24);
+  assert.equal(s.v2.player.leadership, 20);
+  const adv = E.advanceMonth(s);
+  assert.equal(adv.summary.rankUps.length, 1, '月结后应自动升迁');
+  assert.equal(s.v2.player.rank, 1);
+  assert.equal(s.v2.player.rankTitle, '郎中');
+  const career = E.getPowerOverview(s).player.career;
+  assert.ok(career && career.nextRank === 2 && career.nextRankTitle === '侍郎');
+  assert.ok(career.reqs.every((r) => r.ok === false));
+  // 升到第三阶：30/24 → 42/34
+  s.v2.player.influence = 42;
+  s.v2.player.leadership = 34;
+  const adv2 = E.advanceMonth(s);
+  assert.equal(adv2.summary.rankUps.length, 2);
+  assert.equal(s.v2.player.rank, 3);
+  // 接掌条件（朝堂：影响 44 / 领导 38 / 名望 38）
+  s.fame = 40;
+  s.v2.player.influence = 44;
+  s.v2.player.leadership = 38;
+  refill(s);
+  const seek = E.seekLeadership(s, 'faction_chaotang');
+  assert.equal(seek.ok, true, seek.reason);
+  // 称帝基础门槛 55/45；三路条件
+  const t = mk({ seed: 302 });
+  t.v2.player.influence = 54; t.v2.player.leadership = 45;
+  t.chivalry = 50; t.martial = 60; t.fame = 20;
+  assert.equal(E.getPowerOverview(t).canAscend.ok, false, '影响力 54 时不应揭示称帝');
+  t.v2.player.influence = 55;
+  const asc = E.getPowerOverview(t).canAscend;
+  assert.equal(asc.ok, true, asc.reason);
+  assert.equal(asc.paths.find((p) => p.id === 'qiyi').ok, true);
+  assert.equal(asc.paths.find((p) => p.id === 'qingjun').ok, false);
+  const z = mk({ seed: 303, originId: 'origin_zongshi' });
+  z.fame = 35; z.v2.player.influence = 55; z.v2.player.leadership = 45;
+  assert.equal(E.getPowerOverview(z).canAscend.paths.find((p) => p.id === 'zongshi').ok, true);
+});
+
+test('P1 多轮偶遇：问话→应对、每月一次效果与未成年保护', () => {
+  const s = mk({ seed: 311 });
+  const pei = adult(s, (v) => v.id === 'core_pei_zhaoye');
+  const raw = s.v2.world.npcs.find((n) => n.id === pei.id);
+  raw.affection = 20;
+  const energy0 = s.v2.energy;
+  const t1 = E.encounterTalk(s, pei.id, 'warm');
+  assert.equal(t1.ok, true);
+  assert.equal(t1.tone, 'warm');
+  assert.equal(t1.firstTone, true);
+  assert.ok(t1.text.length > 10);
+  assert.ok(t1.followups.length >= 2);
+  assert.ok(t1.deltas.trust > 0 || t1.relationDeltas.some((d) => d.field === 'trust' && d.delta > 0));
+  assert.equal(s.v2.energy, energy0, '偶遇问话不额外耗精力');
+  assert.equal(E.getNpcView(s, pei.id).isMet, true);
+  assert.ok(E.getNpcView(s, pei.id).milestones.some((m) => m.key === 'met'));
+  const t2 = E.encounterTalk(s, pei.id, 'warm');
+  assert.equal(t2.firstTone, false);
+  assert.equal(t2.relationDeltas.length, 0, '同一月重复问话不再加好感/信任');
+  const f1 = E.encounterFollowup(s, pei.id, 'warm', 'listen');
+  assert.equal(f1.ok, true);
+  assert.equal(f1.firstFollowup, true);
+  assert.ok(f1.deltas.trust > 0 || f1.relationDeltas.some((d) => d.field === 'trust' && d.delta > 0));
+  assert.ok('route' in f1);
+  const f2 = E.encounterFollowup(s, pei.id, 'warm', 'listen');
+  assert.equal(f2.firstFollowup, false);
+  assert.equal(f2.relationDeltas.length, 0, '同一月重复应对不再加好感/信任');
+  // 未成年：有问有答，但没有好感、不能邀请同坐
+  const kid = minor(s);
+  const t3 = E.encounterTalk(s, kid.id, 'warm');
+  assert.equal(t3.ok, true);
+  assert.equal(t3.minor, true);
+  assert.ok(t3.followups.every((x) => x.id !== 'invite'));
+  assert.ok(t3.relationDeltas.every((d) => d.field !== 'affection'));
+  const f3 = E.encounterFollowup(s, kid.id, 'warm', t3.followups[0].id);
+  assert.equal(f3.ok, true);
+  assert.equal(f3.minor, true);
+  assert.equal(E.getNpcView(s, kid.id).affection, null);
+  assert.equal(f3.route, null);
+  assert.equal(E.encounterFollowup(s, kid.id, 'warm', 'invite').ok, false, '未成年不可邀请同坐');
+  assert.equal(E.encounterTalk(s, 'nope', 'warm').ok, false);
+  assert.equal(E.encounterFollowup(s, pei.id, 'warm', 'nope').ok, false);
+});
+
+test('P1 情分里程碑：初识→相知→心动→定情→同心→添丁', () => {
+  const s = mk({ seed: 321, gender: 'female' });
+  const target = adult(s, (v) => v.id === 'core_pei_zhaoye');
+  const raw = s.v2.world.npcs.find((n) => n.id === target.id);
+  raw.affection = 20;
+  refill(s); assert.equal(E.interactNpc(s, target.id, 'date').ok, true);
+  raw.affection = 50;
+  refill(s); assert.equal(E.interactNpc(s, target.id, 'date').ok, true);
+  raw.affection = 70;
+  refill(s); assert.equal(E.interactNpc(s, target.id, 'date').ok, true);
+  refill(s);
+  const pr = E.interactNpc(s, target.id, 'propose');
+  assert.equal(pr.ok, true, pr.reason);
+  let view = E.getNpcView(s, target.id);
+  const keys = view.milestones.map((m) => m.key);
+  for (const k of ['met', 'acquaintance', 'ambiguous', 'lover', 'partner']) {
+    assert.ok(keys.includes(k), `缺少里程碑 ${k}：${keys.join(',')}`);
+  }
+  assert.ok(view.relationshipSteps.find((x) => x.key === 'partner').done);
+  assert.ok(view.relationshipSteps.find((x) => x.key === 'soulbond').isNext, '未走个人线时下一程应是个人线终章');
+  refill(s);
+  const ask = E.interactNpc(s, target.id, 'askChild');
+  assert.equal(ask.ok, true, ask.reason);
+  for (let i = 0; i < 3; i++) { E.advanceMonth(s); drain(s); }
+  view = E.getNpcView(s, target.id);
+  assert.ok(view.milestones.some((m) => m.key === 'child'), '添丁应记入里程碑');
+  assert.equal(E.getNpcView(s, target.id).milestones.find((m) => m.key === 'partner').monthLabel.length > 0, true);
+});
+
+test('P1 狗血事件池：宴会修罗场、逼婚抢婚、旧爱归来、枕边风', () => {
+  // 1) 宴会修罗场
+  const s = mk({ seed: 331 });
+  const a = adult(s, (v) => v.id === 'core_pei_zhaoye');
+  const b = adult(s, (v) => v.id === 'core_liu_jinghong');
+  const aRaw = s.v2.world.npcs.find((n) => n.id === a.id);
+  const bRaw = s.v2.world.npcs.find((n) => n.id === b.id);
+  aRaw.affection = 80; bRaw.affection = 75;
+  s.v2.player.partners = [a.id, b.id];
+  s.v2.player.lovers = [];
+  s.v2.player.ambiguous = [];
+  const ev = E.maybePushDogbloodEvent(s, { force: true, type: 'banquet' });
+  assert.ok(ev && ev.kind === 'dogblood');
+  assert.ok(ev.title.includes('修罗场') && ev.title.includes(a.name) && ev.title.includes(b.name));
+  assert.ok(ev.choices.length >= 4);
+  const affA0 = aRaw.affection;
+  const jeB0 = bRaw.jealousy;
+  assert.equal(E.resolveEvent(s, ev.id, 0).ok, true);
+  assert.ok(aRaw.affection > affA0, '护住一人应加其好感');
+  assert.ok(bRaw.jealousy > jeB0, '冷落另一位应涨嫉妒');
+
+  // 2) 逼婚 → 抢婚
+  const s2 = mk({ seed: 332 });
+  const c = adult(s2, (v) => v.id === 'core_song_zhiwei');
+  const cRaw = s2.v2.world.npcs.find((n) => n.id === c.id);
+  cRaw.affection = 60;
+  s2.v2.player.ambiguous = [c.id];
+  const ev2 = E.maybePushDogbloodEvent(s2, { force: true, type: 'forced_marriage' });
+  assert.ok(ev2 && ev2.title.includes('逼婚'));
+  assert.ok(ev2.choices.some((x) => x.label.includes('抢婚')));
+  const r2 = E.resolveEvent(s2, ev2.id, 0);
+  assert.equal(r2.ok, true);
+  assert.ok(s2.v2.player.partners.includes(c.id), '抢婚应结为同心侣');
+  assert.ok(E.getNpcView(s2, c.id).milestones.some((m) => m.key === 'partner'));
+
+  // 3) 旧爱归来
+  const s3 = mk({ seed: 333 });
+  const d = adult(s3, (v) => v.id === 'core_su_wantang');
+  const e = adult(s3, (v) => v.id === 'core_pei_zhaoye');
+  const dRaw = s3.v2.world.npcs.find((n) => n.id === d.id);
+  const eRaw = s3.v2.world.npcs.find((n) => n.id === e.id);
+  dRaw.affection = 55; eRaw.affection = 75;
+  s3.v2.player.partners = [e.id];
+  s3.v2.player.exPartnerIds = [d.id];
+  const ev3 = E.maybePushDogbloodEvent(s3, { force: true, type: 'old_lover' });
+  assert.ok(ev3 && ev3.title.includes('旧爱归来'));
+  const r3 = E.resolveEvent(s3, ev3.id, 0);
+  assert.equal(r3.ok, true);
+  assert.ok(s3.v2.player.partners.includes(d.id), '旧情复燃应重新结契');
+  assert.ok(s3.v2.player.partners.includes(e.id), '旧爱归来不应自动拆散现有伴侣');
+
+  // 4) 枕边风 / 外戚干政
+  const s4 = mk({ seed: 334, gender: 'female' });
+  makeRuler(s4, 'faction_hanshan');
+  const g = adult(s4, (v) => v.id === 'core_gu_qinglan');
+  const gRaw = s4.v2.world.npcs.find((n) => n.id === g.id);
+  gRaw.affection = 80;
+  s4.v2.player.partners = [g.id];
+  const beforeInf = s4.v2.player.influence;
+  const beforeAff = gRaw.affection;
+  const ev4 = E.maybePushDogbloodEvent(s4, { force: true, type: 'power_couple' });
+  assert.ok(ev4 && (ev4.title.includes('枕边风') || ev4.title.includes('外戚')));
+  assert.equal(ev4.kind, 'dogblood');
+  assert.equal(E.resolveEvent(s4, ev4.id, 0).ok, true);
+  assert.ok(s4.v2.player.influence > beforeInf, '秉公查办应涨影响力');
+  assert.ok(gRaw.affection < beforeAff, '秉公查办应伤伴侣情分');
+});
+
+test('P2 产业：置产、月收益、重复购买与银两不足', () => {
+  const s = mk({ seed: 341 });
+  s.silver = 300;
+  const expense = 12 + 5 * (Number(s.tea?.level) || 1);
+  const r = E.buyProperty(s, 'prop_shop');
+  assert.equal(r.ok, true, r.reason);
+  assert.equal(s.silver, 180);
+  assert.deepEqual(s.v2.player.properties, ['prop_shop']);
+  assert.equal(E.buyProperty(s, 'prop_shop').ok, false, '同处产业不可重复购买');
+  assert.equal(E.buyProperty(s, 'prop_tea_mountain').ok, false, '银两不足不可购买');
+  assert.equal(E.buyProperty(s, 'nope').ok, false);
+  const ov = E.getPowerOverview(s);
+  assert.equal(ov.properties.find((p) => p.id === 'prop_shop').owned, true);
+  assert.equal(ov.properties.find((p) => p.id === 'prop_tea_mountain').canBuy, false);
+  assert.equal(ov.propertyIncome, 10);
+  assert.equal(ov.monthlyExpense, expense);
+  const adv = E.advanceMonth(s);
+  assert.equal(adv.ok, true);
+  assert.equal(adv.summary.propertyIncome, 10);
+  assert.equal(adv.summary.netSilver, 10 - expense);
+  assert.equal(s.silver, 180 + 10 - expense);
+});
+
+test('P2 30 秒上手与玩家身份服：完成标记、入势力换装、称帝换装', () => {
+  const s = mk({ seed: 351 });
+  assert.equal(E.needsOnboarding(s), true);
+  assert.equal(E.completeOnboarding(s).ok, true);
+  assert.equal(E.needsOnboarding(s), false);
+  assert.equal(E.completeOnboarding(s).ok, true, '重复完成应幂等');
+  assert.equal(getPlayerLook(s).source, 'wardrobe');
+  assert.equal(getPlayerIdentityKey(s), null);
+  Object.assign(s, { fame: 40, chivalry: 20 });
+  assert.equal(E.joinFaction(s, 'faction_chaotang').ok, true);
+  let look = getPlayerLook(s);
+  assert.equal(look.source, 'identity');
+  assert.equal(look.identityKey, 'official');
+  assert.equal(look.label, '朝堂官服');
+  assert.ok(look.outfit.robe);
+  // 入世卷不使用长卷身份服
+  s.stage = 'rushi';
+  s.v2.started = false;
+  assert.equal(getPlayerLook(s).source, 'wardrobe');
+  s.stage = 'changjuan';
+  s.v2.started = true;
+  // 称帝 → 女帝/男帝冕服
+  s.fame = 70; s.chivalry = 50;
+  s.v2.player.influence = 60;
+  s.v2.player.leadership = 50;
+  const asc = E.ascendThrone(s, 'qingjun');
+  assert.equal(asc.ok, true, asc.reason);
+  look = getPlayerLook(s);
+  assert.equal(look.source, 'identity');
+  assert.equal(look.identityKey, s.profile.gender === 'female' ? 'empress' : 'emperor');
+  assert.ok(look.label.includes('冕服'));
+});
+
+test('P0 个人线：7 条 × 4 幕内容、逐幕解锁、终章印记与遭遇入口', () => {
+  const routes = E.PERSONAL_ROUTES;
+  assert.equal(routes.length, 7, '首批应有 7 条核心个人线');
+  assert.equal(new Set(routes.map((r) => r.npcId)).size, 7);
+  for (const def of routes) {
+    assert.ok(C.CORE_MAP[def.npcId], `${def.id} 应绑定 28 核心之一`);
+    assert.ok(def.name && def.tagline && def.endingLabel, `${def.id} 缺名称/钩子/终章印记`);
+    assert.equal(def.chapters.length, 4, `${def.id} 应为四幕`);
+    assert.deepEqual(def.chapters.map((c) => c.require?.affection), [20, 35, 55, 75], `${def.id} 好感门槛应为 20/35/55/75`);
+    for (const ch of def.chapters) {
+      assert.ok(ch.id && ch.title && ch.text && ch.text.length >= 60, `${ch.id} 文案过短`);
+      assert.ok(Array.isArray(ch.choices) && ch.choices.length >= 2 && ch.choices.length <= 3, `${ch.id} 应有 2–3 个选择`);
+      for (const choice of ch.choices) {
+        assert.ok(choice.id && choice.label && choice.hint && choice.outcome, `${ch.id}/${choice.id} 字段不全`);
+        assert.ok(choice.effects && typeof choice.effects === 'object', `${ch.id}/${choice.id} 缺 effects`);
+        for (const field of ['affection', 'trust', 'jealousy', 'security', 'loyalty']) {
+          for (const nid of Object.keys(choice.effects[field] || {})) {
+            assert.ok(C.CORE_MAP[nid], `${ch.id}/${choice.id} 引用了不存在的 NPC ${nid}`);
+          }
+        }
+        for (const g of choice.effects.spawnGossip || []) {
+          for (const nid of g.aboutIds || []) assert.ok(C.CORE_MAP[nid], `${ch.id}/${choice.id} 风闻引用了不存在的 NPC ${nid}`);
+        }
+        assert.equal(choice.effects.downfall, undefined, '个人线不应触发失势');
+        assert.equal(choice.effects.ending, undefined, '个人线不应直接写结局');
+      }
+    }
+  }
+  // 每条线完整走一遍：逐幕解锁、好感门槛、终章印记、情分里程碑
+  for (const [idx, def] of routes.entries()) {
+    const s = mk({ seed: 400 + idx, gender: idx % 2 ? 'male' : 'female' });
+    const raw = s.v2.world.npcs.find((n) => n.id === def.npcId);
+    raw.affection = 19;
+    raw.metPlayer = true;
+    let info = E.getNpcRoute(s, def.npcId);
+    assert.ok(info, `${def.id} 应在人物视图/个人线 API 中可用`);
+    assert.equal(info.total, 4);
+    assert.equal(info.canStart, false, '好感不足时不应解锁');
+    assert.ok(info.reason.includes('好感'));
+    assert.equal(E.startNpcRoute(s, def.npcId).ok, false, '好感不足时不可开启');
+    raw.affection = 20;
+    for (let chIdx = 0; chIdx < 4; chIdx++) {
+      info = E.getNpcRoute(s, def.npcId);
+      assert.equal(info.canStart, true, `${def.id} 第 ${chIdx + 1} 幕应可开启：${info.reason}`);
+      assert.equal(info.nextIndex, chIdx);
+      const start = E.startNpcRoute(s, def.npcId);
+      assert.equal(start.ok, true, start.reason);
+      assert.equal(start.chapterIndex, chIdx);
+      assert.equal(start.choices.length, def.chapters[chIdx].choices.length);
+      const out = E.resolveNpcRoute(s, def.npcId, chIdx, 0);
+      assert.equal(out.ok, true, out.reason);
+      assert.ok(out.text && out.text.length >= 20, '结果应有正文');
+      assert.equal(out.completed, chIdx === 3, '只有终章 completed 才为 true');
+      assert.equal(E.getNpcView(s, def.npcId).route.completedCount, chIdx + 1);
+      if (chIdx < 3) {
+        const nextReq = def.chapters[chIdx + 1].require.affection;
+        raw.affection = nextReq - 1;
+        assert.equal(E.getNpcRoute(s, def.npcId).canStart, false, '下一幕应继续卡好感门槛');
+        raw.affection = nextReq;
+      }
+    }
+    const final = E.getNpcRoute(s, def.npcId);
+    assert.equal(final.done, true);
+    assert.equal(final.endingLabel, def.endingLabel);
+    assert.equal(final.canStart, false);
+    assert.equal(E.resolveNpcRoute(s, def.npcId, 3, 0).ok, false, '已完结的个人线不可重复落笔');
+    const bond = s.v2.player.flags.routeBonds[def.npcId];
+    assert.ok(bond && bond.endingLabel === def.endingLabel, '终章印记应写入 player.flags.routeBonds');
+    const view = E.getNpcView(s, def.npcId);
+    assert.ok(view.milestones.some((m) => m.key === 'soulbond' && m.label === def.endingLabel), '终章应记入 soulbond 里程碑');
+    assert.equal(view.relationshipSteps.find((x) => x.key === 'soulbond').done, true, '情分阶梯终章应点亮');
+    assert.ok((s.v2.log || []).some((l) => String(l.kind) === 'romance' && String(l.title).includes('个人线')), '个人线应写入长卷日志');
+  }
+  // 玩家未成年时不可开启；不可跳幕、不可越界选择
+  {
+    const s = mk({ seed: 430 });
+    const raw = s.v2.world.npcs.find((n) => n.id === 'core_pei_zhaoye');
+    raw.affection = 100;
+    s.profile.age = 17;
+    s.v2.age = 17;
+    const info = E.getNpcRoute(s, 'core_pei_zhaoye');
+    assert.equal(info.canStart, false);
+    assert.ok(info.reason.includes('未成年'), info.reason);
+    s.profile.age = 20;
+    s.v2.age = 20;
+    assert.equal(E.resolveNpcRoute(s, 'core_pei_zhaoye', 1, 0).ok, false, '不可跳幕落笔');
+    assert.equal(E.startNpcRoute(s, 'core_pei_zhaoye').ok, true);
+    assert.equal(E.resolveNpcRoute(s, 'core_pei_zhaoye', 0, 99).ok, false, '越界选择应被拒绝');
+    assert.equal(E.resolveNpcRoute(s, 'core_pei_zhaoye', 0, 0).ok, true);
+  }
+  // 偶遇中可直接看到个人线入口
+  {
+    const s = mk({ seed: 431 });
+    const raw = s.v2.world.npcs.find((n) => n.id === 'core_pei_zhaoye');
+    raw.affection = 80;
+    const talk = E.encounterTalk(s, 'core_pei_zhaoye', 'warm');
+    assert.equal(talk.ok, true);
+    assert.ok(talk.route && talk.route.canStart, '偶遇问话应返回可开启的个人线');
+    const follow = E.encounterFollowup(s, 'core_pei_zhaoye', 'warm', 'listen');
+    assert.equal(follow.ok, true);
+    assert.ok(follow.route && follow.route.canStart === true && follow.route.name === '朔风旧箭');
+  }
 });

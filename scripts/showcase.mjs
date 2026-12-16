@@ -1,4 +1,5 @@
-// 生成 README / 交付用的展示截图（1440×900）
+// 旧版展示截图脚本（v2 首发，1440×900）
+// 注：P0–P2 优化后的展示图来自 tests/e2e.mjs 与 scripts/scene-extra-shot.mjs；本脚本仍可用于补拍旧入世卷/封面截图。
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 import * as game from '../js/game.js';

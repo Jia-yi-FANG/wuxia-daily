@@ -1,6 +1,6 @@
 /* ==========================================================================
  * 《武侠的日常》· 场景像素美术  js/scenes.js
- * 480×270 · 纯 canvas 绘制 · 6 场景 × 4 相位 × 4 天气 + 标题封面
+ * 480×270 · 纯 canvas 绘制 · 8 场景 × 4 相位 × 4 天气 + 标题封面
  * 风格：16-bit 像素 × 宋式水墨 —— 低饱和墨蓝/青灰/赭石/暖金/朱砂/月白
  * ========================================================================== */
 
@@ -5356,12 +5356,2708 @@ function titleSwordsman(c, x, footY) {
   rect(c, x - 17, top + 21, 2, 6, '#3e5468');
 }
 /* ==========================================================================
+ * 点阵字 · 古风匾额与幌子用（回 / 春 / 堂 / 药 / 酒，17×17 点阵）
+ * ========================================================================== */
+const GLYPH_ART = {
+  回: [
+    '.................',
+    '.###############.',
+    '.#.............#.',
+    '.#.###########.#.',
+    '.#.#.........#.#.',
+    '.#.#.........#.#.',
+    '.#.#.........#.#.',
+    '.#.#.........#.#.',
+    '.#.#.........#.#.',
+    '.#.#.........#.#.',
+    '.#.#.........#.#.',
+    '.#.#.........#.#.',
+    '.#.###########.#.',
+    '.#.............#.',
+    '.###############.',
+    '.................',
+    '.................',
+  ],
+  春: [
+    '.................',
+    '...###########...',
+    '........#........',
+    '....#########....',
+    '........#........',
+    '.###############.',
+    '.......#.#.......',
+    '......#...#......',
+    '.....#.....#.....',
+    '....#.......#....',
+    '...#..#####..#...',
+    '..#...#...#...#..',
+    '.#....#####....#.',
+    '......#...#......',
+    '......#...#......',
+    '......#####......',
+    '.................',
+  ],
+  堂: [
+    '.................',
+    '........#........',
+    '...##...#...##...',
+    '........#........',
+    '..#############..',
+    '..#...........#..',
+    '......#####......',
+    '......#...#......',
+    '......#...#......',
+    '......#####......',
+    '........#........',
+    '....#########....',
+    '........#........',
+    '........#........',
+    '.###############.',
+    '.................',
+    '.................',
+  ],
+  药: [
+    '.................',
+    '.....#.....#.....',
+    '..#############..',
+    '.....#.....#.....',
+    '.................',
+    '...##....##......',
+    '..##....########.',
+    '.##....##......#.',
+    '.####.##.......#.',
+    '...##..........#.',
+    '..##......##...#.',
+    '.##.......##...#.',
+    '.#####.........#.',
+    '....##.........#.',
+    '...##.........##.',
+    '..##.........##..',
+    '.###.............',
+  ],
+  酒: [
+    '.................',
+    '.................',
+    '...#..#########..',
+    '..##..#.......#..',
+    '..#...#.......#..',
+    '......#.......#..',
+    '..##..#########..',
+    '..#...#..#.#..#..',
+    '......#..#.#..#..',
+    '.##...#..#.#..#..',
+    '.##...#..#.#..#..',
+    '..#...#..###..#..',
+    '..##..#.......#..',
+    '......#.......#..',
+    '......#.......#..',
+    '......#########..',
+    '.................',
+  ],
+};
+function pixelGlyph(c, x, y, ch, col, s = 1) {
+  const rows = GLYPH_ART[ch];
+  if (!rows) return;
+  c.fillStyle = col;
+  for (let r = 0; r < rows.length; r++) {
+    const row = rows[r];
+    let i = 0;
+    while (i < row.length) {
+      if (row[i] !== '#') { i++; continue; }
+      let j = i;
+      while (j < row.length && row[j] === '#') j++;
+      c.fillRect(Math.round(x + i * s), Math.round(y + r * s), (j - i) * s, s);
+      i = j;
+    }
+  }
+}
+
+/* ==========================================================================
+ * 场景七 · 州桥夜市（汴河灯市）
+ * 人物站位：x≈137-200、脚底 y≈251；左侧中下留石板路与炉火小摊，主要灯摊在 x≈226-478
+ * 构图：城楼塔影与月 → 州桥、汴河画舫 → 临河三摊 → 石板路与摊角炉火
+ * 主色：深蓝夜色 + 暖橙灯笼 + 朱红/金黄点缀，青色雨棚与河面反光作冷调平衡
+ * ========================================================================== */
+function drawNightmarket(c, env) {
+  const { P, night, dusk, morning, noon, snow, rain, wind, lamp, lampOn } = env;
+  const lampK = lampOn ? 0.35 + 0.65 * lamp : 0;
+  const warm = P.warm, lit = P.lit, gold = P.gold;
+  const cloth = P.cloth, clothD = P.clothDark;
+  const ink = P.ink;
+  const fire = P.fire;
+  const paper = mix(P.wall, '#fff5de', 0.52);
+
+  /* ================= 1 · 夜空、星月与云 ================= */
+  drawSky(c, P.sky, 142);
+  if (night) stars(c, 120, 9101, P.star, 124, { ex: [388, 42, 36] });
+  if (dusk && !rain && !snow) stars(c, 22, 9102, P.star, 72, { x0: 0, x1: 372, bright: 0.6 });
+  if (!rain) {
+    if (night) drawMoon(c, 388, 42, 14, P, { halo: 3.3, haloA: 0.48, veil: P.cloud });
+    else if (morning) drawSun(c, 396, 66, 12, P, 'morning');
+    else if (noon) drawSun(c, 390, 36, 10, P, 'noon');
+    else drawSun(c, 388, 88, 17, P, 'dusk');
+  } else if (night) {
+    glow(c, 388, 42, 46, P.moonHalo, 0.24, 2.0);
+  } else {
+    glow(c, 388, 84, 70, P.skyGlow, 0.24, 2.0);
+  }
+  if (rain) {
+    for (let i = 0; i < 7; i++) cloud(c, 4 + i * 68, 8 + (i % 2) * 12, 88 + (i % 3) * 18, 28, P.cloud, P.cloudShade, 9410 + i, 0.92, { bumps: 4 });
+  } else if (snow) {
+    for (let i = 0; i < 5; i++) cloud(c, 8 + i * 94, 16 + (i % 2) * 12, 84 + (i % 2) * 22, 24, P.cloud, P.cloudShade, 9418 + i, 0.84);
+  } else if (dusk) {
+    cloud(c, 26, 44, 98, 18, P.cloud, P.cloudShade, 9421, 0.82, { bumps: 4 });
+    cloud(c, 152, 26, 88, 15, P.cloud, P.cloudShade, 9422, 0.72);
+    cloud(c, 250, 60, 92, 14, mix(P.cloud, P.skyGlow, 0.38), P.cloudShade, 9423, 0.66, { bumps: 4 });
+    cloud(c, 86, 80, 86, 11, mix(P.cloud, P.skyGlow, 0.52), P.cloudShade, 9424, 0.52);
+  } else if (morning) {
+    cloud(c, 24, 44, 88, 17, P.cloud, P.cloudShade, 9425, 0.82);
+    cloud(c, 142, 28, 78, 14, mix(P.cloud, P.skyGlow, 0.28), P.cloudShade, 9426, 0.72);
+    cloud(c, 246, 58, 78, 14, P.cloud, P.cloudShade, 9427, 0.66);
+    cloud(c, 446, 38, 62, 12, P.cloud, P.cloudShade, 9428, 0.6);
+  } else if (noon) {
+    cloud(c, 16, 30, 94, 18, P.cloud, P.cloudShade, 9429, 0.88, { bumps: 4 });
+    cloud(c, 148, 20, 80, 15, P.cloud, P.cloudShade, 9430, 0.8);
+    cloud(c, 258, 48, 82, 15, P.cloud, P.cloudShade, 9431, 0.74);
+    cloud(c, 442, 62, 60, 12, mix(P.cloud, P.skyGlow, 0.3), P.cloudShade, 9432, 0.6);
+  } else {
+    cloud(c, 22, 38, 104, 13, P.cloud, P.cloudShade, 9433, 0.82, { bumps: 4 });
+    cloud(c, 158, 24, 96, 12, P.cloud, P.cloudShade, 9434, 0.72, { bumps: 4 });
+    cloud(c, 286, 62, 96, 12, P.cloud, P.cloudShade, 9435, 0.6, { bumps: 4 });
+  }
+  if (!rain && !snow && !night) {
+    birds(c, [[316, 60, 1], [330, 52, 0.9], [342, 59, 0.8], [306, 68, 0.7]], rgba(mix(ink, P.hillNear, 0.3), 0.8));
+  }
+
+  /* ================= 2 · 远景：远山、城郭、塔与城门楼 ================= */
+  ridge(c, 0, 480, 136, 24, 9501, P.hillFar, { freq: 0.7, rim: mix(P.hillFar, P.skyGlow, 0.45), rimA: 0.45, snow: snow ? P.snow : null, snowA: 0.45 });
+  mist(c, 112, 26, mix(P.hillFar, P.cloud, 0.55), 0.38, 9503, 0, 480);
+
+  const farWallCol = mix(P.wall, P.hillNear, 0.58);
+  const farWallD = mix(P.wallShade, P.hillNear, 0.64);
+  const farRoofT = mix(P.roof, P.hillNear, 0.42);
+  const farRoofDk = mix(P.roofDark, P.hillNear, 0.36);
+  const farRoofLt = mix(P.roofLight, P.hillMid, 0.52);
+  const farStone = mix(P.stoneDark, P.hillNear, 0.52);
+  const farStoneD = mix(P.stoneDeep, P.hillNear, 0.5);
+  const farStoneLt = mix(P.stone, P.hillMid, 0.52);
+  const farLit = mix(P.lit, P.litMid, 0.32);
+  const farWinDk = mix(ink, P.woodDark, 0.36);
+  const farSnow = mix(P.snow, P.hillFar, 0.16);
+  const farTreeA = mix(P.foliageDark, P.hillNear, 0.42);
+  const farTreeB = mix(P.foliage, P.hillMid, 0.42);
+
+  function farWin(x, y, w, h, on) {
+    if (on && lampOn) {
+      rect(c, x, y, w, h, farLit);
+      if (w >= 5) rect(c, x + Math.floor(w / 2), y, 1, h, mix(farLit, P.woodDeep, 0.5));
+      glow(c, x + w / 2, y + h / 2, 7 + w, warm, 0.15 * lampK + 0.04, 2.0);
+    } else {
+      rect(c, x, y, w, h, farWinDk);
+      rect(c, x, y, w, 1, rgba(farStoneLt, 0.25));
+    }
+  }
+
+  // 远城墙与女墙
+  rect(c, 138, 120, 342, 18, farStone);
+  rect(c, 138, 120, 342, 2, farStoneLt);
+  rect(c, 138, 134, 342, 4, farStoneD);
+  for (let x = 140; x < 480; x += 12) {
+    rect(c, x, 115, 7, 6, farStone);
+    rect(c, x, 115, 7, 1, snow ? farSnow : mix(farStoneLt, farStone, 0.25));
+  }
+  for (let yy = 126; yy < 135; yy += 5) {
+    for (let xx = 142 + ((yy >> 2) % 2) * 9; xx < 478; xx += 24) rect(c, xx, yy, 11, 1, rgba(farStoneD, 0.55));
+  }
+  if (snow) rect(c, 138, 120, 342, 2, farSnow);
+
+  // 对岸屋舍（大多被州桥遮住，只在桥洞与桥侧露出）
+  function farHouse(x0, x1, roofTop, wallTop, seed) {
+    rect(c, x0, wallTop, x1 - x0, 138 - wallTop, farWallCol);
+    rect(c, x0, wallTop, 2, 138 - wallTop, farWallD);
+    rect(c, x1 - 3, wallTop, 3, 138 - wallTop, farWallD);
+    rect(c, x0, wallTop, x1 - x0, 1, rgba(farStoneLt, 0.35));
+    tiledRoof(c, (x0 + x1) / 2, roofTop, x1 - x0 + 8, wallTop - roofTop + 2, P, { tile: farRoofT, dark: farRoofDk, light: farRoofLt, snowCap: snow, snow: farSnow, ornament: false, tipLift: 3, ridgeFrac: 0.56 });
+    const n = Math.max(1, Math.floor((x1 - x0 - 8) / 12));
+    const rr = rng(seed);
+    for (let i = 0; i < n; i++) {
+      const wx = x0 + 5 + Math.round(i * ((x1 - x0 - 16) / Math.max(1, n)));
+      if (rr() < 0.6) farWin(wx, wallTop + 5, 5, 5, true);
+    }
+    if (snow) rect(c, x0, wallTop, x1 - x0, 1, farSnow);
+  }
+  for (const [x0, x1, rt, wt, sd] of [
+    [146, 170, 108, 118, 11], [170, 198, 102, 114, 12], [198, 222, 110, 120, 13],
+    [222, 252, 104, 116, 14], [252, 282, 108, 120, 15], [282, 306, 100, 114, 16],
+    [306, 336, 104, 116, 17], [336, 364, 110, 120, 18], [364, 394, 102, 114, 19],
+    [394, 418, 108, 118, 20], [418, 440, 104, 116, 21],
+  ]) farHouse(x0, x1, rt, wt, sd);
+
+  // 远塔（桥后、人物头顶后方）
+  (function pagoda() {
+    const px0 = 176;
+    const tiers = [[84, 24, 8, 9], [93, 21, 7, 9], [102, 18, 7, 9], [111, 15, 7, 9], [120, 13, 7, 16]];
+    for (let i = 0; i < tiers.length; i++) {
+      const [ty, tw, th, bh] = tiers[i];
+      rect(c, px0 - tw * 0.24, ty, tw * 0.48, bh, mix(farWallCol, farRoofDk, 0.38));
+      rect(c, px0 + tw * 0.1, ty, tw * 0.14, bh, farWallD);
+      tiledRoof(c, px0, ty - 3, tw, 7, P, { tile: farRoofDk, dark: farRoofDk, light: farRoofLt, snowCap: snow, snow: farSnow, ornament: false, tipLift: 3, ridgeFrac: 0.5 });
+      if (i === 1 || i === 3) {
+        rect(c, px0 - 1, ty + 4, 3, 3, lampOn ? farLit : farWinDk);
+        if (lampOn) glow(c, px0, ty + 5, 11, warm, 0.32 * lampK + 0.06, 2.0);
+      }
+    }
+    rect(c, px0 - 1, 76, 2, 10, farRoofDk);
+    pxCircle(c, px0, 75, 2, mix(gold, farRoofLt, 0.3), 1);
+  })();
+
+  // 城门楼（右侧地标）
+  (function gateTower() {
+    const cx = 446;
+    rect(c, 416, 108, 62, 24, farStone);
+    rect(c, 416, 108, 62, 2, farStoneLt);
+    rect(c, 416, 108, 3, 24, farStoneD);
+    rect(c, 475, 108, 3, 24, farStoneD);
+    for (let x = 420; x < 476; x += 9) {
+      rect(c, x, 104, 5, 5, farStone);
+      rect(c, x, 104, 5, 1, snow ? farSnow : farStoneLt);
+    }
+    // 门洞
+    fillPoly(c, [[440, 132], [440, 122], [442, 118], [446, 117], [450, 118], [452, 122], [452, 132]], mix(ink, P.woodDeep, 0.35));
+    // 下层楼身与红柱
+    rect(c, 424, 89, 44, 21, farWallCol);
+    rect(c, 424, 89, 44, 3, farWallD);
+    rect(c, 424, 89, 3, 21, farWallD);
+    rect(c, 465, 89, 3, 21, farWallD);
+    for (const px0 of [427, 440, 453, 464]) {
+      rect(c, px0, 92, 3, 18, mix(clothD, farRoofDk, 0.35));
+      rect(c, px0, 92, 1, 18, mix(cloth, farRoofLt, 0.22));
+    }
+    farWin(431, 95, 6, 8, true); farWin(444, 95, 6, 8, true); farWin(456, 95, 6, 8, true);
+    // 斗拱
+    rect(c, 422, 86, 48, 4, mix(farWallD, farRoofDk, 0.45));
+    for (let x = 424; x < 468; x += 6) rect(c, x, 85, 3, 3, mix(farRoofLt, farRoofDk, 0.35));
+    // 下层檐
+    tiledRoof(c, cx, 76, 64, 11, P, { tile: farRoofT, dark: farRoofDk, light: farRoofLt, snowCap: snow, snow: farSnow, ornament: true, jewel: mix(gold, farRoofLt, 0.35), tipLift: 6, ridgeFrac: 0.58, seed: 951 });
+    // 二层
+    rect(c, 437, 67, 18, 11, farWallCol);
+    rect(c, 437, 67, 2, 11, farWallD);
+    rect(c, 453, 67, 2, 11, farWallD);
+    farWin(440, 70, 5, 6, true); farWin(448, 70, 5, 6, true);
+    // 上层檐
+    tiledRoof(c, cx, 56, 42, 12, P, { tile: farRoofT, dark: farRoofDk, light: farRoofLt, snowCap: snow, snow: farSnow, ornament: true, jewel: mix(gold, farRoofLt, 0.4), tipLift: 6, ridgeFrac: 0.55, seed: 953 });
+    // 檐下红灯笼
+    if (lampOn) {
+      for (const [lx, ly] of [[424, 94], [468, 94]]) {
+        glow(c, lx, ly, 16, warm, 0.36 * lampK + 0.08, 2.0);
+        rect(c, lx - 2, ly - 3, 5, 6, mix(cloth, farRoofT, 0.15));
+        rect(c, lx - 1, ly - 2, 3, 4, farLit);
+      }
+    }
+    // 檐角红幡
+    hangingBanner(c, 418, 98, 6, 17, P, { color: mix(cloth, farRoofT, 0.28), wind: wind ? 1 : 0, pole: false, trim: gold, seed: 3 });
+    hangingBanner(c, 471, 98, 6, 17, P, { color: mix(cloth, farRoofT, 0.28), wind: wind ? 1 : 0, pole: false, trim: gold, seed: 4 });
+  })();
+
+  // 对岸堤岸、树影与零星远灯
+  rect(c, 0, 132, 480, 7, farStone);
+  rect(c, 0, 132, 480, 2, farStoneLt);
+  rect(c, 0, 137, 480, 3, farStoneD);
+  if (snow) rect(c, 0, 130, 480, 4, farSnow);
+  for (const [tx, ty, rw, rh] of [[158, 137, 8, 11], [214, 137, 7, 10], [280, 137, 8, 12], [356, 137, 7, 10], [404, 137, 8, 11], [472, 137, 8, 12]]) {
+    pxEllipse(c, tx, ty - rh * 0.6, rw, rh, farTreeA, 1);
+    pxEllipse(c, tx - 1, ty - rh * 0.86, rw * 0.6, rh * 0.5, farTreeB, 1);
+    rect(c, tx - 1, ty - 4, 2, 6, farStoneD);
+    if (snow) pxEllipse(c, tx - 1, ty - rh * 1.02, rw * 0.7, 2, farSnow, 1);
+  }
+  if (lampOn) {
+    for (const [lx, ly] of [[160, 132], [186, 133], [268, 133], [384, 133], [408, 132]]) {
+      glow(c, lx, ly, 8 + 5 * lamp, warm, 0.2 * lampK + 0.05, 2.0);
+      rect(c, lx - 1, ly - 1, 3, 3, mix(lit, '#fff2c8', 0.5));
+    }
+  }
+
+  /* ================= 3 · 汴河水面与画舫 ================= */
+  const wTop = mix(P.water, P.sky[Math.min(P.sky.length - 1, 4)], 0.3);
+  waterBase(c, 138, 480, 138, 174, P, env, {
+    seed: 9131, ripples: 26, top: wTop, bot: P.waterDeep, mistTop: mix(P.cloud, P.waterHi, 0.32),
+  });
+  // 天光 / 月影 / 夕照
+  if (!rain) {
+    if (night) {
+      reflection(c, 388, 140, 172, mix(P.moon, P.waterHi, 0.35), { width: 15, alpha: 0.5, seed: 9133, amp: 3.4 });
+    } else if (dusk) {
+      reflection(c, 388, 140, 172, '#ffcf88', { width: 21, alpha: 0.58, seed: 9134, amp: 3.2 });
+    } else if (morning) {
+      reflection(c, 396, 140, 170, '#ffe9b8', { width: 13, alpha: 0.4, seed: 9135, amp: 2.4 });
+    } else {
+      reflection(c, 390, 140, 168, '#e8f4e8', { width: 12, alpha: 0.3, seed: 9136, amp: 2 });
+    }
+  }
+  // 桥下暗影
+  for (let x = 150; x < 458; x += 2) {
+    const depth = x > 228 && x < 380 ? 14 : 8;
+    for (let y = 147; y < 147 + depth; y += 2) {
+      const f = 1 - (y - 147) / depth;
+      if (bayer(x, y) < f * 0.62) rect(c, x, y, 2, 2, rgba('#060d18', 0.42));
+    }
+  }
+
+  // 小圆灯笼（花灯摊与画舫共用，比大灯笼更轻巧）
+  function smallLantern(cx, top, w, h, col, hi, dark, seed, isLit, sway = 0, glowAmt = 1) {
+    const sx = cx + sway;
+    rect(c, sx, top - 7, 1, 7, P.woodDeep);
+    if (isLit) {
+      glow(c, sx, top + h / 2, 18 + w * 1.8 + h * 1.2, warm, 0.22 * glowAmt, 2.0);
+      glow(c, sx, top + h / 2, 9 + w, col, 0.28 * glowAmt, 1.8);
+    }
+    rect(c, sx - w / 2 - 1, top - 2, w + 2, 2, P.woodDeep);
+    rect(c, sx - w / 2, top - 2, w, 1, P.gold);
+    for (let r = 0; r < h; r++) {
+      const t = (r + 0.5) / h;
+      const hw = (w / 2) * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, t * 0.92 + 0.04))), 0.5);
+      const xx = Math.round(sx - hw), ww = Math.max(2, Math.round(hw * 2));
+      if (isLit) {
+        const base = t < 0.4 ? mix(col, hi, 0.2) : col;
+        rect(c, xx, top + r, ww, 1, base);
+        const cw = Math.round(hw * 0.86 * Math.sin(Math.PI * Math.min(1, t * 1.02)));
+        if (cw > 0) {
+          rect(c, sx - cw, top + r, cw * 2, 1, t < 0.55 ? hi : mix(hi, col, 0.35));
+          if (cw > 2 && t > 0.25 && t < 0.7) rect(c, sx - Math.round(cw * 0.4), top + r, Math.max(1, Math.round(cw * 0.8)), 1, '#fff6d8');
+        }
+      } else {
+        rect(c, xx, top + r, ww, 1, mix(col, P.ink, 0.34));
+        if (r > 1 && r < h - 2) {
+          const hw2 = Math.round(hw * 0.5 * Math.sin(Math.PI * t));
+          if (hw2 > 0) rect(c, sx - hw2, top + r, hw2 * 2, 1, mix(col, P.wall, 0.24));
+        }
+      }
+    }
+    c.save();
+    c.globalAlpha = 0.5;
+    rect(c, Math.round(sx - w * 0.26), top + 2, 1, Math.max(2, h - 4), dark);
+    rect(c, Math.round(sx + w * 0.26), top + 2, 1, Math.max(2, h - 4), dark);
+    c.restore();
+    rect(c, sx - w / 2, top + h - 1, w, 2, P.woodDeep);
+    rect(c, sx - w / 2 + 1, top + h - 1, w - 2, 1, P.gold);
+    rect(c, sx - 1, top + h + 1, 2, 2, dark);
+    rect(c, sx - 1, top + h + 3, 1, 5, isLit ? P.gold : dark);
+    rect(c, sx + 1, top + h + 3, 1, 4, isLit ? mix(P.gold, dark, 0.4) : dark);
+    if (snow) {
+      rect(c, sx - w / 2 - 1, top - 5, w + 2, 2, P.snow);
+      rect(c, sx - w / 2 + 1, top - 7, w - 2, 2, P.snow);
+    }
+  }
+
+  // 画舫（自桥洞下穿过）
+  (function paintedBoat() {
+    const x0 = 254, y0 = 146;
+    const hull = mix(P.woodDark, P.wood, 0.32);
+    const hullD = mix(P.woodDeep, ink, 0.2);
+    const red = mix(cloth, '#e0603a', 0.22);
+    // 船身：两端翘起的画舫
+    fillPoly(c, [[x0 - 2, y0 - 7], [x0 + 8, y0 - 4], [x0 + 16, y0 - 3], [x0 + 72, y0 - 3], [x0 + 80, y0 - 5], [x0 + 92, y0 - 10], [x0 + 88, y0 - 3], [x0 + 82, y0 + 2], [x0 + 14, y0 + 2], [x0 + 8, y0 - 1], [x0 + 2, y0 - 4]], hullD);
+    fillPoly(c, [[x0, y0 - 6], [x0 + 10, y0 - 3], [x0 + 78, y0 - 3], [x0 + 90, y0 - 8], [x0 + 86, y0 - 4], [x0 + 80, y0 - 1], [x0 + 16, y0 - 1], [x0 + 10, y0 - 2]], hull);
+    rect(c, x0 + 12, y0 - 3, 64, 1, red);
+    rect(c, x0 + 14, y0 - 2, 60, 1, rgba(gold, 0.6));
+    // 船头船尾灯杆
+    rect(c, x0 + 4, y0 - 22, 1, 15, hullD);
+    rect(c, x0 + 86, y0 - 22, 1, 15, hullD);
+    // 舫舱
+    rect(c, x0 + 24, y0 - 15, 44, 12, mix(P.woodDark, P.wood, 0.2));
+    for (const px0 of [x0 + 24, x0 + 38, x0 + 52, x0 + 66]) {
+      rect(c, px0, y0 - 15, 2, 12, mix(P.woodDeep, red, 0.22));
+      rect(c, px0, y0 - 15, 1, 12, rgba(gold, 0.55));
+      rect(c, px0 - 1, y0 - 16, 4, 1, gold);
+    }
+    for (const [wx, ww] of [[x0 + 28, 8], [x0 + 42, 8], [x0 + 56, 8]]) {
+      const wy = y0 - 14, wh = 7;
+      if (lampOn || dusk) {
+        rect(c, wx, wy, ww, wh, mix(lit, '#fff0c0', 0.2));
+        rect(c, wx + 1, wy + 1, ww - 2, wh - 3, '#fff6d8');
+        for (let k = 0; k < 2; k++) rect(c, wx + 2 + k * 3, wy, 1, wh, mix(P.woodDeep, red, 0.4));
+        glow(c, wx + ww / 2, wy + wh / 2, 13, warm, 0.32 * (lampK + 0.25), 2.0);
+      } else {
+        rect(c, wx, wy, ww, wh, mix(P.woodDark, ink, 0.3));
+        rect(c, wx + 1, wy + 1, ww - 2, wh - 2, mix(P.skyGlow, P.woodDark, 0.45));
+        for (let k = 0; k < 2; k++) rect(c, wx + 2 + k * 3, wy, 1, wh, P.woodDeep);
+      }
+      rect(c, wx - 1, wy + wh, ww + 2, 1, rgba(gold, 0.7));
+    }
+    // 舱顶：两头上翘的歇山小顶
+    fillPoly(c, [[x0 + 19, y0 - 15], [x0 + 24, y0 - 19], [x0 + 30, y0 - 21], [x0 + 62, y0 - 21], [x0 + 68, y0 - 19], [x0 + 73, y0 - 15], [x0 + 68, y0 - 14], [x0 + 24, y0 - 14]], mix(P.roofDark, red, 0.25));
+    fillPoly(c, [[x0 + 22, y0 - 16], [x0 + 27, y0 - 19], [x0 + 32, y0 - 20], [x0 + 60, y0 - 20], [x0 + 65, y0 - 19], [x0 + 70, y0 - 16]], mix(P.roof, P.litMid, 0.16));
+    rect(c, x0 + 27, y0 - 22, 36, 2, mix(gold, P.woodDark, 0.25));
+    rect(c, x0 + 16, y0 - 17, 6, 2, red);
+    rect(c, x0 + 70, y0 - 17, 6, 2, red);
+    pxCircle(c, x0 + 45, y0 - 23, 2, gold, 1);
+    rect(c, x0 + 44, y0 - 28, 1, 5, P.woodDeep);
+    if (snow) {
+      rect(c, x0 + 25, y0 - 22, 38, 2, P.snow);
+      rect(c, x0 + 21, y0 - 17, 50, 1, P.snow);
+    }
+    // 船头船尾小灯
+    smallLantern(x0 + 4, y0 - 19, 7, 9, mix(cloth, '#ff9a5a', 0.2), P.lanternHi, P.lanternDark, 21, lampOn, 0, 0.85);
+    smallLantern(x0 + 86, y0 - 19, 7, 9, mix(gold, cloth, 0.35), P.lanternHi, P.lanternDark, 22, lampOn, 0, 0.85);
+    // 舟子
+    tinyPerson(c, x0 + 81, y0 - 2, P, { coat: mix(P.woodDark, ink, 0.25), accent: gold, hat: true, h: 13 });
+    line(c, x0 + 88, y0 - 24, x0 + 74, y0 + 2, P.woodDeep, 2);
+    // 倒影
+    reflection(c, x0 + 46, y0 + 3, y0 + 21, mix(P.lit, '#ffd070', 0.28), { width: 30, alpha: 0.42 * (lampOn ? 1 : 0.45), seed: 921, amp: 2.6 });
+    reflection(c, x0 + 4, y0 + 3, y0 + 14, mix(warm, lit, 0.4), { width: 6, alpha: 0.5 * (lampOn ? 1 : 0.3), seed: 923, amp: 1.8 });
+    reflection(c, x0 + 86, y0 + 3, y0 + 14, mix(warm, lit, 0.4), { width: 6, alpha: 0.5 * (lampOn ? 1 : 0.3), seed: 925, amp: 1.8 });
+    reflection(c, x0 + 46, y0 + 3, y0 + 12, hullD, { width: 62, alpha: 0.38, seed: 927, amp: 1.4 });
+  })();
+
+  /* ================= 4 · 州桥（虹桥石拱，桥灯成串） ================= */
+  const bX0 = 150, bX1 = 458, bCX = 304;
+  const deckY = (x) => {
+    const u = Math.min(1, Math.max(0, (x - bX0) / (bX1 - bX0)));
+    return 132 - 28 * Math.sin(Math.PI * u);
+  };
+  const aX0 = 228, aX1 = 380, aCX = 304;
+  const archTop = (x) => {
+    const dx = (x - aCX) / 76;
+    if (Math.abs(dx) >= 1) return 146;
+    return 146 - 29 * Math.sqrt(1 - dx * dx);
+  };
+  const bStone = mix(P.stone, '#5c6e8a', 0.24);
+  const bStoneD = mix(P.stoneDeep, P.ink, 0.28);
+  const bStoneHi = mix(P.stone, '#fff4dc', 0.52);
+  const bWarm = mix(lit, '#fff0c8', 0.25);
+  (function bridge() {
+    // 桥身
+    for (let x = bX0; x < bX1; x += 2) {
+      const xx = x + 1;
+      const top = Math.round(deckY(xx));
+      const inArch = xx > aX0 && xx < aX1;
+      const bot = inArch ? Math.round(archTop(xx)) : 146;
+      if (bot <= top) continue;
+      rect(c, x, top, 2, bot - top, bStone);
+      // 桥面亮石
+      rect(c, x, top, 2, 3, bStoneHi);
+      rect(c, x, top, 2, 1, snow ? P.snow : mix(bStoneHi, '#ffffff', 0.3));
+      rect(c, x, top + 3, 2, 3, mix(bStone, bStoneD, 0.38));
+      // 桥身下半背光
+      const yy0 = top + 6;
+      if (bot > yy0) { c.save(); c.globalAlpha = 0.24; rect(c, x, yy0, 2, bot - yy0, '#0a1220'); c.restore(); }
+      // 石缝
+      const idx = Math.round(x / 2);
+      if (idx % 7 === 0) rect(c, x, yy0, 2, Math.max(0, bot - yy0), rgba(bStoneD, 0.72));
+      if (idx % 5 === 2 && bot - top > 13) {
+        for (let yy = top + 11 + (idx % 2) * 5; yy < bot - 4; yy += 12) rect(c, x, yy, 2, 1, rgba(bStoneD, 0.72));
+      }
+      // 灯下石面泛暖
+      if (lampOn) { c.save(); c.globalAlpha = 0.1 + 0.1 * lampK; rect(c, x, top + 4, 2, 5, warm); c.restore(); }
+      // 左半略亮、右半略暗
+      if (x > 390) { c.save(); c.globalAlpha = 0.15; rect(c, x, yy0, 2, Math.max(0, bot - yy0), '#0a1018'); c.restore(); }
+      // 桥腹暗边
+      rect(c, x, bot - 3, 2, 3, bStoneD);
+      // 覆雪
+      if (snow) {
+        rect(c, x, top - 2, 2, 3, P.snow);
+        rect(c, x, top - 2, 2, 1, lt(P.snow, 0.4));
+      }
+    }
+    // 拱圈亮边与拱腹阴影
+    for (let x = aX0; x < aX1; x += 2) {
+      const at = Math.round(archTop(x + 1));
+      if (at >= 146) continue;
+      rect(c, x, at, 2, 4, mix(bStoneHi, '#fff8e8', 0.22));
+      rect(c, x, at + 4, 2, 2, mix(bStone, bStoneD, 0.5));
+      rect(c, x, at + 6, 2, 2, mix(bStoneD, '#0a1018', 0.25));
+      for (let y = at + 8; y < at + 15; y += 2) {
+        if (bayer(x, y) < 0.52 - (y - at - 8) * 0.07) rect(c, x, y, 2, 2, rgba('#060d18', 0.5));
+      }
+      if ((x >> 1) % 7 === 0) rect(c, x, at, 2, 6, rgba(bStoneD, 0.7));
+    }
+    // 拱顶石
+    rect(c, aCX - 4, Math.round(archTop(aCX)) - 3, 8, 6, mix(bStoneHi, gold, 0.22));
+    rect(c, aCX - 2, Math.round(archTop(aCX)) - 1, 4, 2, mix(bStoneD, gold, 0.3));
+    // 桥上行人与灯杆（在栏杆后）
+    const bridgePosts = [176, 216, 256, 296, 336, 376, 416, 450];
+    const ppl = [
+      [238, { coat: mix(ink, P.woodDark, 0.3), accent: gold, hat: true, h: 16, flip: true }],
+      [270, { coat: mix(clothD, ink, 0.35), accent: gold, hat: true, h: 16, umbrella: rain }],
+      [316, { coat: mix(P.foliageDark, ink, 0.3), accent: cloth, hat: true, h: 17, flip: true }],
+      [362, { coat: mix(ink, P.woodDark, 0.35), accent: gold, hat: !rain, h: 16, umbrella: rain }],
+      [424, { coat: mix(clothD, ink, 0.3), accent: gold, hat: true, h: 15, flip: true }],
+    ];
+    for (const [x, wo] of ppl) {
+      const y = Math.round(deckY(x));
+      c.save(); c.globalAlpha = 0.28; pxEllipse(c, x, y, 7, 2, ink, 1); c.restore();
+      tinyPerson(c, x, y - 1, P, { ...wo, umbrellaCol: rain ? mix(clothD, ink, 0.25) : clothD });
+    }
+    // 桥栏：扶手 + 栏柱
+    for (let x = bX0 + 2; x < bX1 - 2; x += 2) {
+      const y = Math.round(deckY(x + 1));
+      // 栏板底座阴影
+      rect(c, x, y - 3, 2, 2, rgba(bStoneD, 0.5));
+      // 扶手
+      rect(c, x, y - 12, 2, 3, bStoneHi);
+      rect(c, x, y - 12, 2, 1, snow ? P.snow : mix(bStoneHi, '#ffffff', 0.42));
+      rect(c, x, y - 9, 2, 1, bStoneD);
+      // 栏杆立柱
+      if (((x - bX0) >> 1) % 3 === 0) {
+        rect(c, x, y - 9, 2, 7, mix(bStone, bStoneHi, 0.16));
+        rect(c, x, y - 9, 2, 1, bStoneHi);
+        rect(c, x + 1, y - 8, 1, 6, bStoneD);
+      }
+      if (snow) rect(c, x, y - 14, 2, 2, P.snow);
+    }
+    // 望柱与挑灯
+    for (let i = 0; i < bridgePosts.length; i++) {
+      const x = bridgePosts[i];
+      const y = Math.round(deckY(x));
+      rect(c, x - 3, y - 18, 6, 20, mix(bStone, bStoneHi, 0.18));
+      rect(c, x - 3, y - 18, 6, 2, bStoneHi);
+      rect(c, x - 3, y - 18, 1, 20, bStoneHi);
+      rect(c, x + 1, y - 18, 2, 20, bStoneD);
+      rect(c, x - 4, y - 21, 8, 3, mix(bStone, bStoneHi, 0.2));
+      rect(c, x - 4, y - 21, 8, 2, bStoneHi);
+      rect(c, x - 1, y - 24, 3, 3, mix(gold, bStoneHi, 0.32));
+      px(c, x, y - 25, warm, 2);
+      if (snow) rect(c, x - 4, y - 22, 8, 2, P.snow);
+      // 挑臂 + 灯笼
+      rect(c, x + 2, y - 19, 10, 2, mix(P.woodDark, ink, 0.2));
+      rect(c, x + 2, y - 19, 10, 1, mix(gold, P.woodLight, 0.36));
+      rect(c, x + 10, y - 17, 2, 4, mix(P.woodDark, ink, 0.2));
+      px(c, x + 11, y - 18, gold, 2);
+      if (snow) rect(c, x + 2, y - 20, 10, 1, P.snow);
+      lantern(c, x + 6, y - 8, 10, 12, P, {
+        lit: lampOn || dusk, glowAmt: 0.26 + 0.34 * lampK, string: 7, sway: wind ? 1 : 0, seed: 70 + i,
+      });
+      if (snow) { rect(c, x + 5, y - 14, 12, 2, P.snow); rect(c, x + 7, y - 16, 8, 2, P.snow); }
+      // 柱上红绸（隔一根挂一条）
+      if (i % 2 === 1) {
+        const sw = wind ? 2 : 0;
+        rect(c, x - 1, y - 7, 6, 2, cloth);
+        rect(c, x - 1 + sw, y - 5, 5, 2, mix(cloth, clothD, 0.3));
+        rect(c, x - 1 + sw * 2, y - 3, 4, 2, mix(cloth, clothD, 0.5));
+      }
+    }
+    // 桥灯/月影投水，雨时拉长
+    if (lampOn) {
+      const reflEnd = rain ? 171 : 165;
+      for (let i = 0; i < bridgePosts.length; i++) {
+        const rx = bridgePosts[i] + 10;
+        reflection(c, rx, 148, reflEnd, mix(lit, warm, 0.26), {
+          width: rain ? 12 : 8, alpha: (0.42 + 0.45 * lampK) * (rain ? 1.28 : 1), seed: 400 + i, amp: rain ? 3.4 : 2.6,
+        });
+        if (rain) reflection(c, rx + 2, 152, 171, mix(warm, lit, 0.5), { width: 16, alpha: 0.32, seed: 500 + i, amp: 3.8 });
+        else reflection(c, rx - 1, 152, 162, mix(warm, gold, 0.35), { width: 4, alpha: 0.4 + 0.3 * lampK, seed: 600 + i, amp: 2.2 });
+      }
+    }
+    // 水面碎金 / 波光
+    if (lampOn) {
+      const sr = rng(9331);
+      for (let i = 0; i < 46; i++) {
+        const sx = 152 + sr() * 322, sy = 150 + sr() * 20;
+        c.save(); c.globalAlpha = 0.2 + sr() * 0.34;
+        rect(c, sx, sy, 3 + sr() * 9, 1, sr() < 0.5 ? mix(warm, gold, 0.35) : mix(lit, '#fff6d8', 0.3));
+        c.restore();
+      }
+    }
+  })();
+
+  // 桥头系缆桩与浮灯（人物与摊档之间的水面点缀）
+  (function riverBits() {
+    // 系缆木桩
+    rect(c, 214, 158, 4, 18, P.woodDark);
+    rect(c, 214, 158, 1, 18, mix(P.wood, P.woodLight, 0.4));
+    rect(c, 212, 156, 8, 3, P.woodDark);
+    rect(c, 212, 156, 8, 1, mix(P.gold, P.woodLight, 0.4));
+    rect(c, 212, 166, 8, 2, mix(clothD, P.woodDark, 0.3));
+    // 浮灯三盏（荷灯）
+    for (const [lx, ly, s] of [[203, 168, 0.85], [220, 164, 0.72]]) {
+      glow(c, lx, ly, 22 * s, warm, lampOn ? 0.46 : 0.18, 2.0);
+      reflection(c, lx, ly + 3, ly + 12, mix(warm, lit, 0.4), { width: 6 * s, alpha: lampOn ? 0.5 : 0.2, seed: lx, amp: 1.6 });
+      pxEllipse(c, lx, ly, 6 * s, 2.4 * s, mix(cloth, '#8a3020', 0.25), 1);
+      pxEllipse(c, lx - 3 * s, ly - 1, 3 * s, 2 * s, mix(cloth, '#ff8a50', 0.3), 1);
+      pxEllipse(c, lx + 3 * s, ly - 1, 3 * s, 2 * s, mix(cloth, '#ff8a50', 0.3), 1);
+      pxEllipse(c, lx, ly - 2.2 * s, 2.2 * s, 1.7 * s, '#ffd890', 1);
+      rect(c, lx - 1, ly - 5 * s, 2, 3 * s, '#ffefa8');
+      px(c, lx, ly - 6 * s, '#fff6d0', 1);
+    }
+  })();
+
+  /* ================= 5 · 近岸石岸与石板路 ================= */
+  const quayC = mix(mix(P.stone, P.stoneDark, 0.42), P.warm, 0.08);
+  const quayD = mix(P.stoneDark, P.stoneDeep, 0.45);
+  const quayHi = mix(P.stone, '#fff4dc', 0.3);
+  // 压顶石与岸壁
+  rect(c, 140, 172, 340, 4, mix(quayC, quayHi, 0.35));
+  rect(c, 140, 172, 340, 1, snow ? P.snow : quayHi);
+  rect(c, 140, 176, 340, 10, quayD);
+  rect(c, 140, 176, 340, 2, mix(quayD, '#081420', 0.45));
+  for (let x = 144; x < 480; x += 24) {
+    rect(c, x, 172, 1, 14, rgba(P.stoneDeep, 0.8));
+    rect(c, x + 1, 173, 1, 12, rgba(quayHi, 0.35));
+    if ((x / 24 | 0) % 2 === 0) rect(c, x + 10, 180, 14, 1, rgba(quayHi, 0.22));
+  }
+  for (let x = 148; x < 480; x += 36) {
+    if (bayer(x, 185) < 0.7) rect(c, x, 183, 10 + (x % 14), 2, mix(P.foliageDark, quayD, 0.4));
+  }
+  if (lampOn) {
+    for (const lx of [232, 270, 344, 382, 432, 462]) {
+      c.save(); c.globalAlpha = 0.22 * lampK;
+      rect(c, lx - 8, 177, 16, 8, warm);
+      rect(c, lx - 4, 179, 8, 5, mix(warm, '#fff0c0', 0.4));
+      c.restore();
+    }
+  }
+  if (snow) {
+    for (let x = 140; x < 480; x += 2) {
+      const hgt = 3 + Math.round(1.6 * Math.sin(x * 0.14) + 1.2 * Math.sin(x * 0.4 + 1));
+      rect(c, x, 170 - hgt + 1, 2, hgt + 2, P.snow);
+      if (x % 10 === 0) rect(c, x, 170 - hgt + 1, 2, 1, lt(P.snow, 0.45));
+    }
+  }
+
+  // 石板路（近大远小的横向石带 + 错缝）
+  const pavBase = mix(mix(P.stone, P.stoneDark, 0.38), P.warm, 0.1);
+  rect(c, 0, 186, 480, 84, pavBase);
+  // 后端暗带（贴近岸壁与摊后）
+  for (let y = 186; y < 202; y += 2) {
+    const f = (202 - y) / 16;
+    for (let x = 0; x < 480; x += 2) if (bayer(x, y) < f * 0.26) rect(c, x, y, 2, 2, mix(quayD, ink, 0.32));
+  }
+  const paveRows = [[186, 196], [196, 207], [207, 220], [220, 236], [236, 254], [254, 270]];
+  for (let r = 0; r < paveRows.length; r++) {
+    const [ya, yb] = paveRows[r];
+    rect(c, 0, ya, 480, 1, rgba(mix(quayD, ink, 0.2), 0.92));
+    rect(c, 0, ya + 1, 480, 1, rgba(mix(quayHi, '#fff8e8', 0.3), 0.34));
+    rect(c, 0, ya + 2, 480, 1, rgba('#0a1018', 0.12));
+    const rr = rng(9200 + r * 7);
+    let x = -(r % 2 ? 26 : 4) + (r === 0 ? 0 : 0);
+    while (x < 480) {
+      const bw = 42 + Math.round(rr() * 40) + r * 5;
+      const t = rr();
+      if (t < 0.5) {
+        c.save(); c.globalAlpha = 0.1 + rr() * 0.12;
+        rect(c, Math.max(0, x), ya + 2, Math.min(480, x + bw) - Math.max(0, x), yb - ya - 2, t < 0.24 ? quayHi : quayD);
+        c.restore();
+      }
+      if (x > 2 && x < 478) {
+        rect(c, x, ya + 1, 1, yb - ya - 1, rgba(mix(quayD, ink, 0.2), 0.9));
+        rect(c, x + 1, ya + 2, 1, yb - ya - 3, rgba(mix(quayHi, '#fff8e8', 0.3), 0.32));
+      }
+      if (rr() < 0.5) {
+        c.save(); c.globalAlpha = 0.18 + rr() * 0.14;
+        rect(c, Math.max(0, x + 8 + rr() * 16), ya + 3 + rr() * Math.max(1, yb - ya - 7), 7 + rr() * 12, 1, rr() < 0.5 ? quayD : quayHi);
+        c.restore();
+      }
+      x += bw;
+    }
+  }
+  // 路面细碎斑点与近景压暗
+  {
+    const pr = rng(9333);
+    for (let i = 0; i < 48; i++) {
+      const x = pr() * 474, y = 190 + pr() * 76;
+      c.save(); c.globalAlpha = 0.1 + pr() * 0.16;
+      px(c, x, y, pr() < 0.5 ? quayD : quayHi, 1 + (pr() < 0.3 ? 1 : 0));
+      c.restore();
+    }
+    for (let y = 262; y < 270; y += 2) {
+      c.save(); c.globalAlpha = 0.12 * ((y - 262) / 8 + 0.2); rect(c, 0, y, 480, 2, '#0a1018'); c.restore();
+    }
+    // 摊前落下的几片叶子与碎红纸
+    for (const [lx, ly, lc] of [[236, 262, '#b0502e'], [318, 258, '#c9a25e'], [332, 266, '#a03a28'], [398, 260, '#d9b06a'], [430, 266, '#b0502e'], [448, 256, '#c9a25e']]) {
+      c.save(); c.globalAlpha = 0.8; px(c, lx, ly, lc, 2); px(c, lx + 2, ly + 1, mix(lc, '#3a1a14', 0.3), 1); c.restore();
+    }
+  }
+  // 雨：湿石反光与水洼；雪：积雪；晴：石板暖光
+  if (rain) {
+    const rr = rng(9341);
+    for (let i = 0; i < 24; i++) {
+      const x = 6 + rr() * 460, y = 202 + rr() * 62, w = 9 + rr() * 26;
+      c.save(); c.globalAlpha = 0.13 + rr() * 0.13;
+      rect(c, x, y, w, 1, mix(P.waterHi, '#ffffff', 0.36));
+      c.restore();
+    }
+    for (const [px0, py0, rx0] of [[150, 224, 20], [218, 248, 26], [330, 262, 30], [430, 238, 22], [62, 256, 20]]) {
+      pxEllipse(c, px0, py0, rx0, 4, rgba(mix(P.water, P.skyGlow, 0.38), 0.4), 1);
+      c.save(); c.globalAlpha = 0.32;
+      rect(c, px0 - rx0 * 0.5, py0 - 1, rx0 * 0.6, 1, mix(P.waterHi, '#ffffff', 0.3));
+      c.restore();
+    }
+  }
+  if (snow) {
+    const rr = rng(9343);
+    for (let i = 0; i < 54; i++) {
+      const x = rr() * 476, y = 190 + rr() * 76;
+      const edge = Math.abs(x - 240) / 240;
+      if (rr() < 0.3 + edge * 0.8) pxEllipse(c, x, y, 7 + rr() * 16, 1.5 + rr() * 2.2, P.snow, 1);
+    }
+    for (let x = 0; x < 480; x += 2) {
+      if (bayer(x, 268) < 0.82) rect(c, x, 266 + (x % 4 === 0 ? 1 : 0), 2, 4, mix(P.snow, P.stoneDark, 0.24));
+    }
+    // 岸沿积雪
+    for (let x = 140; x < 480; x += 2) {
+      if (bayer(x, 171) < 0.86) rect(c, x, 169 + (x % 6 === 0 ? 0 : 1), 2, 3, P.snow);
+    }
+    // 雪地映灯
+    for (const [gx, gr] of [[58, 40], [268, 60], [356, 56], [440, 48]]) {
+      glow(c, gx, 252, gr, mix(warm, '#ffb060', 0.3), (lampOn ? 0.3 : 0.14) * (0.5 + 0.5 * lamp), 2.0, 1.35, 0.5);
+    }
+  }
+
+  // 地上暖光（灯下光池，集中在摊前与左炉旁）
+  if (lampOn) {
+    const pk = 0.45 + 0.55 * lamp;
+    glow(c, 58, 246, 48, warm, 0.3 * pk, 2.0, 1.3, 0.5);
+    glow(c, 36, 198, 40, warm, 0.24 * pk, 2.0, 1.35, 0.55);
+    glow(c, 72, 198, 42, warm, 0.22 * pk, 2.0, 1.35, 0.55);
+    glow(c, 122, 252, 40, warm, 0.16 * pk, 2.0, 1.35, 0.48);
+    glow(c, 176, 254, 44, warm, 0.1 * pk, 2.0, 1.35, 0.48);
+    glow(c, 266, 244, 74, warm, 0.34 * pk, 2.0, 1.22, 0.5);
+    glow(c, 356, 244, 72, warm, 0.3 * pk, 2.0, 1.22, 0.5);
+    glow(c, 440, 242, 62, warm, 0.3 * pk, 2.0, 1.18, 0.5);
+    glow(c, 84, 206, 44, warm, 0.16 * pk, 2.0, 1.25, 0.6);
+  } else {
+    glow(c, 266, 248, 70, mix(P.stone, '#fff4dc', 0.34), 0.07, 2.0, 1.2, 0.5);
+    glow(c, 356, 248, 68, mix(P.stone, '#fff4dc', 0.34), 0.06, 2.0, 1.2, 0.5);
+  }
+
+  /* ================= 6 · 左侧：临河酒楼（暖窗剪影，衬人物） ================= */
+  (function tavern() {
+    const tw = mix(P.wood, '#7c4c2e', 0.42);
+    const twD = mix(P.woodDark, '#3a2418', 0.35);
+    const twDD = mix(P.woodDeep, '#1e120e', 0.3);
+    const roofTile = mix(P.roof, twD, 0.36);
+    const roofTileD = mix(P.roofDark, twDD, 0.36);
+    const roofTileL = mix(P.roofLight, '#8a6a52', 0.4);
+    const eaveRim = lampOn ? mix(lit, warm, 0.38) : null;
+    // 楼身底层（先铺墙）
+    rect(c, 0, 104, 148, 84, mix(tw, twDD, 0.32));
+    // 上层墙面与木构
+    rect(c, 4, 104, 142, 30, mix(P.wall, '#d6b88a', 0.42));
+    rect(c, 4, 104, 142, 3, rgba(twDD, 0.55));
+    rect(c, 4, 130, 142, 4, twD);
+    rect(c, 4, 130, 142, 1, mix(tw, '#c08a58', 0.4));
+    for (const px0 of [6, 40, 78, 112, 140]) {
+      rect(c, px0, 104, 5, 30, twD);
+      rect(c, px0, 104, 2, 30, mix(tw, '#b07a4c', 0.35));
+    }
+    // 楼上暖窗
+    for (const [wx, ww] of [[16, 20], [52, 22], [90, 18], [120, 16]]) {
+      latticeWindow(c, wx, 109, ww, 18, P, { lit: lampOn, glowAmt: 0.3 + 0.42 * lampK, spacing: 6, glowR: 1.1 });
+    }
+    // 腰檐
+    tiledRoof(c, 76, 129, 164, 18, P, { tile: roofTile, dark: roofTileD, light: roofTileL, snowCap: snow, snow: P.snow, ornament: false, tipLift: 8, ridgeFrac: 0.64, rim: eaveRim, seed: 9311 });
+    // 下层墙面：木裙 + 灰泥
+    rect(c, 0, 148, 150, 38, mix(tw, twDD, 0.42));
+    rect(c, 0, 148, 150, 4, twD);
+    rect(c, 0, 148, 150, 1, mix(tw, '#c08a58', 0.42));
+    for (const px0 of [4, 40, 76, 112, 142]) {
+      rect(c, px0, 152, 5, 34, twD);
+      rect(c, px0, 152, 2, 34, mix(tw, '#b07a4c', 0.38));
+    }
+    // 窗间墙板（略亮，让立面有层次）
+    rect(c, 10, 153, 26, 30, mix(tw, '#8a5a36', 0.3));
+    rect(c, 44, 153, 26, 30, mix(tw, '#8a5a36', 0.3));
+    // 下层暖窗
+    for (const [wx, ww] of [[14, 22], [48, 22]]) {
+      latticeWindow(c, wx, 154, ww, 21, P, { lit: lampOn, glowAmt: 0.32 + 0.44 * lampK, spacing: 6, glowR: 1.2 });
+    }
+    // 门洞（暖光 + 半卷布帘）
+    rect(c, 86, 152, 24, 36, twDD);
+    rect(c, 88, 154, 20, 34, lampOn ? mix(lit, P.litMid, 0.35) : mix(ink, P.woodDark, 0.35));
+    if (lampOn) {
+      for (let yy = 154; yy < 188; yy += 2) for (let xx = 88; xx < 108; xx += 2) {
+        if (bayer(xx, yy) < 0.2 + ((yy - 154) / 34) * 0.62) rect(c, xx, yy, 2, 2, mix(P.litMid, P.cloth, 0.28));
+      }
+      // 门内人影
+      rect(c, 97, 170, 7, 18, mix(twDD, ink, 0.2));
+      pxCircle(c, 100, 167, 3, mix(twDD, ink, 0.15), 1);
+    }
+    for (let xx = 87; xx < 109; xx += 4) {
+      const yy = 153 + (xx % 3);
+      rect(c, xx, yy, 4, 17, mix(clothD, twD, 0.3));
+      rect(c, xx, yy, 4, 2, mix(cloth, gold, 0.28));
+      rect(c, xx + 1, yy + 5, 2, 2, rgba(gold, 0.36));
+    }
+    // 门边小窗
+    latticeWindow(c, 120, 156, 18, 19, P, { lit: lampOn, glowAmt: 0.28 + 0.4 * lampK, spacing: 6, glowR: 1.1 });
+    // 石基
+    rect(c, 0, 184, 150, 5, mix(quayD, P.stoneDark, 0.4));
+    rect(c, 0, 184, 150, 2, mix(quayHi, quayD, 0.46));
+    if (snow) rect(c, 0, 182, 150, 3, P.snow);
+    // 上层大屋顶
+    tiledRoof(c, 76, 82, 168, 25, P, { tile: roofTile, dark: roofTileD, light: roofTileL, snowCap: snow, snow: P.snow, ornament: false, tipLift: 10, ridgeFrac: 0.6, rim: eaveRim, seed: 9313 });
+    // 檐角风铃
+    rect(c, 159, 100, 1, 7, gold); px(c, 157, 108, gold, 3);
+    // 屋顶与腰檐暖光边
+    if (lampOn) {
+      c.save(); c.globalAlpha = 0.14 + 0.12 * lampK;
+      rect(c, 2, 144, 150, 4, warm);
+      rect(c, 0, 146, 154, 1, mix(warm, '#fff0c0', 0.35));
+      c.restore();
+    }
+    // 檐下灯笼四盏
+    for (const [lx, ly] of [[20, 149], [56, 149], [92, 149], [130, 150]]) {
+      lantern(c, lx, ly, 11, 14, P, { lit: lampOn, glowAmt: 0.28 + 0.38 * lampK, string: 5, sway: wind ? 1 : 0, seed: lx });
+      if (snow) { rect(c, lx - 7, ly - 5, 13, 2, P.snow); rect(c, lx - 4, ly - 7, 7, 2, P.snow); }
+    }
+    // 窗下暖光溢到墙面（克制）
+    if (lampOn) glow(c, 64, 170, 64, warm, 0.14 * lampK, 2.0, 1.3, 0.8);
+  })();
+
+  // 左前景：炉火小摊（孤灯 + 泥炉汤罐）
+  (function stoveCart() {
+    const bx0 = 8, bx1 = 86, topY = 230;
+    const tw = mix(P.wood, '#8a5632', 0.46);
+    const twD = mix(P.woodDark, '#3a2418', 0.35);
+    const twDD = mix(P.woodDeep, '#1e120e', 0.3);
+    c.save(); c.globalAlpha = 0.36; pxEllipse(c, 48, 265, 43, 6, ink, 1); c.restore();
+    // 车轮
+    pxCircle(c, 80, 253, 10, twDD, 1);
+    pxCircle(c, 80, 253, 7.5, mix(tw, twD, 0.35), 1);
+    pxCircle(c, 80, 253, 3, mix(gold, twD, 0.25), 1);
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 4;
+      line(c, 80 - Math.cos(a) * 7, 253 - Math.sin(a) * 7, 80 + Math.cos(a) * 7, 253 + Math.sin(a) * 7, twDD, 1);
+    }
+    // 案面与围板
+    rect(c, bx0, topY, bx1 - bx0, 5, tw);
+    rect(c, bx0, topY, bx1 - bx0, 2, mix(P.wood, '#fff0d0', 0.42));
+    rect(c, bx0, topY + 5, bx1 - bx0, 2, twDD);
+    rect(c, bx0 + 2, topY + 7, bx1 - bx0 - 4, 21, mix(twD, tw, 0.32));
+    for (let xx = bx0 + 12; xx < bx1 - 4; xx += 13) {
+      rect(c, xx, topY + 8, 1, 20, twDD);
+      rect(c, xx + 1, topY + 8, 1, 19, rgba('#e0a468', 0.32));
+    }
+    rect(c, bx0 + 2, topY + 26, bx1 - bx0 - 4, 4, twDD);
+    rect(c, bx0 + 2, topY + 26, bx1 - bx0 - 4, 1, mix(tw, '#e0a468', 0.35));
+    // 摊前红布
+    fillPoly(c, [[48, topY + 7], [74, topY + 7], [72, topY + 27], [46, topY + 27]], mix(cloth, '#a03a28', 0.25));
+    rect(c, 48, topY + 7, 26, 2, mix(gold, cloth, 0.3));
+    for (let yy = topY + 12; yy < topY + 25; yy += 6) for (let xx = 51; xx < 70; xx += 7) px(c, xx, yy, mix(gold, cloth, 0.35), 2);
+    // 泥炉
+    const stX = 29, stB = topY, stT = topY - 22;
+    fillPoly(c, [[stX - 12, stB], [stX - 9, stT], [stX + 9, stT], [stX + 12, stB]], mix('#9a5538', twD, 0.22));
+    fillPoly(c, [[stX - 9, stT], [stX + 9, stT], [stX + 8, stT + 4], [stX - 8, stT + 4]], mix('#c07a52', twD, 0.12));
+    rect(c, stX - 12, stB - 2, 24, 2, twDD);
+    for (let yy = stT + 8; yy < stB - 3; yy += 6) rect(c, stX - 10, yy, 20, 1, rgba(twDD, 0.36));
+    // 炉口火
+    rect(c, stX - 6, stB - 14, 12, 10, mix(ink, '#3a1c18', 0.3));
+    rect(c, stX - 4, stB - 10, 8, 5, mix(fire, '#ffd070', 0.25));
+    rect(c, stX - 2, stB - 9, 4, 4, '#ffe9a8');
+    rect(c, stX - 7, stB - 16, 14, 2, mix('#c07a52', twD, 0.1));
+    glow(c, stX, stB - 9, 30, fire, 0.32 + 0.16 * lampK, 2.0);
+    // 汤罐
+    const potX = stX, potB = stT + 2;
+    fillPoly(c, [[potX - 13, potB - 11], [potX - 14, potB - 3], [potX - 10, potB + 1], [potX + 10, potB + 1], [potX + 14, potB - 3], [potX + 13, potB - 11]], mix(twD, '#7a4630', 0.3));
+    fillPoly(c, [[potX - 12, potB - 10], [potX - 12, potB - 4], [potX - 9, potB], [potX - 3, potB], [potX - 4, potB - 10]], mix('#b97646', '#e0a468', 0.22));
+    pxEllipse(c, potX, potB - 11, 13, 4.2, mix('#d09a62', tw, 0.25), 1);
+    pxEllipse(c, potX - 1, potB - 12, 10, 3, mix('#f2d29c', '#fff0c0', 0.25), 1);
+    // 锅盖半掀与钮
+    pxEllipse(c, potX + 2, potB - 16, 10, 3.2, mix('#8a5a3c', twD, 0.2), 1);
+    pxEllipse(c, potX - 1, potB - 17, 5, 2, mix('#d9a878', tw, 0.2), 1);
+    pxCircle(c, potX + 1, potB - 19, 2.2, mix(gold, twD, 0.2), 1);
+    px(c, potX, potB - 21, '#ffe8b8', 1);
+    pxEllipse(c, potX - 14, potB - 9, 2.6, 3.4, twD, 1);
+    pxEllipse(c, potX + 14, potB - 9, 2.6, 3.4, twD, 1);
+    // 蒸笼一摞
+    for (let t = 0; t < 2; t++) {
+      const sx = 52, yy = topY - 2 - t * 7;
+      pxEllipse(c, sx, yy - 4, 8, 3.4, mix('#e2c894', P.wall, 0.25), 1);
+      rect(c, sx - 8, yy - 5, 16, 5, mix('#d9b87e', P.wood, 0.28));
+      rect(c, sx - 8, yy - 5, 16, 1, mix('#fff0c8', P.wall, 0.3));
+      rect(c, sx - 8, yy - 1, 16, 1, twD);
+      rect(c, sx - 4, yy - 4, 1, 4, rgba(twD, 0.4));
+      rect(c, sx + 3, yy - 4, 1, 4, rgba(twD, 0.4));
+    }
+    // 碗摞
+    for (let i = 0; i < 3; i++) {
+      const yy = topY - 2 - i * 3;
+      rect(c, 64, yy, 11, 3, mix(P.wall, P.stone, 0.28));
+      rect(c, 64, yy, 11, 1, mix(P.wall, '#fff8e8', 0.62));
+      rect(c, 66, yy + 2, 7, 1, mix(P.stoneDark, P.cloth, 0.25));
+    }
+    // 小酒罐
+    jar(c, 80, topY, 8, 11, mix(P.woodDark, tw, 0.4), mix(gold, cloth, 0.4), P, { seed: 12 });
+    // 孤灯：弯杆挑灯（柔和光晕）
+    rect(c, 90, 194, 3, 62, twD);
+    rect(c, 90, 194, 1, 62, mix(tw, '#d09a62', 0.38));
+    rect(c, 88, 192, 8, 3, twD);
+    rect(c, 88, 192, 8, 1, gold);
+    rect(c, 74, 197, 18, 2, twD);
+    rect(c, 74, 197, 18, 1, mix(tw, '#e0a468', 0.4));
+    rect(c, 73, 199, 2, 4, twD);
+    lantern(c, 67, 205, 12, 15, P, { lit: lampOn, glowAmt: 0.3 + 0.36 * lampK, string: 5, sway: wind ? 2 : 0, seed: 61 });
+    if (snow) { rect(c, 60, 199, 14, 2, P.snow); rect(c, 63, 197, 8, 2, P.snow); }
+    glow(c, 70, 214, 38, warm, 0.22 + 0.14 * lampK, 2.0);
+    // 炉上蒸汽
+    steam(31, 184, 46, 151, 1.15);
+    steam(27, 188, 28, 153, 0.72);
+    // 摊边炭筐与碗
+    pxEllipse(c, 6, 262, 8, 5, mix(twD, P.woodDark, 0.25), 1);
+    rect(c, 0, 258, 12, 2, twD);
+    for (let i = 0; i < 4; i++) pxCircle(c, 3 + i * 3, 256 - (i % 2), 2.2, i % 2 ? mix(ink, '#3a2a26', 0.3) : twD, 1);
+    if (snow) { pxEllipse(c, 46, topY - 1, 32, 2.4, P.snow, 1); rect(c, 90, 194, 4, 2, P.snow); pxEllipse(c, 6, 254, 8, 2, P.snow, 1); }
+    // 炉边打盹的小橘猫（陪衬，不挡站位）
+    (function cat() {
+      c.save(); c.globalAlpha = 0.34; pxEllipse(c, 103, 266, 11, 3, ink, 1); c.restore();
+      pxEllipse(c, 102, 260, 9, 5, mix('#d98a4a', P.woodLight, 0.25), 1);
+      pxEllipse(c, 100, 258, 6.5, 3.6, mix('#e8a45e', '#ffd08a', 0.25), 1);
+      pxEllipse(c, 106, 261, 5, 3.6, mix('#c97a3e', P.wood, 0.25), 1);
+      // 头
+      pxCircle(c, 96, 258, 4, mix('#e8a45e', '#ffd08a', 0.22), 1);
+      fillPoly(c, [[93, 255], [94, 251], [97, 253]], mix('#d98a4a', P.wood, 0.2));
+      fillPoly(c, [[98, 253], [100, 251], [99, 256]], mix('#d98a4a', P.wood, 0.2));
+      pxEllipse(c, 95, 259, 2.2, 1.6, mix('#fff0d8', '#fffaf0', 0.3), 1);
+      px(c, 94, 257, '#3a2a22', 1);
+      px(c, 98, 257, '#3a2a22', 1);
+      // 尾巴
+      for (let i = 0; i < 5; i++) px(c, 110 + (i > 2 ? 1 : 0), 262 - i, i < 2 ? mix('#e8a45e', '#ffd08a', 0.2) : mix('#d98a4a', P.woodLight, 0.2), 2);
+      // 受炉火暖边
+      c.save(); c.globalAlpha = 0.4; rect(c, 91, 253, 5, 2, '#ffd890'); c.restore();
+    })();
+  })();
+
+  /* ================= 7 · 中景：临河三摊 ================= */
+
+  // 通用：斜篷（条纹布篷 + 波浪下摆 + 积雪）
+  function awning(x0, x1, topY, frontY, colA, colB, trim, seed = 1, over = 5, valance = 6) {
+    const L = x0 - over, R = x1 + over;
+    const shear = wind ? 3 : 0;
+    for (let x = L; x < R; x += 2) {
+      const u = (x - L) / (R - L);
+      const idx = Math.floor((x - L) / 9);
+      const col = idx % 2 ? colA : colB;
+      const yt = topY - Math.round(2 * Math.sin(Math.PI * u));
+      const yb = frontY + Math.round(shear * u);
+      rect(c, x, yt, 2, yb - yt, col);
+      rect(c, x, yt, 2, 2, mix(col, '#fff0d0', 0.34));
+      rect(c, x, yt + 2, 2, 1, rgba('#1a1016', 0.24));
+      rect(c, x, yb - 3, 2, 3, rgba('#140e12', 0.26));
+      // 布面褶皱高光
+      if (idx % 2 === 0) { c.save(); c.globalAlpha = 0.15; rect(c, x, yt + 4, 2, Math.max(0, yb - yt - 9), '#fff0d0'); c.restore(); }
+      // 波浪下摆
+      const wave = Math.round(Math.sin((x - L) * 0.36 + seed) * 1.4);
+      rect(c, x, yb, 2, valance + wave, mix(idx % 2 ? colA : colB, '#3a1a1a', 0.2));
+      rect(c, x, yb, 2, 1, trim);
+      if (x % 6 === 0) rect(c, x, yb + valance + wave - 1, 2, 1, rgba('#140e12', 0.42));
+    }
+    // 顶部压边与篷角流苏
+    rect(c, L, topY - 2, R - L, 2, mix(trim, colA, 0.3));
+    rect(c, L, topY - 3, R - L, 1, trim);
+    for (const ex of [L + 2, R - 4]) {
+      rect(c, ex, frontY + valance, 2, 4, trim);
+      px(c, ex, frontY + valance + 4, mix(colA, '#3a1a1a', 0.25), 2);
+    }
+    if (snow) {
+      for (let x = L; x < R; x += 2) {
+        const cap = 2 + Math.round(1.6 + 1.3 * Math.sin(x * 0.19 + seed));
+        rect(c, x, topY - 3 - cap, 2, cap + 1, P.snow);
+        if (x % 8 === 0) rect(c, x, topY - 3 - cap, 2, 1, lt(P.snow, 0.45));
+      }
+      for (let x = L; x < R; x += 8) rect(c, x, frontY, 6, 2, P.snow);
+    }
+  }
+
+  // 通用：蒸汽
+  function steam(cx, baseY, height, seed, strength = 1) {
+    const r = rng(seed);
+    const cc = mix('#fffaf0', P.wall, 0.14);
+    for (let i = 0; i < 17; i++) {
+      const t = i / 16;
+      const yy = baseY - t * height;
+      const drift = Math.sin(t * 5 + seed) * (2.5 + t * 6) + (wind ? t * 15 : 0) + (r() - 0.5) * 3;
+      const rr = 2.8 + t * 5.8;
+      c.save();
+      c.globalAlpha = (0.52 - t * 0.4) * strength * (0.65 + 0.35 * Math.sin(i * 1.3 + seed));
+      pxEllipse(c, cx + drift, yy, rr, Math.max(1.6, rr * 0.58), cc, 1);
+      if (i % 3 === 0) pxEllipse(c, cx + drift + 2.5, yy - 2, rr * 0.68, Math.max(1, rr * 0.34), '#fffaf0', 1);
+      c.restore();
+    }
+  }
+
+  // ---- 摊 A：热汤馄饨摊（x 226-312） ----
+  (function foodStall() {
+    const x0 = 226, x1 = 312, topY = 162, frontY = 183;
+    const awnA = mix(cloth, '#d04c2e', 0.35);
+    const awnB = mix(gold, '#f8e0ac', 0.5);
+    const trim = mix(gold, '#ffe8b8', 0.35);
+    const woodC = mix(P.woodDark, '#3a2418', 0.35);
+    const woodM = mix(P.wood, '#8a5632', 0.45);
+    const woodDk = mix(woodC, ink, 0.25);
+    // 投影
+    c.save(); c.globalAlpha = 0.38; rect(c, x0 + 2, 246, x1 - x0 + 2, 8, ink); c.restore();
+    // 后柱与后板
+    rect(c, x0 + 2, 180, 4, 68, woodC);
+    rect(c, x0 + 2, 180, 1, 68, mix(woodM, '#e0a468', 0.3));
+    rect(c, x1 - 6, 180, 4, 68, woodC);
+    rect(c, x1 - 6, 180, 1, 68, woodM);
+    rect(c, x0 + 4, 184, x1 - x0 - 8, 62, mix(woodC, '#2a1a14', 0.35));
+    if (lampOn) { c.save(); c.globalAlpha = 0.18 + 0.16 * lampK; rect(c, x0 + 6, 186, x1 - x0 - 12, 44, warm); c.restore(); }
+    // 后墙挂物：竹筛与布巾
+    pxCircle(c, x0 + 22, 195, 7, mix(woodC, '#6a482c', 0.45), 1);
+    pxCircle(c, x0 + 22, 195, 5, mix('#8a6240', P.wood, 0.4), 1);
+    for (let i = 0; i < 3; i++) rect(c, x0 + 18 + i * 3, 191, 1, 8, rgba(woodDk, 0.5));
+    rect(c, x0 + 18, 211, 12, 8, mix(cloth, '#f2e2c8', 0.2));
+    rect(c, x0 + 18, 211, 12, 1, mix(gold, cloth, 0.3));
+    // 雨棚
+    awning(x0, x1, topY, frontY, awnA, awnB, trim, 3, 6, 6);
+    // 正面立柱
+    rect(c, x0 + 1, 183, 4, 65, woodC);
+    rect(c, x0 + 1, 183, 1, 65, mix(woodM, '#ffd9a0', 0.32));
+    rect(c, x1 - 5, 183, 4, 65, woodC);
+    rect(c, x1 - 5, 183, 1, 65, woodM);
+    if (snow) { rect(c, x0, 181, 6, 2, P.snow); rect(c, x1 - 7, 181, 6, 2, P.snow); }
+    // 幌子（红底金边 + 白碗与热气图）
+    (function banner() {
+      const bx = 276, by = 190, bw = 14, bh = 24;
+      rect(c, 282, 186, 2, 5, woodC);
+      for (let r = 0; r < bh; r += 2) {
+        const t = r / bh;
+        const off = wind ? Math.round(Math.sin(t * 4 + 1) * 2 * t + t * 2) : Math.round(Math.sin(t * 3 + 0.6) * 1.2 * t);
+        rect(c, bx + off, by + r, bw, 2, r < 2 ? trim : mix(cloth, '#d4502e', 0.32));
+        rect(c, bx + off, by + r, 1, 2, mix(clothD, '#2a1216', 0.32));
+        rect(c, bx + off + bw - 1, by + r, 1, 2, mix(clothD, '#2a1216', 0.28));
+      }
+      const sw = wind ? 2 : 0;
+      rect(c, bx + sw, by + bh - 2, bw, 2, trim);
+      // 碗
+      px(c, bx + 4 + sw, by + 7, '#fff2d8', 2);
+      px(c, bx + 9 + sw, by + 7, '#fff2d8', 2);
+      fillPoly(c, [[bx + 3 + sw, by + 9], [bx + 11 + sw, by + 9], [bx + 9 + sw, by + 13], [bx + 5 + sw, by + 13]], '#fff2d8');
+      rect(c, bx + 6 + sw, by + 14, 4, 1, '#fff2d8');
+      rect(c, bx + 5 + sw, by + 5, 1, 2, '#ffeac8');
+      rect(c, bx + 7 + sw, by + 4, 1, 3, '#ffeac8');
+      rect(c, bx + 9 + sw, by + 5, 1, 2, '#ffeac8');
+      for (let i = 0; i < 3; i++) px(c, bx + 3 + i * 4 + sw, by + bh - 6, rgba(gold, 0.8), 2);
+    })();
+    // 摊主（柜台后，戴帽系围裙）
+    tinyPerson(c, 294, 228, P, { coat: mix(woodC, '#4a2c1c', 0.35), accent: mix(gold, cloth, 0.4), hat: true, h: 27 });
+    rect(c, 290, 208, 8, 5, mix('#f2e8d0', P.wall, 0.25));
+    rect(c, 290, 208, 8, 1, '#fffaf0');
+    // 柜台
+    rect(c, x0 + 4, 212, x1 - x0 - 8, 6, woodM);
+    rect(c, x0 + 4, 212, x1 - x0 - 8, 2, mix(woodM, '#fff0d0', 0.42));
+    rect(c, x0 + 4, 218, x1 - x0 - 8, 2, woodDk);
+    rect(c, x0 + 6, 220, x1 - x0 - 12, 27, mix(woodM, woodDk, 0.4));
+    for (let xx = x0 + 18; xx < x1 - 10; xx += 14) {
+      rect(c, xx, 221, 1, 25, woodDk);
+      rect(c, xx + 1, 221, 1, 25, rgba('#e0a468', 0.28));
+    }
+    rect(c, x0 + 6, 246, x1 - x0 - 12, 3, woodDk);
+    rect(c, x0 + 6, 246, x1 - x0 - 12, 1, mix(woodM, '#e0a468', 0.3));
+    // 台前红布（金纹）
+    fillPoly(c, [[x0 + 11, 220], [x0 + 37, 220], [x0 + 34, 248], [x0 + 8, 248]], mix(cloth, '#b23e28', 0.3));
+    rect(c, x0 + 11, 220, 26, 2, mix(gold, '#ffe8b8', 0.3));
+    for (let yy = 227; yy < 244; yy += 8) {
+      for (let xx = x0 + 14; xx < x0 + 32; xx += 8) {
+        fillPoly(c, [[xx + 3, yy], [xx + 6, yy + 3], [xx + 3, yy + 6], [xx, yy + 3]], rgba(gold, 0.42));
+      }
+    }
+    // 小木牌（挂着三枚菜签，低对比）
+    for (let i = 0; i < 3; i++) {
+      rect(c, 293 + i * 4, 225, 3, 16, mix('#d9c49a', P.wall, 0.25));
+      rect(c, 293 + i * 4, 225, 3, 1, mix('#f6ead0', P.wall, 0.3));
+      for (let k = 0; k < 3; k++) px(c, 294 + i * 4, 228 + k * 4, mix(woodDk, cloth, 0.25), 1);
+      rect(c, 293 + i * 4, 239, 3, 2, mix(cloth, '#c04a30', 0.3));
+    }
+    // 台面：大汤锅
+    const potX = 243, potB = 213;
+    fillPoly(c, [[potX - 12, potB - 11], [potX - 13, potB - 3], [potX - 9, potB], [potX + 9, potB], [potX + 13, potB - 3], [potX + 12, potB - 11]], mix(woodDk, '#3a3238', 0.35));
+    fillPoly(c, [[potX - 12, potB - 10], [potX - 12, potB - 4], [potX - 9, potB - 1], [potX - 4, potB - 1], [potX - 5, potB - 10]], mix('#5a5a62', '#8a8a90', 0.3));
+    pxEllipse(c, potX, potB - 11, 12, 4, mix('#7a7478', P.stone, 0.3), 1);
+    pxEllipse(c, potX, potB - 12, 10, 3.2, mix('#fff2d8', '#ffe8b8', 0.3), 1);
+    pxEllipse(c, potX - 2, potB - 13, 6, 2, '#fffaf0', 1);
+    for (let i = 0; i < 4; i++) pxCircle(c, potX - 6 + i * 4, potB - 13 + (i % 2), 1.6, mix('#f0d8b0', '#e8b880', 0.3), 1);
+    rect(c, potX - 2, potB - 18, 4, 3, woodDk);
+    rect(c, potX - 1, potB - 20, 2, 2, mix(gold, cloth, 0.3));
+    pxEllipse(c, potX - 13, potB - 8, 2.4, 3.2, woodC, 1);
+    pxEllipse(c, potX + 13, potB - 8, 2.4, 3.2, woodC, 1);
+    glow(c, potX, potB - 12, 18, warm, 0.16 + 0.12 * lampK, 2.0);
+    // 蒸笼两摞
+    for (let c0 = 0; c0 < 2; c0++) {
+      const sx = 265 + c0 * 14, tiers = c0 === 0 ? 3 : 2;
+      for (let t = 0; t < tiers; t++) {
+        const yy = 211 - t * 6;
+        const woodL = mix('#e8cc96', P.wall, 0.22);
+        pxEllipse(c, sx, yy - 3, 7, 3, woodL, 1);
+        rect(c, sx - 7, yy - 4, 14, 4, mix(woodL, P.wood, 0.16));
+        rect(c, sx - 7, yy - 4, 14, 1, mix('#fff2cc', P.wall, 0.3));
+        rect(c, sx - 7, yy - 1, 14, 1, woodC);
+        rect(c, sx - 4, yy - 3, 1, 3, rgba(woodC, 0.45));
+        rect(c, sx + 3, yy - 3, 1, 3, rgba(woodC, 0.45));
+        if (snow && t === tiers - 1) pxEllipse(c, sx, yy - 6, 6, 1.8, P.snow, 1);
+      }
+    }
+    // 碗摞、小罐、竹筷
+    for (let i = 0; i < 2; i++) {
+      rect(c, 302, 209 - i * 3, 8, 3, mix(P.wall, P.stone, 0.24));
+      rect(c, 302, 209 - i * 3, 8, 1, mix(P.wall, '#fff8e8', 0.68));
+      rect(c, 303, 211 - i * 3, 6, 1, mix(P.stoneDark, P.cloth, 0.25));
+    }
+    rect(c, 232, 200, 5, 12, mix(woodC, woodM, 0.4));
+    rect(c, 232, 200, 5, 2, mix(gold, cloth, 0.35));
+    rect(c, 233, 194, 1, 6, mix('#f2e8d0', P.wall, 0.3));
+    rect(c, 235, 193, 1, 7, mix('#f2e8d0', P.wall, 0.3));
+    jar(c, 235, 212, 9, 11, mix(woodC, woodM, 0.4), mix(gold, cloth, 0.4), P, { seed: 31 });
+    // 热气
+    steam(240, 201, 48, 311, 1.08);
+    steam(265, 195, 44, 313, 1.0);
+    steam(279, 192, 36, 317, 0.85);
+    // 摊位灯（两盏）
+    for (const [lx, ly, sd] of [[x0 + 5, 183, 1], [x1 - 16, 184, 2]]) {
+      lantern(c, lx, ly, 12, 14, P, { lit: lampOn, glowAmt: 0.28 + 0.36 * lampK, string: 7, sway: wind ? 2 : 0, seed: 80 + sd });
+      if (snow) { rect(c, lx - 7, ly - 6, 14, 2, P.snow); rect(c, lx - 4, ly - 8, 8, 2, P.snow); }
+    }
+    // 摊前小凳与食客
+    c.save(); c.globalAlpha = 0.32; pxEllipse(c, 260, 266, 26, 4, ink, 1); c.restore();
+    for (const [sx, sy] of [[248, 258], [270, 258]]) rect(c, sx, sy, 2, 8, woodC);
+    rect(c, 245, 254, 28, 4, woodM);
+    rect(c, 245, 254, 28, 1, mix(woodM, '#fff0c0', 0.36));
+    tinyPerson(c, 256, 264, P, { coat: mix(ink, '#3a3038', 0.25), accent: mix(gold, cloth, 0.38), hat: false, h: 21, flip: true });
+    tinyPerson(c, 242, 264, P, { coat: mix(clothD, '#3a2a2a', 0.3), accent: gold, hat: true, h: 19 });
+    // 摊前食客的双脚与碗
+    rect(c, 259, 253, 8, 2, mix(P.wall, P.stone, 0.28));
+    rect(c, 259, 253, 8, 1, mix(P.wall, '#fff8e8', 0.6));
+  })();
+
+  // ---- 摊 B：花灯与糖葫芦（x 318-400） ----
+  (function lanternStall() {
+    const x0 = 318, x1 = 398, topY = 164, frontY = 184;
+    const awnA = mix(P.foliage, '#4a8a72', 0.55);
+    const awnB = mix(P.foliageDark, '#26564c', 0.45);
+    const trim = mix(gold, '#ffe8b8', 0.32);
+    const woodC = mix(P.woodDark, '#3a2418', 0.35);
+    const woodM = mix(P.wood, '#8a5632', 0.45);
+    const woodDk = mix(woodC, ink, 0.25);
+    c.save(); c.globalAlpha = 0.38; rect(c, x0 + 2, 246, x1 - x0 + 2, 8, ink); c.restore();
+    // 后柱、后板
+    rect(c, x0 + 2, 180, 4, 68, woodC);
+    rect(c, x0 + 2, 180, 1, 68, mix(woodM, '#e0a468', 0.3));
+    rect(c, x1 - 6, 180, 4, 68, woodC);
+    rect(c, x1 - 6, 180, 1, 68, woodM);
+    rect(c, x0 + 4, 185, x1 - x0 - 8, 61, mix(woodC, '#2a1a14', 0.32));
+    if (lampOn) { c.save(); c.globalAlpha = 0.16 + 0.16 * lampK; rect(c, x0 + 6, 187, x1 - x0 - 12, 42, warm); c.restore(); }
+    // 后墙挂着的待售纸灯（未点，低对比）
+    for (const [px0, py0, col] of [[374, 190, '#f4e6c8'], [388, 192, '#f2d8b0']]) {
+      rect(c, px0, py0, 1, 6, woodC);
+      pxEllipse(c, px0 + 3, py0 + 11, 4, 5.2, mix(col, P.wall, 0.42), 1);
+      pxEllipse(c, px0 + 2, py0 + 10, 1.8, 2.4, mix('#fffaf0', P.wall, 0.35), 1);
+      rect(c, px0 + 1, py0 + 5, 5, 2, woodDk);
+      rect(c, px0 + 1, py0 + 16, 5, 1, woodDk);
+      rect(c, px0 + 3, py0 + 17, 1, 4, mix(gold, cloth, 0.35));
+    }
+    // 雨棚（青绿）
+    awning(x0, x1, topY, frontY, awnA, awnB, trim, 5, 6, 6);
+    // 立柱
+    rect(c, x0 + 1, 184, 4, 64, woodC);
+    rect(c, x0 + 1, 184, 1, 64, mix(woodM, '#bfe0d0', 0.28));
+    rect(c, x1 - 5, 184, 4, 64, woodC);
+    rect(c, x1 - 5, 184, 1, 64, woodM);
+    if (snow) { rect(c, x0, 182, 6, 2, P.snow); rect(c, x1 - 7, 182, 6, 2, P.snow); }
+    // 糖葫芦草靶（摊左）
+    (function tanghulu() {
+      const bx = 323, top = 196, bot = 232;
+      // 草靶
+      rect(c, bx - 1, top, 3, bot - top, woodC);
+      rect(c, bx - 1, top, 1, bot - top, woodM);
+      for (let yy = top + 2; yy < bot - 2; yy += 2) {
+        const ww = 3 + Math.round(1.2 * Math.sin(yy * 0.5));
+        rect(c, bx - ww, yy, ww * 2, 2, mix('#c9a25e', '#e6c27a', 0.2));
+        rect(c, bx - ww, yy, 2, 2, mix('#e6c27a', '#fff0c0', 0.22));
+        rect(c, bx + ww - 2, yy, 2, 2, mix('#8a6234', P.woodDark, 0.3));
+      }
+      rect(c, bx - 3, top - 2, 7, 3, woodDk);
+      rect(c, bx - 2, top - 2, 5, 1, woodM);
+      // 竹签靶：两簇糖葫芦
+      const sticks = [[-0.8, 3, 0], [-0.5, 4, 4], [-0.22, 3, 1], [0.06, 4, 5], [0.34, 3, 2], [0.62, 3, 6], [0.9, 2, 3], [-0.62, 2, 7], [0.48, 2, 8]];
+      for (let si = 0; si < sticks.length; si++) {
+        const [ang, n, off] = sticks[si];
+        const baseY = 208 + (off % 2) * 3;
+        const len = 11 + (off % 3) * 2;
+        // 竹签
+        for (let t = 0; t <= len + 4; t += 2) px(c, bx + Math.sin(ang) * t, baseY - Math.cos(ang) * t, mix('#e6c684', '#fff0d0', 0.3), 1);
+        // 糖球
+        for (let k = 0; k < n; k++) {
+          const d = len - 1 - k * 4.2;
+          const sx = bx + Math.sin(ang) * d, sy = baseY - Math.cos(ang) * d;
+          pxCircle(c, sx, sy, 2.2, '#cc3420', 1);
+          pxCircle(c, sx - 0.6, sy - 0.7, 1.5, '#ea5432', 1);
+          px(c, sx - 1.4, sy - 1.6, '#ffb080', 1);
+          px(c, sx + 1.1, sy + 1.2, '#8a2418', 1);
+        }
+      }
+      glow(c, bx, 198, 18, warm, 0.12 + 0.1 * lampK, 2.0);
+    })();
+    // 横杆灯架（挂小灯笼四盏）
+    rect(c, 350, 190, 30, 3, woodC);
+    rect(c, 350, 190, 30, 1, mix(gold, P.woodLight, 0.4));
+    for (const sx of [351, 376]) rect(c, sx, 186, 2, 5, woodC);
+    const rack = [
+      [355, 197, 8, 10, mix(cloth, '#ff6a3c', 0.25), P.lanternHi, P.lanternDark, 1],
+      [362, 201, 8, 10, mix(gold, cloth, 0.3), '#fff2c0', '#9a5a2c', 2],
+      [369, 196, 9, 11, mix('#e04a34', cloth, 0.2), P.lanternHi, P.lanternDark, 3],
+      [376, 200, 8, 10, mix('#d07a48', gold, 0.2), '#fff0c0', '#9a4a2c', 4],
+    ];
+    for (const [cx, top, w, h, col, hi, dk, si] of rack) {
+      smallLantern(cx, top, w, h, col, hi, dk, 520 + si, lampOn || dusk, wind ? (si % 2 ? 1 : -1) : 0, 0.8);
+      rect(c, cx, 193, 1, top - 193, woodC);
+    }
+    // 右侧大灯
+    {
+      const [lx, ly, w, h, col, sd] = [x1 - 15, 185, 11, 13, mix(gold, cloth, 0.35), 2];
+      lantern(c, lx, ly, w, h, P, { lit: lampOn, glowAmt: 0.26 + 0.34 * lampK, string: 7, sway: wind ? 2 : 0, seed: 90 + sd, color: col });
+      if (snow) { rect(c, lx - 7, ly - 6, 14, 2, P.snow); rect(c, lx - 4, ly - 8, 8, 2, P.snow); }
+    }
+    // 摊主（柜台后）
+    tinyPerson(c, 388, 228, P, { coat: mix(P.foliageDark, '#2a3a34', 0.3), accent: mix(gold, cloth, 0.42), hat: false, h: 24 });
+    rect(c, 384, 208, 8, 6, mix('#f2e8d0', P.wall, 0.22));
+    rect(c, 384, 208, 8, 1, '#fffaf0');
+    // 柜台
+    rect(c, 330, 216, 64, 6, woodM);
+    rect(c, 330, 216, 64, 2, mix(woodM, '#fff0d0', 0.42));
+    rect(c, 330, 222, 64, 2, woodDk);
+    rect(c, 332, 224, 60, 24, mix(woodM, woodDk, 0.42));
+    for (let xx = 344; xx < 392; xx += 13) {
+      rect(c, xx, 225, 1, 22, woodDk);
+      rect(c, xx + 1, 225, 1, 22, rgba('#e0a468', 0.28));
+    }
+    rect(c, 332, 247, 60, 3, woodDk);
+    rect(c, 332, 247, 60, 1, mix(woodM, '#e0a468', 0.3));
+    // 台前青绿布（金边）
+    fillPoly(c, [[334, 224], [358, 224], [355, 248], [331, 248]], mix(P.foliageDark, '#1c4a44', 0.35));
+    rect(c, 334, 224, 24, 2, trim);
+    for (let yy = 230; yy < 245; yy += 7) {
+      for (let xx = 335; xx < 354; xx += 6) {
+        fillPoly(c, [[xx + 2, yy], [xx + 4, yy + 2], [xx + 2, yy + 4], [xx, yy + 2]], rgba(gold, 0.52));
+      }
+    }
+    // 台面：大纸灯（待售，未点；朱红上下箍 + 灯面红梅）
+    (function paperLantern() {
+      const plx = 342, ply = 200, pw = 15, ph = 15;
+      c.save(); c.globalAlpha = 0.32; pxEllipse(c, plx, 216, 9, 2.4, ink, 1); c.restore();
+      // 提梁
+      for (let i = 0; i <= 8; i++) {
+        const a = Math.PI * (i / 8);
+        px(c, plx + Math.cos(a) * 5, ply - 3 - Math.sin(a) * 4, woodC, 1);
+      }
+      // 上下木盖
+      rect(c, plx - 6, ply - 2, 12, 3, woodDk);
+      rect(c, plx - 6, ply - 2, 12, 1, mix(gold, P.woodLight, 0.35));
+      rect(c, plx - 6, ply + ph - 1, 12, 3, woodDk);
+      rect(c, plx - 6, ply + ph - 1, 12, 1, gold);
+      // 灯身
+      for (let r = 0; r < ph; r++) {
+        const t = (r + 0.5) / ph;
+        const hw = (pw / 2) * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, t * 0.9 + 0.05))), 0.5);
+        rect(c, plx - hw, ply + r, hw * 2, 1, mix('#f8ecd2', P.wall, 0.26));
+        rect(c, plx - hw, ply + r, 2, 1, '#fffaf0');
+        rect(c, plx + hw - 2, ply + r, 2, 1, mix(P.stoneDark, P.cloth, 0.24));
+      }
+      // 朱红竖骨与上下箍
+      for (const k of [-0.46, 0, 0.46]) {
+        const rxx = Math.round(plx + k * pw * 0.5);
+        for (let r = 1; r < ph - 1; r++) {
+          const t = (r + 0.5) / ph;
+          const hw = (pw / 2) * Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0, t * 0.9 + 0.05))), 0.5);
+          if (Math.abs(k) * pw * 0.5 <= hw - 1) px(c, rxx, ply + r, mix(cloth, '#c84a30', 0.22), 1);
+        }
+      }
+      rect(c, plx - 7, ply + 1, 14, 2, mix(cloth, '#d0502e', 0.25));
+      rect(c, plx - 7, ply + ph - 3, 14, 2, mix(cloth, '#d0502e', 0.25));
+      // 灯面红梅
+      for (const [ox, oy, r] of [[-3, 6, 1.9], [2, 9, 2.1], [0, 5, 1.4], [4, 6, 1.2]]) pxCircle(c, plx + ox, ply + oy, r, mix(cloth, '#e85a3c', 0.2), 1);
+      px(c, plx - 2, ply + 5, '#ffe0c0', 1);
+      px(c, plx + 2, ply + 8, '#ffe0c0', 1);
+      rect(c, plx - 1, ply + ph + 2, 2, 3, gold);
+      rect(c, plx - 2, ply + ph + 5, 4, 3, cloth);
+    })();
+    // 台面：糖葫芦小托盘、小灯排、纸包
+    rect(c, 352, 211, 15, 5, mix(woodC, woodM, 0.4));
+    rect(c, 352, 211, 15, 1, mix(woodM, '#e0a468', 0.35));
+    for (let k = 0; k < 3; k++) {
+      pxCircle(c, 355 + k * 4, 209, 2.2, mix('#e0442a', gold, 0.1), 1);
+      px(c, 354 + k * 4, 208, '#ffd0a0', 1);
+      px(c, 353 + k * 4, 211, mix('#e6c684', '#fff0d0', 0.3), 2);
+    }
+    for (let i = 0; i < 3; i++) {
+      const lx = 371 + i * 6, ly = 210;
+      pxEllipse(c, lx, ly, 3.2, 4, i === 1 ? mix(gold, '#ffd070', 0.3) : mix(cloth, '#ff8a5a', 0.25), 1);
+      pxEllipse(c, lx - 1, ly - 1, 1.6, 2, '#fff0c0', 1);
+      rect(c, lx - 2, ly - 5, 4, 2, woodDk);
+      px(c, lx, ly + 4, gold, 1);
+    }
+    rect(c, 383, 211, 6, 5, mix(paper, '#f2e6c8', 0.3));
+    rect(c, 383, 211, 6, 1, '#fffaf0');
+    rect(c, 385, 211, 2, 5, mix(cloth, '#c04a30', 0.24));
+    // 摊前小孩（举着糖葫芦）
+    c.save(); c.globalAlpha = 0.32; pxEllipse(c, 321, 263, 9, 2.4, ink, 1); c.restore();
+    tinyPerson(c, 321, 262, P, { coat: mix(P.foliageDark, '#2a3a34', 0.3), accent: mix(gold, cloth, 0.35), hat: false, h: 15 });
+    line(c, 327, 251, 330, 240, mix('#e6c684', '#fff0d0', 0.3), 2);
+    for (let k = 0; k < 3; k++) {
+      pxCircle(c, 330, 238 - k * 4, 2.3, mix('#e0442a', gold, 0.1), 1);
+      px(c, 329, 237 - k * 4, '#ffd0a0', 1);
+    }
+  })();
+
+  // ---- 摊 C：临河酒肆与酒旗（x 404-480） ----
+  (function wineShop() {
+    const x0 = 404, wallTop = 172, baseY = 244;
+    const woodW = mix(P.wood, '#8a5430', 0.42);
+    const woodWD = mix(P.woodDark, '#3a2418', 0.35);
+    const woodWDD = mix(P.woodDeep, '#1e120e', 0.3);
+    const plasterW = mix(P.wall, '#dcbf90', 0.42);
+    c.save(); c.globalAlpha = 0.38; rect(c, x0 + 2, baseY + 1, 78, 8, ink); c.restore();
+    // 墙体（灰泥 + 木构）
+    rect(c, x0 + 4, wallTop, 76, baseY - wallTop, plasterW);
+    for (let yy = wallTop + 4; yy < baseY; yy += 2) {
+      for (let xx = x0 + 5; xx < x0 + 79; xx += 2) {
+        const topF = Math.max(0, 1 - (yy - wallTop) / 34);
+        if (bayer(xx, yy) < topF * 0.4) rect(c, xx, yy, 2, 2, mix(P.wallShade, P.woodDark, 0.35));
+      }
+    }
+    // 木构：顶梁、腰枋、立柱
+    rect(c, x0 + 4, wallTop, 76, 4, woodWDD);
+    rect(c, x0 + 4, wallTop, 76, 1, mix(gold, woodW, 0.32));
+    rect(c, x0 + 4, 210, 76, 3, woodWDD);
+    rect(c, x0 + 4, 210, 76, 1, mix(woodW, '#c08a58', 0.35));
+    for (const px0 of [x0 + 4, x0 + 36, x0 + 72]) {
+      rect(c, px0, wallTop, 5, baseY - wallTop, woodWD);
+      rect(c, px0, wallTop, 2, baseY - wallTop, mix(woodW, '#b07a4c', 0.35));
+      rect(c, px0 + 4, wallTop, 1, baseY - wallTop, woodWDD);
+    }
+    // 暖窗
+    latticeWindow(c, x0 + 12, 180, 22, 24, P, { lit: lampOn, glowAmt: 0.3 + 0.44 * lampK, spacing: 7, glowR: 1.25 });
+    // 门洞：深暖内景 + 酒架 + 酒客 + 竹帘
+    (function door() {
+      const dx = x0 + 44, dw = 24;
+      rect(c, dx - 2, 177, dw + 4, 66, woodWDD);
+      rect(c, dx, 179, dw, 62, mix(P.litMid, '#7a3a20', 0.5));
+      // 由浅入深
+      for (let yy = 179; yy < 241; yy += 2) {
+        for (let xx = dx; xx < dx + dw; xx += 2) {
+          const f = (yy - 179) / 62;
+          if (bayer(xx, yy) < 0.08 + f * 0.62) rect(c, xx, yy, 2, 2, mix(P.litMid, '#4a2218', 0.35 + f * 0.5));
+          if (yy > 214 && bayer(xx + 2, yy) < 0.3) rect(c, xx, yy, 2, 2, mix('#3a1c14', P.woodDeep, 0.35));
+        }
+      }
+      // 后墙酒架两层
+      for (const shelfY of [192, 204]) {
+        rect(c, dx + 2, shelfY, dw - 4, 2, mix(woodWDD, ink, 0.25));
+        for (let i = 0; i < 3; i++) {
+          const jx = dx + 4 + i * 6;
+          pxEllipse(c, jx, shelfY - 4, 2.6, 3.4, mix('#5a3624', woodWDD, 0.25), 1);
+          pxEllipse(c, jx, shelfY - 4, 1.4, 2, mix('#8a5a36', woodW, 0.25), 1);
+          rect(c, jx - 1, shelfY - 8, 3, 1, mix(cloth, '#c04a30', 0.2));
+        }
+      }
+      // 酒客与桌（剪影）
+      rect(c, dx + 4, 218, 10, 20, mix('#2a1814', ink, 0.35));
+      pxCircle(c, dx + 9, 215, 3, mix('#2a1814', ink, 0.3), 1);
+      rect(c, dx + 8, 222, 8, 10, mix('#2a1814', ink, 0.4));
+      pxCircle(c, dx + 16, 220, 2.4, mix('#2a1814', ink, 0.3), 1);
+      rect(c, dx + 3, 232, 17, 3, mix(woodWDD, ink, 0.25));
+      rect(c, dx + 3, 232, 17, 1, mix(woodW, '#c08a58', 0.3));
+      // 柜台上的酒壶
+      pxEllipse(c, dx + 6, 230, 3.2, 3.4, mix(woodW, '#c08a58', 0.25), 1);
+      rect(c, dx + 8, 226, 2, 4, mix(woodW, '#c08a58', 0.25));
+      pxCircle(c, dx + 5, 226, 1.6, mix(woodW, '#c08a58', 0.3), 1);
+      // 半卷竹帘（门楣）
+      for (let xx = dx + 1; xx < dx + dw; xx += 3) {
+        const yy = 179 + (xx % 2);
+        rect(c, xx, yy, 3, 10 + (xx % 3), mix(woodW, '#b07a4c', 0.36));
+        rect(c, xx, yy, 3, 1, mix(woodW, '#e0a468', 0.36));
+        rect(c, xx, yy + 9 + (xx % 3), 3, 1, woodWDD);
+      }
+      rect(c, dx, 193, dw, 2, mix(cloth, woodWD, 0.35));
+      for (let xx = dx + 2; xx < dx + dw; xx += 4) rect(c, xx, 195, 1, 3, mix(cloth, gold, 0.3));
+      // 门框与门内暖光
+      rect(c, dx + dw, 179, 3, 62, woodWD);
+      rect(c, dx + dw, 179, 1, 62, mix(woodW, '#c08a58', 0.3));
+      if (lampOn) glow(c, dx + dw / 2, 208, 34, warm, 0.24 * lampK, 2.0);
+    })();
+    // 门口台阶石
+    rect(c, x0 + 40, 238, 32, 6, mix(quayD, P.stoneDark, 0.35));
+    rect(c, x0 + 40, 238, 32, 2, mix(quayHi, quayD, 0.5));
+    rect(c, x0 + 43, 240, 26, 1, rgba(quayD, 0.5));
+    // 屋顶
+    tiledRoof(c, 446, 148, 86, 23, P, {
+      tile: mix(P.roof, woodWD, 0.28), dark: mix(P.roofDark, woodWDD, 0.3), light: mix(P.roofLight, '#a07a58', 0.32), snowCap: snow, snow: P.snow,
+      ornament: true, jewel: gold, tipLift: 8, ridgeFrac: 0.58, rim: lampOn ? mix(lit, warm, 0.36) : null, seed: 9411,
+    });
+    // 檐下大灯笼两盏
+    for (const [lx, ly, sd] of [[x0 + 6, 172, 1], [x0 + 64, 172, 2]]) {
+      lantern(c, lx, ly, 12, 14, P, { lit: lampOn, glowAmt: 0.28 + 0.36 * lampK, string: 6, sway: wind ? 2 : 0, seed: 100 + sd });
+      if (snow) { rect(c, lx - 7, ly - 6, 14, 2, P.snow); rect(c, lx - 4, ly - 8, 8, 2, P.snow); }
+    }
+    // 檐下暖光与墙面受光
+    if (lampOn) {
+      c.save(); c.globalAlpha = 0.12 + 0.12 * lampK;
+      rect(c, x0 + 8, 174, 70, 5, warm);
+      rect(c, x0 + 10, 176, 66, 22, rgba(warm, 0.5));
+      c.restore();
+    }
+    // 酒旗（高杆 + 竖幅 + 酒字）
+    (function wineFlag() {
+      const px0 = 474, topY = 106, baseYp = 170;
+      rect(c, px0, topY, 3, baseYp - topY, mix(woodWD, ink, 0.22));
+      rect(c, px0, topY, 1, baseYp - topY, mix(woodW, '#d09a62', 0.4));
+      pxCircle(c, px0 + 1, topY - 2, 2.2, gold, 1);
+      px(c, px0 + 1, topY - 6, gold, 1);
+      // 横杆
+      rect(c, px0 - 23, topY + 4, 25, 2, woodWDD);
+      rect(c, px0 - 23, topY + 4, 25, 1, mix(gold, woodW, 0.42));
+      // 旗面
+      const bx = px0 - 22, by = topY + 7, bw = 20, bh = 46;
+      for (let r = 0; r < bh; r += 2) {
+        const t = r / bh;
+        const off = wind ? Math.round(Math.sin(t * 4 + 1.2) * 2.4 * t + t * 2.4) : Math.round(Math.sin(t * 3 + 0.6) * 1.2 * t);
+        const ww = bw - (t > 0.82 ? Math.round(((t - 0.82) / 0.18) * 6) : 0);
+        const col = t < 0.1 ? mix(cloth, '#ffb070', 0.35) : mix(cloth, '#d8502e', 0.32);
+        rect(c, bx + off, by + r, ww, 2, col);
+        rect(c, bx + off, by + r, 1, 2, mix(col, '#2a1216', 0.45));
+        rect(c, bx + off + ww - 1, by + r, 1, 2, mix(col, '#2a1216', 0.38));
+        if (r % 12 === 0) rect(c, bx + off, by + r, ww, 1, rgba(gold, 0.5));
+      }
+      rect(c, bx, by, bw, 2, gold);
+      // 酒字（深底衬金/米白字）
+      rect(c, bx + 1, by + 11, bw - 2, 23, rgba(mix(clothD, '#2a1216', 0.35), 0.66));
+      pixelGlyph(c, bx + 2, by + 14, '酒', mix('#ffe6b4', gold, 0.32), 1);
+      // 流苏
+      for (let r = 0; r < 2; r++) {
+        const off = wind ? 3 : 1;
+        rect(c, bx + 5 + off, by + bh + r * 3, 2, 3, gold);
+        rect(c, bx + 12 + off, by + bh + r * 3 - 1, 2, 4, clothD);
+      }
+      if (snow) { rect(c, px0 - 23, topY + 2, 26, 2, P.snow); rect(c, bx + 1, by, bw - 2, 2, P.snow); }
+    })();
+    // 店前酒坛（两只）
+    jar(c, 414, 248, 18, 22, mix(woodW, woodWD, 0.3), mix(gold, cloth, 0.35), P, { seed: 51 });
+    jar(c, 432, 247, 15, 18, mix(woodWD, woodW, 0.36), mix(gold, cloth, 0.32), P, { seed: 53 });
+    // 酒坛红封与「酒」字小签
+    fillPoly(c, [[410, 228], [420, 228], [419, 233], [411, 233]], mix(cloth, '#e0502e', 0.25));
+    rect(c, 413, 231, 5, 5, mix(P.wall, '#fff4dc', 0.4));
+    px(c, 415, 232, cloth, 2);
+    fillPoly(c, [[428, 231], [438, 231], [437, 236], [429, 236]], mix(cloth, '#e0502e', 0.22));
+    rect(c, 431, 234, 5, 4, mix(P.wall, '#fff4dc', 0.4));
+    px(c, 433, 235, cloth, 2);
+    // 店前酒客
+    c.save(); c.globalAlpha = 0.3; pxEllipse(c, 445, 263, 9, 2.4, ink, 1); c.restore();
+    tinyPerson(c, 445, 262, P, { coat: mix(ink, '#3a3038', 0.25), accent: mix(gold, cloth, 0.38), hat: true, h: 19, flip: true });
+    // 右前角：大酒坛与竹篮（压画角）
+    pxEllipse(c, 462, 267, 26, 5, ink, 1);
+    jar(c, 463, 270, 23, 27, mix(woodWD, woodW, 0.34), mix(gold, cloth, 0.36), P, { seed: 61 });
+    // 坛口红布与封纸
+    fillPoly(c, [[452, 242], [474, 242], [472, 249], [454, 249]], mix(cloth, '#e0502e', 0.24));
+    rect(c, 456, 246, 3, 9, mix(gold, cloth, 0.3));
+    rect(c, 464, 246, 3, 9, mix(gold, cloth, 0.3));
+    rect(c, 457, 252, 8, 9, mix(P.wall, '#fff4dc', 0.4));
+    pixelGlyph(c, 458, 253, '酒', clothD, 1);
+    // 坛身高光
+    px(c, 455, 252, mix('#f2c890', '#fff0c0', 0.3), 2);
+    px(c, 456, 258, mix('#f2c890', '#fff0c0', 0.25), 1);
+    jar(c, 478, 270, 14, 18, mix(woodW, woodWD, 0.38), mix(gold, cloth, 0.32), P, { seed: 63 });
+    // 竹篮与碗
+    pxEllipse(c, 445, 266, 10, 4, mix(woodWDD, woodW, 0.3), 1);
+    for (let i = 0; i < 3; i++) pxEllipse(c, 444 + (i % 2) * 3, 262 - i * 3, 6, 2, mix(P.wall, P.stone, 0.28), 1);
+    if (snow) {
+      rect(c, 452, 240, 24, 3, P.snow);
+      rect(c, 471, 262, 8, 2, P.snow);
+      pxEllipse(c, 445, 258, 9, 2, P.snow, 1);
+    }
+    // 酒肆暖光映地
+    if (lampOn) glow(c, 444, 242, 48, warm, 0.2 + 0.14 * lampK, 2.0, 1.2, 0.6);
+  })();
+
+  /* ================= 8 · 摊位外的人物与热闹气 ================= */
+  // 行人：沿摊前走过（避开左侧站位区）
+  const walkers = [
+    [236, 262, { coat: mix(P.inkSoft, '#4a3a34', 0.35), accent: gold, hat: true, h: 19, flip: true }],
+    [310, 268, { coat: mix(clothD, '#5a3430', 0.3), accent: gold, hat: !rain, h: 20, umbrella: rain, flip: false }],
+    [404, 264, { coat: mix(P.foliageDark, '#3a4438', 0.32), accent: mix(cloth, gold, 0.3), hat: true, h: 19, flip: true }],
+  ];
+  for (const [wx, wy, wo] of walkers) {
+    c.save(); c.globalAlpha = 0.3; pxEllipse(c, wx, wy + 1, 8, 2.2, ink, 1); c.restore();
+    tinyPerson(c, wx, wy, P, { ...wo, umbrellaCol: rain ? mix(clothD, ink, 0.25) : clothD });
+  }
+  // 食摊火星与烟气
+  if (lampOn) {
+    const er = rng(9361);
+    for (let i = 0; i < 12; i++) {
+      const ex = 262 + (er() - 0.5) * 36, ey = 196 - er() * 28;
+      c.save(); c.globalAlpha = 0.3 + er() * 0.45;
+      px(c, ex, ey, er() < 0.5 ? '#ffd070' : '#ff9a50', er() < 0.3 ? 2 : 1);
+      c.restore();
+    }
+  }
+
+  /* ================= 9 · 天气与光氛围 ================= */
+  if (rain) {
+    drawRain(c, env, { strength: 1.25 });
+    // 摊前雨点溅花（避开左侧站位区太多）
+    const rr = rng(9371);
+    for (let i = 0; i < 30; i++) {
+      const x = 6 + rr() * 466, y = 198 + rr() * 64;
+      c.save(); c.globalAlpha = 0.35 + rr() * 0.24;
+      rect(c, x - 2, y, 5, 1, P.waterHi);
+      rect(c, x, y - 2, 1, 2, P.waterHi);
+      rect(c, x + 2, y - 1, 1, 1, P.waterHi);
+      c.restore();
+    }
+    // 檐口滴水
+    for (const [dx, dy] of [[234, 188], [256, 188], [300, 188], [330, 189], [366, 189], [392, 189], [414, 174], [462, 174]]) {
+      c.save(); c.globalAlpha = 0.55;
+      rect(c, dx, dy, 1, 5 + (dx % 3), mix(P.waterHi, '#ffffff', 0.4));
+      c.restore();
+    }
+    // 灯笼雨雾光晕
+    if (lampOn) {
+      glow(c, 266, 186, 56, warm, 0.08, 2.2);
+      glow(c, 356, 186, 56, warm, 0.08, 2.2);
+      glow(c, 444, 180, 52, warm, 0.08, 2.2);
+    }
+    // 河面雨点
+    const rw = rng(9373);
+    for (let i = 0; i < 28; i++) {
+      const x = 152 + rw() * 320, y = 144 + rw() * 26;
+      c.save(); c.globalAlpha = 0.26 + rw() * 0.26;
+      rect(c, x - 2, y, 5, 1, P.waterHi);
+      rect(c, x, y - 2, 1, 2, mix(P.waterHi, '#ffffff', 0.4));
+      c.restore();
+    }
+  }
+  if (snow) drawSnow(c, env, { strength: 1.12 });
+  if (wind) {
+    drawWindMotes(c, env, { count: 22, seed: 9381, y0: 70, y1: 260, colors: ['#c98a4a', '#a8653c', '#8a9a60', '#d9b06a', '#b5442c', '#e8c27a'] });
+    // 飘动的摊布与幌子轻摆已随绘制偏移；再补几缕风纹
+    c.save(); c.globalAlpha = 0.16;
+    for (let i = 0; i < 5; i++) rect(c, 120 + i * 68, 150 + i * 22, 34, 1, '#fff0d0');
+    c.restore();
+  }
+  // 夜/暮：灯区整体暖光罩染（克制，避免糊掉像素）+ 四角压暗
+  if (lampOn && !rain) {
+    const pk = 0.4 + 0.6 * lamp;
+    glow(c, 268, 210, 86, warm, 0.05 * pk, 2.2, 1.3, 0.85);
+    glow(c, 356, 208, 82, warm, 0.055 * pk, 2.2, 1.3, 0.85);
+    glow(c, 444, 206, 72, warm, 0.05 * pk, 2.2, 1.25, 0.85);
+    // 摊前地面一层暖反光（拉近灯与石板的关系）
+    glow(c, 268, 262, 54, warm, 0.16 * pk, 2.0, 1.5, 0.34);
+    glow(c, 356, 262, 52, warm, 0.14 * pk, 2.0, 1.5, 0.34);
+    glow(c, 440, 260, 46, warm, 0.14 * pk, 2.0, 1.45, 0.34);
+    glow(c, 62, 262, 40, warm, 0.14 * pk, 2.0, 1.45, 0.32);
+  }
+  if (lampOn && rain) {
+    glow(c, 268, 262, 50, warm, 0.1, 2.0, 1.5, 0.34);
+    glow(c, 356, 262, 48, warm, 0.09, 2.0, 1.5, 0.34);
+    glow(c, 440, 260, 42, warm, 0.09, 2.0, 1.45, 0.34);
+  }
+  if (night) {
+    // 顶部与四角压暗，中心保留灯火
+    for (let y = 0; y < 26; y += 2) {
+      c.save(); c.globalAlpha = 0.2 * (1 - y / 26); rect(c, 0, y, W, 2, '#050912'); c.restore();
+    }
+    for (let x = 0; x < 34; x += 2) {
+      c.save(); c.globalAlpha = 0.16 * (1 - x / 34); rect(c, 0, 0, 2, H, '#050912'); c.restore();
+    }
+    for (let x = 446; x < 480; x += 2) {
+      c.save(); c.globalAlpha = 0.14 * ((x - 446) / 34); rect(c, x, 0, 2, H, '#050912'); c.restore();
+    }
+    for (let y = 250; y < 270; y += 2) {
+      c.save(); c.globalAlpha = 0.2 * ((y - 250) / 20); rect(c, 0, y, W, 2, '#050912'); c.restore();
+    }
+  } else if (dusk) {
+    for (let y = 0; y < 18; y += 2) {
+      c.save(); c.globalAlpha = 0.12 * (1 - y / 18); rect(c, 0, y, W, 2, '#12101e'); c.restore();
+    }
+  }
+}
+
+/* ==========================================================================
+ * 场景八 · 回春堂（甜水巷药铺 · 室内）
+ * 人物站位：x≈137-200、脚底 y≈251，立于草席；左侧中下为炉火与切药案
+ * 构图：左花窗与炉火 → 整墙百子柜与「回春堂」匾 → 柜台算盘戥子 → 右前药碾青瓷
+ * 主色：深木药柜 + 青瓷药草绿 + 暖黄灯火 + 米白纸色，窗外冷青天光
+ * ========================================================================== */
+function drawClinic(c, env) {
+  const { P, night, dusk, morning, noon, snow, rain, wind, lamp, lampOn } = env;
+  const warmK = night ? 1 : dusk ? 0.9 : (rain || snow) ? 0.8 : 0.56;
+  const lampK = lampOn ? 0.4 + 0.6 * lamp : 0;
+  const day = morning || noon;
+  const ink = P.ink;
+  const warm = P.warm, lit = P.lit, gold = P.gold, cloth = P.cloth, clothD = P.clothDark;
+  const paper = mix(P.wall, '#fff4dc', 0.55);
+  const woodM = mix(P.wood, P.woodDark, 0.4);
+  const woodL = mix(P.wood, P.woodLight, 0.45);
+  const woodD = mix(P.woodDark, '#2a1a12', 0.35);
+  const woodDD = mix(P.woodDeep, '#1a100c', 0.36);
+  const drawerA = mix(P.wood, '#7a4c2c', 0.42);
+  const drawerB = mix(P.woodDark, '#5a3622', 0.38);
+  const drawerD = mix(P.woodDeep, '#1c100c', 0.3);
+  const drawerHi = mix(P.woodLight, '#e0a468', 0.25);
+  const bronze = mix(gold, '#9a6c38', 0.6);
+  const bronzeHi = mix(gold, '#fff0c0', 0.45);
+  const bronzeD = mix(gold, '#4a2c1a', 0.62);
+  const wallCol = mix(P.wall, '#e8d8b8', 0.32);
+  const wallShade = mix(P.wallShade, P.woodDark, 0.28);
+  const celadon = mix('#8fb9a2', P.foliageLight, 0.2);
+  const celadonD = mix('#4f7a6c', P.foliageDark, 0.28);
+  const celadonL = mix('#d4e6d4', '#ffffff', 0.2);
+  const herb = mix(P.foliage, '#6d8a48', 0.35);
+  const herbD = mix(P.foliageDark, '#3a4a2c', 0.32);
+  const herbDry = mix(P.gold, '#b98a4a', 0.4);
+  const jade = mix(P.foliage, '#5f8a74', 0.4);
+  const fire = P.fire;
+  const glyphGold = mix('#f8e6b8', gold, 0.32);
+
+  /* ---------- 辅助：药草束 ---------- */
+  function herbBundle(x, topY, len, seed, dry = 0.3) {
+    const r = rng(seed);
+    const s1 = mix(herb, herbDry, dry);
+    const s2 = mix(herbD, herbDry, dry * 0.65);
+    const s3 = mix(herbDry, '#e2be7e', 0.34);
+    const sway = wind ? (seed % 2 ? 2 : 1) : 0;
+    rect(c, x, topY, 1, 9, P.woodDeep);
+    // 红绳结与纸签
+    rect(c, x - 3, topY + 8, 7, 3, mix(cloth, '#b8402c', 0.25));
+    rect(c, x - 1, topY + 9, 3, 2, gold);
+    rect(c, x + 3, topY + 11, 4, 6, paper);
+    px(c, x + 4, topY + 13, mix(cloth, '#b8402c', 0.2), 1);
+    px(c, x + 4, topY + 15, ink, 1);
+    for (let i = 0; i < 7; i++) {
+      const a = (i - 3) * 0.17 + (r() - 0.5) * 0.12;
+      const L = len * (0.6 + r() * 0.5);
+      for (let t = 0; t < L; t += 2) {
+        const u = t / L;
+        const xx = x + Math.sin(a * 2.6 + i) * t * 0.42 + sway * u * u * 1.6;
+        const yy = topY + 12 + t;
+        rect(c, xx, yy, 2, 2, u < 0.32 ? s2 : (u < 0.72 ? s1 : s2));
+        if (t > L * 0.34 && r() < 0.42) {
+          px(c, xx + (r() < 0.5 ? 3 : -3), yy + 1, u > 0.6 ? s3 : s1, 2);
+          if (r() < 0.5) px(c, xx + (r() < 0.5 ? 4 : -4), yy + 3, s2, 1);
+        }
+      }
+      if (r() < 0.32) pxCircle(c, x + Math.sin(a * 3) * L * 0.38 + sway, topY + 12 + L + 2, 1.7, r() < 0.5 ? mix(cloth, '#e8b090', 0.2) : s3, 1);
+    }
+  }
+
+  /* ---------- 辅助：青瓷药罐 ---------- */
+  function celadonJar(x, baseY, w, h, seed = 1, sprig = false) {
+    const r = rng(seed);
+    const lean = wind ? 1 : 0;
+    for (let ry = 0; ry < h; ry++) {
+      const t = (ry + 0.5) / h;
+      const hw = (w / 2) * (0.56 + 0.44 * Math.sin(Math.PI * Math.min(1, t * 1.08 + 0.06)));
+      const yy = baseY - h + ry;
+      rect(c, x - hw, yy, hw * 2, 1, celadon);
+      rect(c, x - hw, yy, Math.max(1, hw * 0.34), 1, celadonL);
+      rect(c, x - hw * 0.46, yy, Math.max(1, hw * 0.2), 1, mix(celadonL, '#ffffff', 0.45));
+      rect(c, x + hw - Math.max(1, hw * 0.38), yy, Math.max(1, hw * 0.38), 1, celadonD);
+      if (Math.sin(t * 7 + seed) > 0.74 && ry > 2 && ry < h - 3) rect(c, x - hw * 0.68, yy, hw * 0.9, 1, rgba(mix(celadonD, P.foliage, 0.4), 0.28));
+      if (t > 0.84 && t < 0.92) rect(c, x - hw * 0.9, yy, hw * 1.8, 1, rgba(celadonD, 0.5));
+    }
+    // 口沿、盖与钮
+    rect(c, x - w * 0.26, baseY - h - 3, w * 0.52, 3, mix(celadonD, woodD, 0.32));
+    rect(c, x - w * 0.28, baseY - h - 4, w * 0.56, 2, celadonL);
+    rect(c, x - w * 0.14, baseY - h - 7, w * 0.28, 3, mix(celadonD, woodD, 0.22));
+    px(c, x - w * 0.16, baseY - h - 7, celadonL, 1);
+    // 纸封、墨字与红绳
+    const ph = Math.max(5, Math.round(h * 0.28));
+    rect(c, x - w * 0.25, baseY - h * 0.62, w * 0.5, ph, mix(paper, '#f4e8cc', 0.35));
+    rect(c, x - w * 0.25, baseY - h * 0.62, w * 0.5, 1, '#fffaf0');
+    rect(c, x - 1, baseY - h * 0.62, 2, ph, mix(cloth, '#b8402c', 0.26));
+    rect(c, x - w * 0.18, baseY - h * 0.54, Math.max(2, w * 0.16), 1, ink);
+    rect(c, x - w * 0.18, baseY - h * 0.46, Math.max(2, w * 0.24), 1, mix(ink, woodD, 0.3));
+    // 圈足与高光
+    rect(c, x - w * 0.36, baseY - 1, w * 0.72, 1, mix(celadonD, ink, 0.3));
+    px(c, x - w * 0.28, baseY - h * 0.8, '#ffffff', 2);
+    px(c, x - w * 0.34, baseY - h * 0.42, mix('#ffffff', celadonL, 0.4), 1);
+    if (sprig) {
+      const bx = x, by = baseY - h - 7;
+      for (let i = 0; i < 5; i++) {
+        const a = -0.9 + i * 0.42 + (r() - 0.5) * 0.2;
+        const L = 9 + r() * 8;
+        for (let t = 2; t < L; t += 2) {
+          px(c, bx + Math.cos(a) * t + lean * (t / L) * 2, by - Math.sin(a + 0.4) * t, t > L * 0.6 ? herbDry : (i % 2 ? herb : herbD), 2);
+          if (t > 4 && r() < 0.4) px(c, bx + Math.cos(a) * t + 2, by - Math.sin(a + 0.4) * t - 1, herb, 1);
+        }
+        if (r() < 0.4) px(c, bx + Math.cos(a) * L, by - Math.sin(a + 0.4) * L - 1, mix(cloth, '#e8b090', 0.2), 2);
+      }
+    }
+  }
+
+  /* ---------- 辅助：药炉蒸汽 ---------- */
+  function steamPot(cx, baseY, height, seed, strength = 1) {
+    const r = rng(seed);
+    const cc = mix('#f6f7ee', P.wall, 0.12);
+    for (let i = 0; i < 18; i++) {
+      const t = i / 17;
+      const yy = baseY - t * height;
+      const drift = Math.sin(t * 5.2 + seed) * (2.5 + t * 6) + (wind ? t * 15 : 0) + (r() - 0.5) * 3;
+      const rr = 2.8 + t * 5.6;
+      c.save();
+      c.globalAlpha = (0.5 - t * 0.36) * strength * (0.62 + 0.38 * Math.sin(i * 1.3 + seed));
+      pxEllipse(c, cx + drift, yy, rr, Math.max(1.6, rr * 0.55), i % 4 === 0 ? mix(cc, warm, 0.42) : cc, 1);
+      if (i % 3 === 0) pxEllipse(c, cx + drift + 2.5, yy - 2, rr * 0.68, Math.max(1, rr * 0.32), mix(cc, '#ffffff', 0.35), 1);
+      c.restore();
+    }
+  }
+
+  /* ---------- 辅助：悬挂葫芦 ---------- */
+  function hangingGourd(gx, cordTop, bodyTop) {
+    rect(c, gx, cordTop, 1, bodyTop - cordTop, mix(P.woodDark, gold, 0.22));
+    rect(c, gx - 2, bodyTop - 2, 5, 3, mix(cloth, '#b8402c', 0.22));
+    // 上小下大
+    pxCircle(c, gx, bodyTop + 8, 6.4, mix(herbDry, gold, 0.42), 1);
+    pxCircle(c, gx, bodyTop + 20, 9.6, mix(herbDry, gold, 0.44), 1);
+    // 受光与暗面
+    pxEllipse(c, gx - 2, bodyTop + 6, 3, 3.4, mix(gold, '#fff0c0', 0.5), 1);
+    pxEllipse(c, gx - 3, bodyTop + 17, 4.2, 5.2, mix(gold, '#fff0c0', 0.45), 1);
+    pxEllipse(c, gx + 4, bodyTop + 22, 4.2, 5, mix(herbDry, woodD, 0.42), 1);
+    pxEllipse(c, gx + 3, bodyTop + 10, 2.6, 3, mix(herbDry, woodD, 0.36), 1);
+    // 红绳腰封与流苏
+    rect(c, gx - 5, bodyTop + 13, 10, 2, mix(cloth, '#b8402c', 0.22));
+    rect(c, gx - 1, bodyTop + 15, 2, 5, gold);
+    rect(c, gx - 1, bodyTop + 20, 2, 7, mix(gold, cloth, 0.35));
+    rect(c, gx - 2, bodyTop + 27, 4, 3, cloth);
+    // 蒂
+    rect(c, gx - 2, bodyTop - 2, 4, 4, mix(herbDry, woodD, 0.42));
+    px(c, gx - 1, bodyTop - 4, mix(herbD, woodD, 0.35), 3);
+    glow(c, gx - 2, bodyTop + 16, 24, warm, 0.12 + 0.12 * warmK, 2.0);
+  }
+
+  /* ================= 1 · 后墙、梁与木地板 ================= */
+  rect(c, 0, 0, W, H, mix(P.woodDark, '#1a130f', 0.35));
+  // 后墙灰泥
+  rect(c, 0, 18, W, 182, wallCol);
+  for (let yy = 20; yy < 200; yy += 2) {
+    for (let xx = 0; xx < W; xx += 2) {
+      const topF = Math.max(0, 1 - (yy - 20) / 50);
+      if (bayer(xx, yy) < topF * 0.36) rect(c, xx, yy, 2, 2, wallShade);
+    }
+  }
+  // 左墙灰泥斑驳
+  {
+    const wr = rng(88);
+    for (let i = 0; i < 12; i++) {
+      const xx = 96 + wr() * 54, yy = 138 + wr() * 36;
+      c.save(); c.globalAlpha = 0.12 + wr() * 0.1;
+      pxEllipse(c, xx, yy, 4 + wr() * 7, 1.4 + wr() * 1.4, wallShade, 1);
+      c.restore();
+    }
+  }
+  // 顶梁
+  beam(c, 0, W, 0, 18, P, { seed: 9, carve: mix(woodD, gold, 0.42) });
+  rect(c, 0, 18, W, 4, mix(woodDD, ink, 0.2));
+  rect(c, 0, 18, W, 1, mix(P.wood, P.woodLight, 0.4));
+  // 梁下小斗拱（柱头）
+  for (const bx of [148, 478]) {
+    fillPoly(c, [[bx - 6, 18], [bx + 8, 18], [bx + 4, 26], [bx - 2, 26]], woodD);
+    rect(c, bx - 6, 18, 14, 2, mix(P.wood, P.woodLight, 0.4));
+  }
+  // 木地板
+  woodFloor(c, 0, 480, 198, 270, P, {
+    seed: 71, rows: 6,
+    base: mix(P.woodDark, P.wood, 0.52),
+    dark: mix(P.woodDark, '#141018', 0.36),
+    light: mix(P.wood, P.woodLight, 0.5),
+  });
+  // 墙脚投影
+  for (let y = 198; y < 210; y += 2) {
+    const f = 1 - (y - 198) / 12;
+    for (let x = 0; x < 480; x += 2) if (bayer(x, y) < f * 0.44) rect(c, x, y, 2, 2, rgba('#100c0e', 0.52));
+  }
+  // 草席（人物立位）
+  (function mat() {
+    const x0 = 102, x1 = 254, y0 = 232, y1 = 270;
+    c.save(); c.globalAlpha = 0.36; rect(c, x0 - 3, y0 + 3, x1 - x0 + 6, y1 - y0, ink); c.restore();
+    rect(c, x0, y0, x1 - x0, y1 - y0, mix('#b6975f', P.dirt, 0.34));
+    for (let y = y0; y < y1; y += 4) {
+      rect(c, x0, y, x1 - x0, 1, mix('#86663c', P.woodDark, 0.32));
+      for (let x = x0 + ((y - y0) / 4 % 2 ? 4 : 0); x < x1; x += 8) rect(c, x, y + 1, 4, 2, rgba(mix('#e6cb94', P.wall, 0.3), 0.4));
+    }
+    for (let x = x0 + 4; x < x1; x += 8) rect(c, x, y0, 1, y1 - y0, rgba('#7a5c34', 0.26));
+    rect(c, x0, y0, x1 - x0, 3, mix(cloth, '#7a3a2c', 0.35));
+    rect(c, x0, y0, x1 - x0, 1, mix(gold, cloth, 0.3));
+    rect(c, x0, y0, 3, y1 - y0, mix(cloth, '#7a3a2c', 0.35));
+    rect(c, x1 - 3, y0, 3, y1 - y0, mix(cloth, '#7a3a2c', 0.35));
+    for (let x = x0 + 5; x < x1 - 2; x += 8) rect(c, x, y0 - 2, 2, 3, mix(gold, cloth, 0.32));
+    c.save(); c.globalAlpha = 0.22; rect(c, x0 + 3, y0 + 4, x1 - x0 - 6, 3, '#3a2a1c'); c.restore();
+  })();
+  // 左侧木护墙板
+  (function wainscot() {
+    rect(c, 0, 178, 154, 22, mix(P.wood, P.woodDark, 0.42));
+    rect(c, 0, 178, 154, 3, mix(P.wood, P.woodLight, 0.42));
+    rect(c, 0, 178, 154, 1, mix(P.wood, P.woodLight, 0.6));
+    rect(c, 0, 196, 154, 4, P.woodDeep);
+    for (let x = 8; x < 154; x += 26) {
+      rect(c, x, 181, 2, 16, P.woodDeep);
+      rect(c, x + 2, 181, 1, 16, rgba(P.woodLight, 0.32));
+    }
+    // 护墙板上的暖光与冷影
+    if (lampOn || warmK) {
+      c.save(); c.globalAlpha = 0.1 + 0.08 * warmK; rect(c, 60, 182, 70, 14, warm); c.restore();
+    }
+  })();
+
+  /* ================= 2 · 左侧花窗（窗外四时与竹影） ================= */
+  (function leftWindow() {
+    const fx = 12, fy = 56, fw = 80, fh = 104;
+    const ox = 18, oy = 62, ow = 68, oh = 92;
+    // 墙面投影
+    c.save(); c.globalAlpha = 0.3; rect(c, fx - 3, fy + 2, fw + 8, fh + 8, '#1a130e'); c.restore();
+    // 窗楣
+    rect(c, 6, 48, 92, 8, woodD);
+    rect(c, 6, 48, 92, 2, mix(P.wood, P.woodLight, 0.5));
+    rect(c, 6, 54, 92, 2, woodDD);
+    fillPoly(c, [[6, 56], [12, 48], [12, 56]], woodDD);
+    fillPoly(c, [[98, 56], [92, 48], [92, 56]], woodDD);
+    pxCircle(c, 50, 51, 2.2, gold, 1);
+    px(c, 49, 50, '#fff0c0', 1);
+    // 外框
+    rect(c, fx, fy, fw, fh, woodD);
+    rect(c, fx, fy, fw, 3, mix(P.wood, P.woodLight, 0.44));
+    rect(c, fx, fy, 3, fh, mix(P.wood, P.woodLight, 0.36));
+    rect(c, fx + fw - 3, fy, 3, fh, woodDD);
+    rect(c, fx, fy + fh - 3, fw, 3, woodDD);
+    // 窗洞外景
+    c.save();
+    c.beginPath(); c.rect(ox, oy, ow, oh); c.clip();
+    // 天空
+    for (let yy = oy; yy < oy + oh; yy += 2) {
+      const f = Math.min(1, (yy - oy) / 64);
+      const idx = Math.min(P.sky.length - 2, Math.floor(f * (P.sky.length - 1)));
+      rect(c, ox, yy, ow, 2, P.sky[idx]);
+      if (bayer(ox + 3, yy) < ((f * (P.sky.length - 1)) % 1) * 0.72) rect(c, ox, yy, ow, 2, P.sky[Math.min(P.sky.length - 1, idx + 1)]);
+    }
+    // 天光 / 月 / 日
+    if (night) {
+      stars(c, 12, 521, P.star, 98, { x0: ox, x1: ox + ow, y0: oy, y1: 98, ex: [68, 80, 12], bright: 0.85 });
+      glow(c, 68, 80, 22, P.moonHalo, 0.42, 2.0);
+      pxCircle(c, 68, 80, 6, P.moon, 1);
+      pxCircle(c, 70, 82, 3, P.moonShade, 1);
+      px(c, 66, 78, lt(P.moon, 0.5), 2);
+    } else if (dusk) {
+      glow(c, 70, 100, 30, '#ffb060', 0.52, 2.0);
+      pxCircle(c, 70, 100, 7, '#ffe0a0', 1);
+      pxCircle(c, 70, 102, 5, '#ffc47a', 1);
+    } else if (!rain) {
+      glow(c, 72, morning ? 92 : 74, 24, P.skyGlow, 0.46, 2.0);
+      pxCircle(c, 72, morning ? 92 : 74, 5, '#fff6d8', 1);
+    }
+    // 远山
+    ridge(c, ox - 4, ox + ow + 4, 128, 18, 531, P.hillFar, { freq: 2.2, rim: mix(P.hillFar, P.skyGlow, 0.5), rimA: 0.45, snow: snow ? P.snow : null, snowA: 0.55 });
+    ridge(c, ox - 4, ox + ow + 4, 136, 12, 533, P.hillMid, { freq: 2.8, snow: snow ? P.snow : null, snowA: 0.4 });
+    // 对屋瓦顶与白墙
+    rect(c, 52, 128, 36, 14, mix(P.wall, P.hillMid, 0.36));
+    rect(c, 52, 128, 36, 2, mix(P.wall, P.hillFar, 0.3));
+    tiledRoof(c, 70, 118, 40, 11, P, { tile: mix(P.roof, P.hillFar, 0.3), dark: mix(P.roofDark, P.hillNear, 0.3), light: mix(P.roofLight, P.hillFar, 0.35), snowCap: snow, snow: P.snow, ornament: false, tipLift: 3, ridgeFrac: 0.56 });
+    if (lampOn || night || dusk) {
+      glow(c, 62, 133, 9, warm, 0.3, 2.0);
+      rect(c, 59, 130, 6, 6, mix(lit, P.litMid, 0.3));
+      rect(c, 62, 130, 1, 6, woodD);
+    } else {
+      rect(c, 59, 130, 6, 6, mix(ink, woodD, 0.35));
+      rect(c, 59, 130, 6, 1, rgba(mix(P.stone, P.skyGlow, 0.3), 0.4));
+    }
+    // 巷中石径
+    rect(c, ox, 142, ow, 12, mix(P.stone, P.hillFar, 0.35));
+    rect(c, ox, 142, ow, 2, mix(P.stone, P.hillMid, 0.4));
+    for (let x = 22; x < 86; x += 11) rect(c, x, 144, 1, 10, rgba(P.stoneDeep, 0.42));
+    for (let i = 0; i < 4; i++) rect(c, 28 + i * 15, 148 + (i % 2) * 2, 8, 1, rgba(P.stoneDark, 0.5));
+    // 竹影
+    const wl = wind ? -7 : 0;
+    const bcols = { dark: mix(P.foliageDark, P.hillNear, 0.34), mid: mix(P.foliage, P.hillMid, 0.3), light: mix(P.foliageLight, P.hillFar, 0.34) };
+    bambooStalk(c, 30, 160, 78, 4, P, { lean: wl, cols: bcols, seed: 21, snow, leafScale: 0.74 });
+    bambooStalk(c, 41, 160, 70, 3.4, P, { lean: wl * 0.8, cols: bcols, seed: 23, snow, leafScale: 0.68 });
+    bambooStalk(c, 50, 160, 88, 3, P, { lean: wl * 0.55, cols: { dark: mix(bcols.dark, P.hillMid, 0.3), mid: mix(bcols.mid, P.hillMid, 0.3), light: mix(bcols.light, P.hillMid, 0.26) }, seed: 25, snow, leafScale: 0.6 });
+    bambooStalk(c, 80, 160, 86, 3, P, { lean: wl * 0.7, cols: bcols, seed: 27, snow, leafScale: 0.62 });
+    // 门外檐下小灯
+    if (lampOn || night) {
+      glow(c, 26, 112, 17, warm, 0.3 * (0.45 + 0.55 * lampK) + 0.08, 2.0);
+      rect(c, 25, 102, 1, 5, woodD);
+      rect(c, 22, 107, 7, 8, mix(cloth, woodD, 0.15));
+      rect(c, 23, 108, 5, 5, mix(lit, P.lanternHi, 0.4));
+      rect(c, 24, 110, 3, 2, '#fff6d8');
+      rect(c, 22, 105, 7, 2, woodD);
+      rect(c, 25, 115, 1, 4, gold);
+    }
+    // 窗内天气
+    if (rain) {
+      drawRain(c, env, { strength: 0.62, x0: ox, x1: ox + ow, y0: oy, y1: oy + oh });
+      c.save(); c.globalAlpha = 0.34;
+      for (let i = 0; i < 5; i++) {
+        const gx = 24 + i * 12;
+        rect(c, gx, 76 + (i % 3) * 9, 1, 12, mix(P.waterHi, '#ffffff', 0.3));
+        rect(c, gx, 91 + (i % 3) * 9, 2, 2, P.waterHi);
+      }
+      c.restore();
+    }
+    if (snow) {
+      drawSnow(c, env, { strength: 0.56, x0: ox, x1: ox + ow, y0: oy, y1: oy + oh });
+      for (let x = ox; x < ox + ow; x += 2) {
+        const hgt = 2 + Math.round(1.4 * Math.sin(x * 0.23) + 1.2 * Math.sin(x * 0.6 + 1));
+        rect(c, x, 154 - hgt, 2, hgt, P.snow);
+      }
+      for (let x = 20; x < 86; x += 2) if (bayer(x, 150) < 0.6) rect(c, x, 150, 2, 3, P.snow);
+    }
+    c.restore();
+    // 卷起的竹帘
+    for (let yy = 62; yy < 71; yy += 2) {
+      rect(c, ox, yy, ow, 2, yy % 4 === 0 ? mix(P.wood, P.woodLight, 0.28) : mix(P.woodDark, P.wood, 0.36));
+      rect(c, ox, yy, ow, 1, rgba(P.woodLight, 0.3));
+    }
+    rect(c, ox, 71, ow, 2, woodDD);
+    rect(c, ox, 71, ow, 1, mix(gold, P.woodLight, 0.3));
+    for (const sx of [30, 74]) {
+      rect(c, sx, 72, 1, 16, mix(gold, P.wood, 0.35));
+      rect(c, sx - 2, 88, 5, 3, mix(gold, cloth, 0.3));
+      rect(c, sx - 1, 91, 3, 4, cloth);
+    }
+    // 窗棂：中竖梃 + 两道横棂 + 角花
+    const bar = woodD, barHi = mix(P.wood, P.woodLight, 0.42), barD = woodDD;
+    rect(c, 50, oy, 3, oh, bar);
+    rect(c, 50, oy, 1, oh, barHi);
+    rect(c, 52, oy, 1, oh, barD);
+    for (const hy of [91, 123]) {
+      rect(c, ox, hy, ow, 3, bar);
+      rect(c, ox, hy, ow, 1, barHi);
+      rect(c, ox, hy + 2, ow, 1, barD);
+    }
+    for (const [bx0, by0] of [[ox + 2, oy + 2], [ox + ow - 6, oy + 2], [ox + 2, oy + oh - 6], [ox + ow - 6, oy + oh - 6]]) {
+      rect(c, bx0, by0, 4, 2, bar);
+      rect(c, bx0, by0, 2, 4, bar);
+      px(c, bx0 + 2, by0 + 2, gold, 1);
+    }
+    line(c, ox + 2, 88, ox + 14, 72, bar, 1);
+    line(c, ox + ow - 3, 88, ox + ow - 15, 72, bar, 1);
+    // 窗台
+    rect(c, 6, 156, 92, 8, mix(P.wood, P.woodDark, 0.3));
+    rect(c, 6, 156, 92, 3, mix(P.wood, P.woodLight, 0.52));
+    rect(c, 6, 156, 92, 1, mix(P.wood, '#fff0d0', 0.42));
+    rect(c, 8, 164, 88, 3, P.woodDeep);
+    fillPoly(c, [[10, 167], [18, 167], [18, 174], [12, 172]], woodD);
+    fillPoly(c, [[94, 167], [86, 167], [86, 174], [92, 172]], woodD);
+    // 窗台小物：青瓷药罐、纸包、药草
+    celadonJar(26, 156, 13, 16, 5, true);
+    for (let i = 0; i < 2; i++) {
+      rect(c, 62 + i, 153 - i * 3, 12, 3, mix(paper, '#f2e6c8', 0.3));
+      rect(c, 62 + i, 153 - i * 3, 12, 1, '#fffaf0');
+      rect(c, 67 + i, 153 - i * 3, 2, 3, mix(cloth, '#c04a30', 0.2));
+    }
+    // 小药草束
+    for (let i = 0; i < 5; i++) {
+      line(c, 80, 155, 76 + i * 2, 144 - (i % 2) * 3, i % 2 ? herb : herbD, 1);
+      px(c, 77 + i * 2, 144 - (i % 2) * 3, herbDry, 2);
+    }
+    rect(c, 78, 154, 6, 2, mix(cloth, '#b8402c', 0.25));
+  })();
+
+  /* ================= 3 · 墙上药草挂轴与小搁板 ================= */
+  (function wallDecor() {
+    // 挂轴
+    const sx = 98, sy = 66, sw = 28, sh = 68;
+    rect(c, sx - 2, sy - 1, sw + 4, 6, mix(woodD, gold, 0.36));
+    rect(c, sx - 2, sy + sh - 5, sw + 4, 6, mix(woodD, gold, 0.36));
+    rect(c, sx + 5, sy - 8, 1, 8, P.woodDeep);
+    rect(c, sx + sw - 6, sy - 8, 1, 8, P.woodDeep);
+    pxCircle(c, sx + 5, sy - 9, 1.5, gold, 1);
+    pxCircle(c, sx + sw - 6, sy - 9, 1.5, gold, 1);
+    c.save(); c.globalAlpha = 0.3; rect(c, sx + 3, sy + 4, sw, sh - 4, '#1a130e'); c.restore();
+    rect(c, sx, sy + 5, sw, sh - 10, paper);
+    rect(c, sx, sy + 5, 1, sh - 10, mix(paper, P.stoneDark, 0.42));
+    rect(c, sx + sw - 1, sy + 5, 1, sh - 10, mix(paper, P.stoneDark, 0.42));
+    rect(c, sx, sy + 5, sw, 2, rgba(P.stoneDark, 0.24));
+    // 画心：药葫芦与药草
+    const tx = sx + 14, ty = sy + 30;
+    const inkC = mix(ink, P.woodDark, 0.25);
+    for (let i = 0; i < 7; i++) {
+      const lx = sx + 4 + i * 3, ly = sy + sh - 14;
+      px(c, lx, ly, herbD, 2);
+      px(c, lx + (i % 2 ? 2 : -1), ly - 2, herb, 2);
+      px(c, lx + 2, ly - 4, herbDry, 2);
+    }
+    // 葫芦
+    pxEllipse(c, tx, ty + 6, 5.4, 5, mix(herbDry, gold, 0.28), 1);
+    pxEllipse(c, tx, ty - 3, 3.4, 3.2, mix(herbDry, gold, 0.34), 1);
+    pxEllipse(c, tx - 1.6, ty + 4, 2.2, 2.4, mix('#f0d8a0', gold, 0.3), 1);
+    px(c, tx - 1, ty - 7, inkC, 2);
+    rect(c, tx - 3, ty + 1, 6, 1, cloth);
+    // 藤蔓与叶
+    line(c, tx, ty - 9, sx + 5, sy + 16, mix(inkC, herbD, 0.3), 1);
+    line(c, sx + 5, sy + 16, sx + 3, sy + 22, mix(inkC, herbD, 0.3), 1);
+    px(c, sx + 8, sy + 15, herb, 2);
+    px(c, sx + 11, sy + 12, herb, 2);
+    px(c, sx + 20, sy + 20, herbD, 2);
+    px(c, sx + 22, sy + 17, herb, 2);
+    // 题款与朱印
+    for (let i = 0; i < 4; i++) px(c, sx + sw - 7, sy + 13 + i * 4, inkC, 1);
+    rect(c, sx + sw - 9, sy + sh - 18, 4, 4, cloth);
+    rect(c, sx + sw - 8, sy + sh - 17, 2, 2, mix('#ffdcb0', cloth, 0.4));
+    // 轴杆
+    rect(c, sx - 4, sy + sh + 1, sw + 8, 3, woodD);
+    rect(c, sx - 4, sy + sh + 1, sw + 8, 1, mix(P.wood, P.woodLight, 0.45));
+    rect(c, sx - 5, sy + sh, 3, 5, gold);
+    rect(c, sx + sw + 2, sy + sh, 3, 5, gold);
+    // 小搁板（墙中）
+    const shx0 = 94, shx1 = 138, shy = 160;
+    c.save(); c.globalAlpha = 0.3; rect(c, shx0 + 2, shy + 7, shx1 - shx0, 4, '#1a130e'); c.restore();
+    rect(c, shx0, shy, shx1 - shx0, 5, mix(P.wood, P.woodDark, 0.24));
+    rect(c, shx0, shy, shx1 - shx0, 2, mix(P.wood, P.woodLight, 0.5));
+    rect(c, shx0, shy + 5, shx1 - shx0, 2, P.woodDeep);
+    fillPoly(c, [[shx0 + 4, shy + 7], [shx0 + 12, shy + 7], [shx0 + 8, shy + 15]], woodD);
+    fillPoly(c, [[shx1 - 4, shy + 7], [shx1 - 12, shy + 7], [shx1 - 8, shy + 15]], woodD);
+    celadonJar(104, shy, 10, 13, 41, false);
+    celadonJar(117, shy, 9, 10, 42, true);
+    for (let i = 0; i < 2; i++) {
+      rect(c, 128, shy - 4 - i * 3, 8, 3, mix(paper, '#f2e6c8', 0.3));
+      rect(c, 128, shy - 4 - i * 3, 8, 1, '#fffaf0');
+      rect(c, 131, shy - 4 - i * 3, 2, 3, mix(cloth, '#c04a30', 0.2));
+    }
+    // 挂着的药囊
+    rect(c, 133, 122, 1, 10, P.woodDeep);
+    pxEllipse(c, 133, 138, 5, 6, mix(cloth, P.foliageDark, 0.35), 1);
+    pxEllipse(c, 132, 136, 2.4, 2.6, mix(cloth, '#e8a070', 0.3), 1);
+    rect(c, 130, 131, 6, 2, gold);
+    rect(c, 133, 144, 1, 5, gold);
+  })();
+
+  /* ================= 4 · 整墙百子柜 ================= */
+  (function cabinet() {
+    c.save(); c.globalAlpha = 0.36; rect(c, 158, 194, 324, 6, '#100c0e'); c.restore();
+    // 顶檐
+    rect(c, 154, 50, 326, 10, woodDD);
+    rect(c, 154, 50, 326, 2, mix(P.wood, P.woodLight, 0.42));
+    rect(c, 154, 58, 326, 2, P.woodDeep);
+    // 雕花檐带
+    for (let x = 160; x < 474; x += 12) {
+      rect(c, x, 54, 7, 2, mix(woodD, gold, 0.28));
+      px(c, x + 8, 54, mix(P.woodLight, gold, 0.3), 2);
+    }
+    // 侧柱、上框、底框
+    rect(c, 154, 60, 10, 138, woodD);
+    rect(c, 154, 60, 2, 138, mix(P.wood, P.woodLight, 0.38));
+    rect(c, 468, 60, 12, 138, woodD);
+    rect(c, 468, 60, 2, 138, woodDD);
+    rect(c, 154, 60, 326, 6, woodD);
+    rect(c, 154, 60, 326, 2, mix(P.wood, P.woodLight, 0.32));
+    rect(c, 154, 188, 326, 10, woodDD);
+    rect(c, 154, 188, 326, 2, mix(P.wood, P.woodLight, 0.3));
+    // 柜内底板
+    rect(c, 164, 66, 304, 123, mix(woodDD, '#160e0a', 0.35));
+    // 抽屉阵：14 列 × 7 行
+    const dx0 = 166, dy0 = 68, dw = 19, dh = 15, cw = 22, ch = 17;
+    const special = { 33: 'open', 34: 'herb', 51: 'paper', 65: 'open', 87: 'herb', 93: 'red', 18: 'paper', 76: 'red' };
+    for (let row = 0; row < 7; row++) {
+      for (let col = 0; col < 14; col++) {
+        const x = dx0 + col * cw, y = dy0 + row * ch;
+        const id = row * 14 + col;
+        const rr = rng(7000 + id * 13);
+        const lightLR = 0.1 + (col / 13) * 0.32 + (1 - row / 6) * 0.1;
+        let face = mix(drawerB, drawerA, rr() * 0.55);
+        face = mix(face, mix(drawerA, warm, 0.34), lightLR * 0.46);
+        face = mix(face, drawerD, rr() * 0.12);
+        const sp = special[id];
+        let oy = 0;
+        if (sp === 'open' || sp === 'herb') {
+          rect(c, x, y, dw, 5, mix('#120b09', ink, 0.3));
+          oy = 2;
+          if (sp === 'herb') {
+            for (let k = 0; k < 6; k++) {
+              const hx = x + 3 + k * 2.3, hy = y - 2 - (k % 3) * 2;
+              rect(c, hx, hy, 2, 6 + (k % 2) * 2, k % 2 ? herb : herbD);
+              px(c, hx + (k % 2 ? 2 : -1), hy - 1, herbDry, 2);
+            }
+            rect(c, x + 6, y - 6, 6, 2, mix(herbDry, gold, 0.22));
+          }
+          // 垂下的药签
+          rect(c, x + dw - 8, y - 2 + (sp === 'open' ? 5 : 0), 4, 6, paper);
+          rect(c, x + dw - 7, y + (sp === 'open' ? 8 : 0), 2, 1, ink);
+          if (sp === 'open') rect(c, x + dw - 7, y + 4, 2, 2, mix(cloth, '#c04a30', 0.2));
+        } else if (sp === 'paper' || sp === 'red') {
+          // 半开的药抽屉与垂签
+          rect(c, x, y, dw, 2, mix('#120b09', ink, 0.3));
+          oy = 1;
+          rect(c, x + dw - 8, y + 4, 4, 6, sp === 'red' ? mix(cloth, '#c84a30', 0.22) : paper);
+        }
+        // 抽屉面
+        rect(c, x + 1, y + oy, dw - 2, dh - 1, face);
+        rect(c, x + 1, y + oy, dw - 2, 1, mix(face, drawerHi, 0.52));
+        rect(c, x + 1, y + oy, 1, dh - 1, mix(face, drawerHi, 0.28));
+        rect(c, x + 2, y + oy + dh - 2, dw - 3, 1, mix(face, drawerD, 0.72));
+        rect(c, x + dw - 2, y + oy, 1, dh - 1, mix(face, drawerD, 0.6));
+        // 纸签
+        const labelStyle = rr();
+        const lx = x + 3, ly = y + oy + 3;
+        if (labelStyle < 0.15) {
+          rect(c, lx, ly, 6, 5, mix(cloth, '#d8503a', 0.2));
+          rect(c, lx + 1, ly + 1, 4, 1, '#ffe6c0');
+          px(c, lx + 2, ly + 3, '#ffe6c0', 1);
+          px(c, lx + 4, ly + 3, '#ffe6c0', 1);
+        } else {
+          rect(c, lx, ly, 6, 5, mix(paper, '#f4e8cc', 0.35));
+          rect(c, lx, ly, 6, 1, '#fffaf0');
+          rect(c, lx + 1, ly + 1, 3 + Math.round(rr() * 2), 1, mix(woodDD, ink, 0.2));
+          if (rr() < 0.62) rect(c, lx + 1, ly + 3, 2 + Math.round(rr() * 2), 1, mix(woodDD, ink, 0.25));
+          px(c, lx + 4, ly + 3, mix(cloth, '#c04a30', 0.2), 1);
+        }
+        // 铜环
+        const rx = x + dw - 5, ry = y + oy + 9;
+        rect(c, rx - 2, ry - 4, 4, 2, bronzeD);
+        pxCircle(c, rx, ry, 2.6, bronze, 1);
+        pxCircle(c, rx, ry, 1.2, mix(face, ink, 0.42), 1);
+        px(c, rx - 2, ry - 2, bronzeHi, 1);
+        // 局部受光
+        c.save(); c.globalAlpha = 0.1 + lightLR * 0.1; rect(c, x + 1, y + oy, dw - 2, 1, '#ffe6b8'); c.restore();
+      }
+    }
+    // 横向分隔压条
+    for (const yy of [100, 134, 168]) {
+      rect(c, 166, yy, 300, 2, mix(woodD, woodDD, 0.35));
+      rect(c, 166, yy, 300, 1, rgba(mix(P.wood, P.woodLight, 0.4), 0.6));
+    }
+    // 柜面整体受光：灯暖 + 窗冷
+    glow(c, 330, 84, 126, warm, 0.13 + 0.1 * warmK, 2.0);
+    glow(c, 190, 118, 82, day ? P.skyGlow : '#b9c6d8', day ? 0.12 : 0.09, 2.0);
+    // 柜底阴影
+    for (let y = 190; y < 198; y += 2) {
+      c.save(); c.globalAlpha = 0.22 * ((y - 188) / 8); rect(c, 156, y, 324, 2, '#0c0808'); c.restore();
+    }
+    // 柜顶陈设
+    celadonJar(175, 50, 16, 19, 31, false);
+    celadonJar(193, 50, 12, 25, 32, true);
+    for (let i = 0; i < 3; i++) {
+      const hy = 48 - i * 4;
+      rect(c, 205 + (i % 2), hy, 14, 4, i % 2 ? mix(paper, P.woodDark, 0.16) : mix(paper, '#f6ead0', 0.3));
+      rect(c, 205 + (i % 2), hy, 14, 1, '#fffaf0');
+      rect(c, 210 + (i % 2), hy, 4, 4, mix(cloth, P.woodDark, 0.16));
+    }
+    incenseBurner(c, 228, 50, 0.46, P, { lit: true, smoke: true, glowAmt: 0.3 + 0.2 * warmK, seed: 7 });
+    celadonJar(380, 50, 17, 21, 33, false);
+    celadonJar(397, 50, 12, 15, 34, true);
+    for (let i = 0; i < 2; i++) {
+      rect(c, 424, 46 - i * 4, 13, 4, mix(paper, '#f2e6c8', 0.35));
+      rect(c, 424, 46 - i * 4, 13, 1, '#fffaf0');
+      rect(c, 429, 46 - i * 4, 3, 4, mix(cloth, '#c04a30', 0.2));
+    }
+    celadonJar(464, 50, 13, 20, 35, true);
+  })();
+
+  /* ================= 5 · 回春堂匾、吊灯、药草束与葫芦 ================= */
+  (function plaque() {
+    const px0 = 240, py0 = 6, pw = 128, ph = 52;
+    glow(c, 304, 34, 66, warm, 0.16 + 0.12 * warmK, 2.0);
+    c.save(); c.globalAlpha = 0.4; rect(c, px0 + 3, py0 + 4, pw, ph, '#0a0708'); c.restore();
+    rect(c, px0, py0, pw, ph, woodDD);
+    rect(c, px0, py0, pw, 3, mix(P.wood, P.woodLight, 0.4));
+    rect(c, px0, py0, 3, ph, mix(P.wood, P.woodLight, 0.32));
+    rect(c, px0 + pw - 3, py0, 3, ph, P.woodDeep);
+    rect(c, px0, py0 + ph - 3, pw, 3, P.woodDeep);
+    // 金边与匾心
+    rect(c, px0 + 5, py0 + 5, pw - 10, ph - 10, mix(gold, '#b8843e', 0.46));
+    rect(c, px0 + 7, py0 + 7, pw - 14, ph - 14, mix('#241712', P.woodDeep, 0.22));
+    // 四角云纹
+    for (const [ax, ay] of [[px0 + 9, py0 + 9], [px0 + pw - 16, py0 + 9], [px0 + 9, py0 + ph - 16], [px0 + pw - 16, py0 + ph - 16]]) {
+      rect(c, ax, ay, 6, 2, rgba(gold, 0.55));
+      rect(c, ax, ay, 2, 6, rgba(gold, 0.55));
+      px(c, ax + 3, ay + 3, rgba(gold, 0.42), 2);
+    }
+    // 「回春堂」三字
+    for (const [ch, gx] of [['回', 249], ['春', 288], ['堂', 327]]) {
+      pixelGlyph(c, gx + 2, 17, ch, rgba('#0a0707', 0.72), 2);
+      pixelGlyph(c, gx, 15, ch, glyphGold, 2);
+    }
+    // 匾额受光与铜钉
+    rect(c, px0 + 3, py0 + 3, pw - 6, 1, rgba('#ffe6b8', 0.5));
+    for (const [sx, sy] of [[px0 + 6, py0 + 6], [px0 + pw - 9, py0 + 6], [px0 + 6, py0 + ph - 9], [px0 + pw - 9, py0 + ph - 9]]) {
+      pxCircle(c, sx, sy, 1.8, gold, 1);
+    }
+    // 挂链
+    rect(c, 262, 0, 1, 8, mix(P.woodDark, gold, 0.3));
+    rect(c, 346, 0, 1, 8, mix(P.woodDark, gold, 0.3));
+  })();
+  // 吊灯两盏（长明暖灯）
+  for (const [lx, ly, sd] of [[196, 29, 1], [386, 29, 2]]) {
+    lantern(c, lx, ly, 14, 18, P, { lit: true, glowAmt: 0.4 + 0.42 * warmK, string: 8, sway: wind ? 1 : 0, seed: 110 + sd });
+  }
+  // 挂着的药草束
+  herbBundle(102, 19, 34, 101, 0.28);
+  herbBundle(116, 19, 40, 103, 0.52);
+  herbBundle(130, 19, 28, 105, 0.2);
+  herbBundle(414, 19, 34, 107, 0.42);
+  herbBundle(470, 19, 28, 109, 0.55);
+  // 葫芦
+  hangingGourd(450, 20, 62);
+
+  /* ================= 6 · 柜台、掌柜与台面药具 ================= */
+  (function counter() {
+    const x0 = 238, x1 = 450, topY = 202;
+    // 柜台落地影
+    c.save(); c.globalAlpha = 0.4; rect(c, x0 + 4, 252, x1 - x0 - 2, 9, ink); c.restore();
+    // 掌柜（柜台后，只露上半身）
+    (function keeper() {
+      const kx = 430;
+      fillPoly(c, [[kx - 15, 204], [kx - 12, 193], [kx - 6, 188], [kx + 6, 188], [kx + 12, 193], [kx + 15, 204]], mix(jade, woodD, 0.35));
+      fillPoly(c, [[kx - 12, 203], [kx - 9, 193], [kx - 3, 190], [kx - 4, 203]], mix(jade, '#d4e2cc', 0.25));
+      fillPoly(c, [[kx - 5, 189], [kx, 195], [kx + 5, 189], [kx + 4, 200], [kx + 1, 197], [kx, 199], [kx - 1, 197], [kx - 4, 200]], mix(paper, P.wallShade, 0.16));
+      rect(c, kx - 1, 195, 2, 9, mix(jade, woodD, 0.3));
+      rect(c, kx - 3, 183, 6, 6, mix('#d9b48c', P.wallShade, 0.25));
+      pxCircle(c, kx, 178, 7, mix('#e2bd94', P.wallShade, 0.2), 1);
+      pxEllipse(c, kx - 2, 175, 3, 2.4, mix('#f2d2ac', P.wallShade, 0.12), 1);
+      // 发与方巾
+      rect(c, kx - 7, 170, 14, 5, mix(ink, woodD, 0.28));
+      rect(c, kx - 8, 173, 16, 4, mix(ink, woodD, 0.28));
+      rect(c, kx - 4, 166, 8, 5, mix(ink, woodD, 0.28));
+      rect(c, kx - 4, 166, 8, 2, mix(woodD, gold, 0.34));
+      rect(c, kx - 5, 169, 10, 2, mix(ink, woodD, 0.24));
+      rect(c, kx - 1, 166, 2, 2, gold);
+      // 眉、眼、须
+      rect(c, kx - 5, 176, 4, 1, mix(ink, woodD, 0.35));
+      rect(c, kx + 1, 176, 4, 1, mix(ink, woodD, 0.35));
+      px(c, kx - 4, 178, ink, 2);
+      px(c, kx + 2, 178, ink, 2);
+      rect(c, kx - 2, 183, 4, 2, mix('#c99a78', P.wallShade, 0.2));
+      rect(c, kx - 3, 185, 6, 3, mix(P.wall, P.stone, 0.45));
+      rect(c, kx - 2, 188, 4, 2, mix(P.wall, P.stone, 0.5));
+      px(c, kx - 5, 177, mix('#ffe8c8', '#ffffff', 0.25), 1);
+      // 手
+      rect(c, kx - 15, 197, 5, 5, mix(jade, woodD, 0.25));
+      rect(c, kx - 15, 199, 5, 3, mix('#d9b48c', P.wallShade, 0.22));
+      rect(c, kx + 10, 197, 5, 5, mix(jade, woodD, 0.25));
+      rect(c, kx + 10, 199, 5, 3, mix('#d9b48c', P.wallShade, 0.22));
+    })();
+    // 柜体
+    rect(c, x0, topY, x1 - x0, 6, mix(P.wood, P.woodLight, 0.34));
+    rect(c, x0, topY, x1 - x0, 2, mix(P.wood, '#fff0d0', 0.42));
+    rect(c, x0, topY + 6, x1 - x0, 3, P.woodDeep);
+    rect(c, x0 - 2, topY, 2, 9, P.woodDeep);
+    rect(c, x1, topY, 2, 9, P.woodDeep);
+    // 前脸
+    rect(c, x0 + 2, topY + 9, x1 - x0 - 4, 39, mix(P.wood, P.woodDark, 0.5));
+    // 牙板（小齿纹）
+    for (let xx = x0 + 8; xx < x1 - 8; xx += 9) {
+      rect(c, xx, topY + 9, 5, 3, mix(P.woodDark, woodDD, 0.3));
+      rect(c, xx, topY + 9, 5, 1, rgba(P.woodLight, 0.3));
+    }
+    // 三块镶板
+    const panels = [[247, 50], [305, 78], [391, 49]];
+    for (const [px0, pw] of panels) {
+      rect(c, px0, 217, pw, 28, mix(P.woodDark, '#2c1c16', 0.3));
+      rect(c, px0, 217, pw, 2, mix(P.wood, P.woodLight, 0.28));
+      rect(c, px0, 217, 2, 28, mix(P.wood, P.woodLight, 0.24));
+      rect(c, px0 + pw - 2, 217, 2, 28, P.woodDeep);
+      rect(c, px0 + 2, 243, pw - 4, 2, P.woodDeep);
+      // 角花
+      for (const [ax, ay, adx, ady] of [[px0 + 4, 221, 1, 1], [px0 + pw - 7, 221, -1, 1], [px0 + 4, 240, 1, -1], [px0 + pw - 7, 240, -1, -1]]) {
+        rect(c, adx > 0 ? ax : ax, ay, 3, 1, rgba(gold, 0.34));
+        rect(c, ax, ady > 0 ? ay : ay, 1, 3, rgba(gold, 0.34));
+      }
+    }
+    // 左/右镶板云纹
+    for (const cx0 of [272, 415]) {
+      fillPoly(c, [[cx0, 223], [cx0 + 13, 231], [cx0, 239], [cx0 - 13, 231]], rgba(gold, 0.14), 1);
+      fillPoly(c, [[cx0, 226], [cx0 + 7, 231], [cx0, 236], [cx0 - 7, 231]], mix(P.woodDark, gold, 0.28), 1);
+      pxCircle(c, cx0, 231, 2, gold, 1);
+      rect(c, cx0 - 17, 230, 3, 2, rgba(gold, 0.42));
+      rect(c, cx0 + 14, 230, 3, 2, rgba(gold, 0.42));
+    }
+    // 台脚与踢脚
+    rect(c, x0 + 4, 250, x1 - x0 - 8, 7, woodDD);
+    rect(c, x0 + 4, 250, x1 - x0 - 8, 2, mix(P.wood, P.woodLight, 0.3));
+    rect(c, x0 + 6, 256, 10, 4, woodD);
+    rect(c, x1 - 16, 256, 10, 4, woodD);
+    // 柜台前「药」字布幌
+    (function clothSign() {
+      const sx = 323, sy = 209, sw = 42, sh = 42;
+      c.save(); c.globalAlpha = 0.34; rect(c, sx + 3, sy + 4, sw, sh, '#0a0708'); c.restore();
+      rect(c, sx, sy, sw, sh, mix(cloth, '#9a3528', 0.22));
+      rect(c, sx, sy, sw, 2, mix(gold, '#ffe2ac', 0.3));
+      rect(c, sx, sy, 2, sh, mix(clothD, '#3a1414', 0.3));
+      rect(c, sx + sw - 2, sy, 2, sh, mix(clothD, '#3a1414', 0.3));
+      rect(c, sx + 2, sy + 3, sw - 4, 1, rgba(gold, 0.5));
+      for (let xx = sx + 5; xx < sx + sw - 3; xx += 6) rect(c, xx, sy + sh - 5, 2, 3, mix(gold, cloth, 0.35));
+      // 药字
+      pixelGlyph(c, sx + 5, sy + 5, '药', rgba('#0a0707', 0.55), 2);
+      pixelGlyph(c, sx + 4, sy + 4, '药', mix('#ffe8be', gold, 0.24), 2);
+      // 底边流苏
+      for (let xx = sx + 4; xx < sx + sw - 2; xx += 7) rect(c, xx, sy + sh, 2, 4, mix(gold, cloth, 0.3));
+    })();
+    // 台面小物：药方纸、算盘
+    // 药方纸叠
+    for (let i = 0; i < 3; i++) {
+      rect(c, 250 + (i % 2) * 2, 197 - i * 2, 16, 3, mix(paper, '#f4e8cc', 0.3));
+      rect(c, 250 + (i % 2) * 2, 197 - i * 2, 16, 1, '#fffaf0');
+      rect(c, 253 + (i % 2) * 2, 198 - i * 2, 6, 1, mix(woodDD, ink, 0.25));
+    }
+    rect(c, 263, 191, 4, 4, cloth);
+    px(c, 264, 192, '#ffdcb0', 1);
+    line(c, 266, 200, 278, 189, woodD, 2);
+    px(c, 278, 188, paper, 2);
+    // 算盘
+    (function abacus() {
+      const ax = 280, ay = 187, aw = 30, ah = 14;
+      c.save(); c.globalAlpha = 0.3; rect(c, ax + 2, ay + 2, aw, ah, '#0a0708'); c.restore();
+      rect(c, ax, ay, aw, ah, mix(woodD, '#3a2214', 0.3));
+      rect(c, ax, ay, aw, 2, mix(P.wood, P.woodLight, 0.42));
+      rect(c, ax, ay, 2, ah, mix(P.wood, P.woodLight, 0.3));
+      rect(c, ax + aw - 2, ay, 2, ah, woodDD);
+      rect(c, ax, ay + ah - 2, aw, 2, woodDD);
+      // 框内
+      rect(c, ax + 3, ay + 3, aw - 6, ah - 6, mix('#2a1a14', woodDD, 0.25));
+      // 横梁
+      rect(c, ax + 2, ay + 5, aw - 4, 2, mix(P.wood, P.woodDark, 0.25));
+      // 档与珠
+      for (let i = 0; i < 7; i++) {
+        const rx = ax + 5 + i * 3.4;
+        rect(c, rx, ay + 3, 1, ah - 6, mix(gold, P.woodDark, 0.42));
+        const up = (i * 3 + 1) % 2;
+        const hi = (i * 5 + 2) % 3;
+        for (let k = 0; k < 2; k++) {
+          const by = up ? ay + 3 + k * 3 : ay + 8 - k * 3;
+          pxCircle(c, rx, by, 1.8, k === 0 ? mix(clothD, '#7a2e24', 0.25) : mix(cloth, '#d0502e', 0.2), 1);
+          px(c, rx - 1, by - 1, '#ffc8a0', 1);
+        }
+        for (let k = 0; k < 4; k++) {
+          const by = ay + 9 + k * 2.4 - hi * 2;
+          pxCircle(c, rx, by, 1.6, k === 0 ? mix(clothD, '#7a2e24', 0.25) : mix(cloth, '#d0502e', 0.2), 1);
+          if (k === 0) px(c, rx - 1, by - 1, '#ffc8a0', 1);
+        }
+      }
+    })();
+    // 戥子（小铜秤）
+    (function daiZi() {
+      const sx = 318, sy = 201;
+      rect(c, sx - 6, sy - 2, 12, 2, mix(bronzeD, woodD, 0.35));
+      rect(c, sx - 4, sy - 4, 8, 2, bronze);
+      rect(c, sx - 1, sy - 12, 2, 9, bronze);
+      px(c, sx - 2, sy - 9, bronzeHi, 1);
+      line(c, sx - 14, sy - 13, sx + 12, sy - 17, bronze, 2);
+      px(c, sx - 16, sy - 13, bronzeHi, 2);
+      // 秤盘
+      for (let i = 0; i < 3; i++) line(c, sx - 12 + i * 3, sy - 13, sx - 13 + i * 2, sy - 7, bronzeD, 1);
+      pxEllipse(c, sx - 12, sy - 6, 6, 2.2, bronze, 1);
+      pxEllipse(c, sx - 12, sy - 6, 4, 1.2, bronzeHi, 1);
+      // 秤砣
+      rect(c, sx + 7, sy - 16, 4, 4, bronzeD);
+      rect(c, sx + 7, sy - 16, 4, 1, bronzeHi);
+      rect(c, sx + 8, sy - 19, 2, 3, mix(cloth, '#b8402c', 0.25));
+      // 底座小抽屉
+      px(c, sx - 2, sy - 4, mix(cloth, '#c04a30', 0.2), 2);
+    })();
+    // 青瓷药罐两只
+    celadonJar(341, 202, 15, 19, 36, true);
+    celadonJar(355, 202, 12, 13, 37, false);
+    // 药臼与药杵
+    (function mortar() {
+      const mx = 372, mb = 202;
+      pxEllipse(c, mx, mb - 1, 11, 3, mix(P.stoneDark, woodD, 0.3), 1);
+      for (let r = 0; r < 9; r++) {
+        const t = r / 8;
+        const hw = 10 * (0.62 + 0.38 * Math.sin(Math.PI * Math.min(1, t * 0.86 + 0.14)));
+        rect(c, mx - hw, mb - 10 + r, hw * 2, 1, mix('#c9c2ae', P.stone, 0.42));
+        rect(c, mx - hw, mb - 10 + r, Math.max(1, hw * 0.34), 1, mix('#f0ead8', P.stone, 0.3));
+        rect(c, mx + hw - Math.max(1, hw * 0.34), mb - 10 + r, Math.max(1, hw * 0.34), 1, mix('#8f8a7c', P.stoneDark, 0.3));
+      }
+      pxEllipse(c, mx, mb - 10, 10, 3, mix('#6a6a58', herbD, 0.35), 1);
+      pxEllipse(c, mx, mb - 10, 8, 2.2, mix(herbD, '#5a5a44', 0.35), 1);
+      for (let i = 0; i < 4; i++) px(c, mx - 5 + i * 3, mb - 11 - (i % 2), herb, 2);
+      // 药杵
+      line(c, mx + 3, mb - 10, mx + 12, mb - 25, mix(P.wood, P.woodLight, 0.28), 3);
+      line(c, mx + 3, mb - 10, mx + 12, mb - 25, P.woodDark, 1);
+      pxCircle(c, mx + 13, mb - 26, 2.6, mix(P.wood, P.woodLight, 0.32), 1);
+      px(c, mx + 12, mb - 28, '#ffe8c0', 1);
+    })();
+    // 纸包与药签
+    for (let i = 0; i < 3; i++) {
+      const px0 = 390 + (i % 2), py0 = 200 - i * 3;
+      rect(c, px0, py0 - 2, 13, 4, mix(paper, '#f2e6c8', 0.32));
+      rect(c, px0, py0 - 2, 13, 1, '#fffaf0');
+      rect(c, px0 + 5, py0 - 2, 2, 4, mix(cloth, '#c04a30', 0.24));
+      px(c, px0 + 2, py0, mix(woodDD, ink, 0.25), 1);
+    }
+    // 小铜油灯（长明）
+    (function oilLamp() {
+      const lx = 408, lb = 202;
+      rect(c, lx - 6, lb - 2, 12, 2, bronzeD);
+      rect(c, lx - 4, lb - 4, 8, 2, bronze);
+      rect(c, lx - 1, lb - 11, 2, 8, bronze);
+      px(c, lx - 2, lb - 9, bronzeHi, 1);
+      pxEllipse(c, lx, lb - 12, 6, 2.6, bronze, 1);
+      pxEllipse(c, lx, lb - 12, 4, 1.6, bronzeHi, 1);
+      glow(c, lx, lb - 20, 44, warm, 0.3 + 0.26 * warmK, 2.0);
+      glow(c, lx, lb - 18, 16, fire, 0.36 + 0.22 * warmK, 1.8);
+      rect(c, lx - 1, lb - 19, 2, 5, '#ffe9a8');
+      rect(c, lx - 1, lb - 22, 1, 4, '#ffd070');
+      px(c, lx, lb - 23, '#ff9a4a', 2);
+      px(c, lx - 2, lb - 18, '#fff6d8', 1);
+      px(c, lx + 2, lb - 20, '#fff0b8', 1);
+    })();
+    // 摊开的账本与笔（掌柜手边）
+    fillPoly(c, [[420, 202], [444, 201], [445, 196], [421, 196]], mix(paper, '#f6ead0', 0.35));
+    rect(c, 421, 196, 24, 1, '#fffaf0');
+    rect(c, 432, 196, 1, 6, mix(woodD, P.stoneDark, 0.4));
+    for (let i = 0; i < 4; i++) { px(c, 423 + i * 4, 198, mix(woodDD, ink, 0.3), 2); px(c, 423 + i * 4, 200, mix(woodDD, ink, 0.31), 2); }
+    line(c, 439, 196, 447, 189, woodD, 2);
+    px(c, 447, 188, paper, 2);
+    px(c, 448, 187, mix(ink, woodD, 0.3), 1);
+  })();
+
+  /* ================= 7 · 左前景：泥炉煎药与切药案 ================= */
+  (function brewCorner() {
+    // 炉火映地
+    if (warmK) glow(c, 34, 254, 66, fire, 0.24 + 0.12 * warmK, 2.0, 1.2, 0.6);
+    // 泥炉（红泥小炉，炉膛透亮）
+    const stX = 32, stB = 268, stT = 240;
+    c.save(); c.globalAlpha = 0.4; pxEllipse(c, stX, 268, 23, 5, ink, 1); c.restore();
+    fillPoly(c, [[stX - 16, stB], [stX - 12, stT], [stX - 10, stT - 3], [stX + 10, stT - 3], [stX + 12, stT], [stX + 16, stB]], mix('#b0603c', woodD, 0.14));
+    fillPoly(c, [[stX - 15, stB], [stX - 12, stT + 6], [stX - 8, stT + 6], [stX - 10, stB]], mix('#d98856', woodD, 0.08));
+    fillPoly(c, [[stX + 12, stB], [stX + 9, stT + 4], [stX + 12, stT], [stX + 16, stB]], mix('#7a3e2a', woodD, 0.22));
+    fillPoly(c, [[stX - 12, stT], [stX + 12, stT], [stX + 10, stT + 4], [stX - 10, stT + 4]], mix('#e09a62', woodD, 0.08));
+    rect(c, stX - 14, stB - 3, 28, 3, mix('#6a3a26', woodD, 0.2));
+    // 炉身砖缝
+    for (let yy = stT + 8; yy < stB - 4; yy += 7) {
+      rect(c, stX - 14, yy, 28, 1, rgba('#5a2e20', 0.4));
+      for (let xx = stX - 10 + ((yy / 7) % 2) * 6; xx < stX + 12; xx += 12) rect(c, xx, yy, 1, 6, rgba('#5a2e20', 0.3));
+    }
+    // 炉口与火
+    rect(c, stX - 8, 250, 16, 11, mix(ink, '#3a1c18', 0.28));
+    rect(c, stX - 6, 255, 12, 6, mix(fire, '#ffd070', 0.22));
+    rect(c, stX - 4, 253, 8, 5, '#ffb050');
+    rect(c, stX - 2, 254, 4, 4, '#ffe9a8');
+    rect(c, stX - 1, 255, 2, 3, '#fffbe0');
+    rect(c, stX - 11, 248, 22, 3, mix('#d98856', woodD, 0.06));
+    rect(c, stX - 9, 248, 18, 1, mix('#ffc890', woodD, 0.06));
+    glow(c, stX, 256, 36, fire, 0.42 + 0.2 * warmK, 2.0);
+    glow(c, stX, 258, 16, warm, 0.4 + 0.18 * warmK, 1.8);
+    // 炭火小块
+    for (const [cx, cy] of [[stX - 5, 264], [stX + 2, 265], [stX + 6, 263]]) {
+      px(c, cx, cy, '#ffb050', 2);
+      px(c, cx, cy, '#ffe9a8', 1);
+    }
+    // 药罐（红陶砂锅，受火暖光）
+    const potB = stT - 2, potX = stX;
+    c.save(); c.globalAlpha = 0.35; pxEllipse(c, potX + 2, potB + 2, 15, 4, '#0a0707', 1); c.restore();
+    fillPoly(c, [[potX - 15, potB - 13], [potX - 17, potB - 4], [potX - 12, potB + 1], [potX + 12, potB + 1], [potX + 17, potB - 4], [potX + 15, potB - 13]], mix('#a85c38', woodD, 0.16));
+    // 锅身受光
+    fillPoly(c, [[potX - 15, potB - 13], [potX - 14, potB - 4], [potX - 10, potB], [potX - 2, potB], [potX - 3, potB - 13]], mix('#d08a56', '#f0b47a', 0.22));
+    fillPoly(c, [[potX + 8, potB - 12], [potX + 13, potB - 10], [potX + 14, potB - 4], [potX + 9, potB], [potX + 6, potB - 1]], mix('#7a3e2a', woodD, 0.22));
+    pxEllipse(c, potX, potB - 13, 15, 5, mix('#c27a48', '#e09a62', 0.25), 1);
+    pxEllipse(c, potX - 2, potB - 14, 11, 3.2, mix('#f0c088', '#ffe0b0', 0.25), 1);
+    pxEllipse(c, potX, potB - 14, 8, 2, mix('#6a3a28', woodDD, 0.25), 1);
+    // 锅盖（微掀，露出热气）
+    pxEllipse(c, potX - 1, potB - 18, 11, 4, mix('#b0643c', woodD, 0.12), 1);
+    pxEllipse(c, potX - 4, potB - 19, 5, 2, mix('#f0b47a', '#ffe0b0', 0.25), 1);
+    rect(c, potX - 2, potB - 24, 4, 4, mix('#8a4a30', woodD, 0.18));
+    pxCircle(c, potX, potB - 25, 2.2, mix(gold, woodD, 0.2), 1);
+    px(c, potX - 1, potB - 26, '#ffe8b8', 1);
+    // 壶嘴与提梁
+    fillPoly(c, [[potX - 16, potB - 11], [potX - 24, potB - 15], [potX - 25, potB - 12], [potX - 17, potB - 7]], mix('#b0643c', woodD, 0.16));
+    rect(c, potX - 26, potB - 15, 3, 3, mix('#8a4a30', woodD, 0.22));
+    for (let i = 0; i <= 12; i++) {
+      const a = Math.PI * (i / 12);
+      px(c, potX + Math.cos(a) * 15, potB - 16 - Math.sin(a) * 11, mix(P.woodDark, '#5a3020', 0.25), 2);
+    }
+    // 锅耳
+    pxEllipse(c, potX - 17, potB - 13, 2.6, 3.4, mix(P.woodDark, '#5a3020', 0.2), 1);
+    pxEllipse(c, potX + 17, potB - 13, 2.6, 3.4, mix(P.woodDark, '#5a3020', 0.2), 1);
+    // 炉边药渣与蒲扇
+    for (let i = 0; i < 7; i++) px(c, 48 + i * 2, 264 - (i % 3), i % 2 ? herbD : herbDry, 2);
+    // 切药案（矮桌）
+    const tx0 = 58, tx1 = 110, tTop = 214;
+    c.save(); c.globalAlpha = 0.34; rect(c, tx0 + 2, 264, tx1 - tx0, 6, ink); c.restore();
+    rect(c, tx0 + 6, tTop + 5, 5, 46, woodD);
+    rect(c, tx0 + 6, tTop + 5, 2, 46, mix(P.wood, P.woodLight, 0.36));
+    rect(c, tx1 - 11, tTop + 5, 5, 46, woodD);
+    rect(c, tx1 - 11, tTop + 5, 2, 46, mix(P.wood, P.woodLight, 0.3));
+    rect(c, tx0 + 6, tTop + 30, tx1 - tx0 - 12, 4, woodD);
+    // 桌下药篓
+    pxEllipse(c, 80, 262, 15, 6, mix(P.woodDark, '#3a2a1c', 0.3), 1);
+    rect(c, 66, 252, 28, 4, mix(P.wood, P.woodDark, 0.3));
+    for (let i = 0; i < 5; i++) rect(c, 68 + i * 6, 254, 2, 8, P.woodDeep);
+    for (let i = 0; i < 4; i++) px(c, 70 + i * 5, 250 - (i % 2) * 2, i % 2 ? herb : herbD, 2);
+    // 案面
+    rect(c, tx0, tTop, tx1 - tx0, 5, mix(P.wood, P.woodLight, 0.28));
+    rect(c, tx0, tTop, tx1 - tx0, 2, mix(P.wood, '#fff0d0', 0.36));
+    rect(c, tx0, tTop + 5, tx1 - tx0, 2, P.woodDeep);
+    // 案上：药臼
+    pxEllipse(c, 72, 210, 9, 3, mix(P.stoneDark, woodD, 0.28), 1);
+    for (let r = 0; r < 8; r++) {
+      const hw = 8 * (0.62 + 0.38 * Math.sin(Math.PI * Math.min(1, (r / 7) * 0.86 + 0.14)));
+      rect(c, 72 - hw, 204 + r, hw * 2, 1, mix('#c9c2ae', P.stone, 0.42));
+      rect(c, 72 - hw, 204 + r, Math.max(1, hw * 0.34), 1, mix('#f0ead8', P.stone, 0.3));
+      rect(c, 72 + hw - Math.max(1, hw * 0.34), 204 + r, Math.max(1, hw * 0.34), 1, mix('#8f8a7c', P.stoneDark, 0.3));
+    }
+    pxEllipse(c, 72, 204, 8, 2.4, mix(herbD, '#5a5a44', 0.35), 1);
+    for (let i = 0; i < 3; i++) px(c, 69 + i * 3, 203 - (i % 2), herb, 2);
+    line(c, 75, 204, 84, 190, mix(P.wood, P.woodLight, 0.28), 3);
+    pxCircle(c, 85, 188, 2.6, mix(P.wood, P.woodLight, 0.34), 1);
+    // 案上：药草竹篮
+    pxEllipse(c, 95, 207, 12, 6, mix(P.woodLight, P.wood, 0.3), 1);
+    pxEllipse(c, 95, 208, 10, 4.4, mix('#8a6a3e', woodD, 0.3), 1);
+    rect(c, 83, 202, 24, 3, mix(P.wood, P.woodLight, 0.28));
+    for (let i = 0; i < 6; i++) rect(c, 85 + i * 4, 204, 1, 6, P.woodDark);
+    for (let i = 0; i < 9; i++) {
+      const a = -1.1 + i * 0.28;
+      const L = 11 + (i % 3) * 4;
+      line(c, 95 + (i - 4) * 1.2, 203, 95 + Math.sin(a) * L, 203 - Math.cos(a) * L - 1, i % 3 === 0 ? herbDry : (i % 2 ? herb : herbD), 2);
+      px(c, 95 + Math.sin(a) * L, 202 - Math.cos(a) * L - 1, i % 2 ? herb : herbDry, 2);
+      if (i % 3 === 0) px(c, 95 + Math.sin(a) * L + 2, 201 - Math.cos(a) * L, herb, 1);
+    }
+    pxEllipse(c, 95, 202, 13, 2, mix(herbDry, gold, 0.25), 1);
+    // 案上：纸包与青瓷碗
+    rect(c, 59, 208, 11, 4, mix(paper, '#f2e6c8', 0.3));
+    rect(c, 59, 208, 11, 1, '#fffaf0');
+    rect(c, 63, 208, 2, 4, mix(cloth, '#c04a30', 0.22));
+    // 蒲扇
+    pxEllipse(c, 56, 222, 8, 5, mix(herbDry, P.woodLight, 0.3), 1);
+    pxEllipse(c, 56, 222, 6, 3.4, mix(herbDry, '#e6c894', 0.26), 1);
+    for (let i = 0; i < 4; i++) rect(c, 52 + i * 2, 219, 1, 6, rgba(woodD, 0.4));
+    rect(c, 57, 227, 2, 9, woodD);
+    // 火光亮边
+    if (warmK) {
+      glow(c, 34, 252, 44, warm, 0.2 + 0.14 * warmK, 2.0);
+      glow(c, 58, 206, 32, warm, 0.12 + 0.08 * warmK, 2.0);
+    }
+  })();
+
+  /* ================= 8 · 右前景：药碾、青瓷大罐与药篓 ================= */
+  (function grinderCorner() {
+    // 药碾（船形铁碾 + 碾轮）
+    c.save(); c.globalAlpha = 0.36; pxEllipse(c, 418, 268, 34, 5, ink, 1); c.restore();
+    // 药碾槽
+    fillPoly(c, [[388, 256], [394, 263], [438, 263], [446, 254], [440, 258], [398, 258]], mix('#4a4a52', ink, 0.25));
+    fillPoly(c, [[391, 257], [396, 261], [436, 261], [442, 255], [438, 257], [397, 257]], mix('#7a7a82', P.stoneDark, 0.3));
+    rect(c, 398, 255, 40, 3, mix('#5a5a62', ink, 0.2));
+    rect(c, 398, 255, 40, 1, mix('#9a9aa0', P.stone, 0.35));
+    // 槽内药草碎
+    for (let i = 0; i < 14; i++) {
+      const gx = 400 + (i * 7) % 36, gy = 256 + (i % 3);
+      px(c, gx, gy, i % 3 === 0 ? herbDry : (i % 2 ? herb : herbD), 2);
+    }
+    // 碾轮（圆石轮）
+    pxCircle(c, 424, 250, 8.5, mix('#6a6a72', ink, 0.22), 1);
+    pxCircle(c, 424, 250, 7, mix('#8a8a90', P.stoneDark, 0.35), 1);
+    pxEllipse(c, 422, 248, 4.4, 3.4, mix('#b0b0b4', P.stone, 0.4), 1);
+    pxCircle(c, 424, 250, 2.6, mix('#3a3a42', ink, 0.2), 1);
+    px(c, 421, 246, '#e0e0e0', 2);
+    px(c, 424, 250, bronze, 2);
+    // 轮轴与木柄
+    line(c, 428, 248, 442, 237, mix(woodD, '#3a2214', 0.2), 3);
+    line(c, 428, 247, 442, 236, mix(P.wood, P.woodLight, 0.3), 1);
+    pxCircle(c, 443, 236, 3, mix(P.wood, P.woodLight, 0.3), 1);
+    px(c, 442, 234, '#ffe8c0', 1);
+    // 碾槽边落下的药末
+    for (let i = 0; i < 8; i++) px(c, 394 + i * 6, 265 + (i % 2), i % 2 ? herbD : herbDry, 2);
+    // 药篓
+    pxEllipse(c, 452, 266, 10, 5, mix(P.woodDark, '#3a2a1c', 0.28), 1);
+    pxEllipse(c, 452, 262, 11, 5, mix(P.woodLight, P.wood, 0.32), 1);
+    pxEllipse(c, 452, 263, 8, 3.2, mix('#8a6a3e', woodD, 0.28), 1);
+    rect(c, 441, 259, 22, 2, mix(P.wood, P.woodLight, 0.26));
+    for (let i = 0; i < 5; i++) px(c, 444 + i * 4, 257 - (i % 2), i % 2 ? herb : herbDry, 2);
+    // 大青瓷药罐
+    c.save(); c.globalAlpha = 0.38; pxEllipse(c, 468, 268, 16, 5, ink, 1); c.restore();
+    celadonJar(467, 268, 24, 30, 39, true);
+    // 大罐受灯
+    glow(c, 465, 238, 32, warm, 0.12 + 0.1 * warmK, 2.0);
+  })();
+
+  /* ================= 9 · 炉上药香、光尘与 Overall 光氛围 ================= */
+  // 药罐蒸汽（药香）
+  steamPot(31, 214, 66, 151, 1.28);
+  steamPot(34, 208, 40, 153, 0.82);
+  // 以药香轻雾漫过炉侧
+  mist(c, 172, 38, mix('#eef2e2', P.wall, 0.3), 0.16, 155, 12, 120, (x, y) => y > 176 && x < 110);
+
+  // 窗光：晨/午/暮/夜的室内投影
+  if (!rain) {
+    if (day) {
+      lightShaft(c, 46, 162, 178, 262, 46, morning ? '#ffe8b8' : '#eef6e8', morning ? 0.13 : 0.1);
+      const dr = rng(81);
+      for (let i = 0; i < 24; i++) {
+        const t = dr();
+        const x = 46 + t * 130 + (dr() - 0.5) * 34, y = 168 + t * 92 + (dr() - 0.5) * 26;
+        c.save(); c.globalAlpha = 0.3 + dr() * 0.38;
+        px(c, x, y, '#fff6d8', 1);
+        if (dr() < 0.3) px(c, x, y, mix(warm, '#ffffff', 0.4), 2);
+        c.restore();
+      }
+    } else if (dusk) {
+      lightShaft(c, 46, 162, 164, 256, 42, '#ffc47a', 0.13);
+    } else if (night) {
+      lightShaft(c, 46, 162, 160, 254, 40, '#c8d8f0', 0.075);
+    }
+  }
+  // 窗外天光入室
+  if (morning || noon) glow(c, 52, 110, 100, P.skyGlow, 0.17, 2.0);
+  else if (dusk) glow(c, 52, 112, 96, '#ffb860', 0.16, 2.0);
+  else if (night) glow(c, 52, 108, 90, '#9ab0cc', 0.14, 2.0);
+  if (snow) glow(c, 54, 114, 104, '#e6f0fa', 0.15, 2.0);
+  if (rain) glow(c, 54, 110, 96, '#9fb4bc', 0.12, 2.0);
+
+  // 暖灯漫射
+  glow(c, 306, 112, 200, warm, 0.13 + 0.09 * warmK, 2.0);
+  glow(c, 160, 244, 98, warm, 0.11 + 0.08 * warmK, 2.0, 1.3, 0.55);
+  // 灯下浮尘
+  {
+    const dr = rng(85);
+    for (let i = 0; i < 14; i++) {
+      const x = 210 + dr() * 190, y = 60 + dr() * 120;
+      c.save(); c.globalAlpha = 0.16 + dr() * 0.26;
+      px(c, x, y, '#ffe6b0', 1 + (dr() < 0.25 ? 1 : 0));
+      c.restore();
+    }
+  }
+
+  /* ================= 10 · 天气的室内可见部分与压暗 ================= */
+  if (rain) {
+    // 窗台溅湿与滴水
+    c.save(); c.globalAlpha = 0.4;
+    for (let i = 0; i < 5; i++) rect(c, 18 + i * 13, 165 + (i % 2) * 2, 8 + (i % 3) * 4, 1, mix(P.waterHi, '#ffffff', 0.3));
+    c.restore();
+    for (const [dx, dy] of [[22, 166], [38, 167], [70, 166], [84, 168]]) {
+      c.save(); c.globalAlpha = 0.52;
+      rect(c, dx, dy, 1, 5 + (dx % 3), mix(P.waterHi, '#ffffff', 0.4));
+      c.restore();
+    }
+    // 地面窗光水痕
+    c.save(); c.globalAlpha = 0.2;
+    for (let i = 0; i < 6; i++) rect(c, 106 + i * 15, 244 + (i % 3) * 7, 12 + (i % 2) * 8, 1, mix(P.waterHi, '#ffffff', 0.35));
+    c.restore();
+  }
+  if (snow) {
+    // 窗边积雪冷光
+    glow(c, 52, 160, 46, '#eef6ff', 0.16, 2.0);
+    // 窗台外沿一点薄雪
+    c.save(); c.globalAlpha = 0.8;
+    for (let x = 18; x < 86; x += 6) pxEllipse(c, x, 154, 4, 1.2, P.snow, 1);
+    c.restore();
+  }
+  if (wind) {
+    drawWindMotes(c, env, { count: 12, seed: 181, x0: 14, x1: 300, y0: 60, y1: 262, colors: ['#8a9a60', '#c9a25e', '#a8653c', '#6d8a48', '#d9b06a', '#b98a4a'] });
+    // 药方纸角与药签轻颤
+    for (const [fx, fy] of [[286, 198], [392, 197], [454, 197]]) { c.save(); c.globalAlpha = 0.7; rect(c, fx, fy, 2, 2, paper); c.restore(); }
+  }
+
+  // 顶部梁下阴影 + 四角压暗
+  for (let y = 22; y < 52; y += 2) {
+    c.save(); c.globalAlpha = 0.16 * (1 - (y - 22) / 30); rect(c, 0, y, W, 2, '#0c0808'); c.restore();
+  }
+  for (let y = 258; y < 270; y += 2) {
+    c.save(); c.globalAlpha = 0.2 * ((y - 258) / 12); rect(c, 0, y, W, 2, '#080606'); c.restore();
+  }
+  if (night) {
+    for (let x = 0; x < 26; x += 2) { c.save(); c.globalAlpha = 0.16 * (1 - x / 26); rect(c, x, 0, 2, H, '#05070c'); c.restore(); }
+    for (let x = 454; x < 480; x += 2) { c.save(); c.globalAlpha = 0.16 * ((x - 454) / 26); rect(c, x, 0, 2, H, '#05070c'); c.restore(); }
+  } else if (dusk) {
+    for (let y = 0; y < 14; y += 2) { c.save(); c.globalAlpha = 0.1 * (1 - y / 14); rect(c, 0, y, W, 2, '#120c10'); c.restore(); }
+  }
+}
+
+/* ==========================================================================
  * 对外 API：缓存、绘制入口
  * ========================================================================== */
 export const SCENE_W = W;
 export const SCENE_H = H;
 
-const SCENE_KEYS = ['tea', 'street', 'training', 'bamboo', 'frontier', 'gallery'];
+const SCENE_KEYS = ['tea', 'street', 'training', 'bamboo', 'frontier', 'gallery', 'nightmarket', 'clinic'];
 const SCENE_DRAW = {
   tea: drawTea,
   street: drawStreet,
@@ -5369,6 +8065,8 @@ const SCENE_DRAW = {
   bamboo: drawBamboo,
   frontier: drawFrontier,
   gallery: drawGallery,
+  nightmarket: drawNightmarket,
+  clinic: drawClinic,
 };
 const SCENE_CACHE = new Map();
 const CACHE_LIMIT = 96;
@@ -5405,7 +8103,7 @@ function prepareTarget(canvas) {
  * 绘制场景。
  * @param {HTMLCanvasElement} canvas 目标画布（会被设为 480×270）
  * @param {{scene?: string, phase?: string, weather?: string}} opts
- *   scene: 'tea'|'street'|'training'|'bamboo'|'frontier'|'gallery'
+ *   scene: 'tea'|'street'|'nightmarket'|'bamboo'|'clinic'|'training'|'frontier'|'gallery'
  *   phase: 'morning'|'noon'|'dusk'|'night'
  *   weather: 'sunny'|'rain'|'wind'|'snow'
  */

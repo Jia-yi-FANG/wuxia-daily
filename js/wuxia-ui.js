@@ -8,6 +8,7 @@
    ============================================================ */
 
 import { drawScene } from './scenes.js';
+import { getPlayerLook } from './wuxia/player-look.js';
 
 const TABS = ['life', 'people', 'gossip', 'power'];
 const PEOPLE_PAGE_SIZE = 24;
@@ -69,7 +70,9 @@ const SEALS = {
 const LONG_SCENES = [
   { id: 'tea', name: '听雨茶肆', seal: '茶', sub: '汴京 · 州桥', desc: '临河的小茶肆，檐下挂着两盏旧灯笼；茶烟混着说书声，消息也在这里换手。' },
   { id: 'street', name: '州桥街市', seal: '市', sub: '汴京 · 州桥', desc: '州桥两岸摊贩如云，货郎、脚夫与贵人摩肩接踵；什么人都会在此碰面。' },
+  { id: 'nightmarket', name: '州桥夜市', seal: '灯', sub: '汴京 · 州桥', desc: '入夜后州桥换了副面孔：灯棚连河，食摊冒烟，卖艺的、说书的、巡夜的都聚到灯下。' },
   { id: 'bamboo', name: '寒山竹林', seal: '竹', sub: '汴京 · 城外', desc: '竹影森森，石阶通向寒山剑派山门；清静处来往的多是江湖人。' },
+  { id: 'clinic', name: '回春堂', seal: '医', sub: '汴京 · 甜水巷', desc: '药香终年不散的小医馆，百子柜后藏着半座汴京的病与秘密。' },
   { id: 'training', name: '演武场', seal: '武', sub: '汴京 · 校场', desc: '校场尘土飞扬、刀枪齐备；军户武人与金吾卫常在此操练。' },
   { id: 'frontier', name: '朔方关', seal: '朔', sub: '边关 · 朔方', desc: '关楼风急，甲士巡弋；风沙里来的旧人、军将，只在长卷里慢慢聚到这一处。' },
 ];
@@ -77,19 +80,19 @@ const LONG_SCENE_MAP = Object.fromEntries(LONG_SCENES.map((x) => [x.id, x]));
 const FACTION_SCENES = {
   faction_chaotang: ['street', 'training'],
   faction_hanshan: ['bamboo'],
-  faction_wulinmeng: ['bamboo', 'training', 'street'],
+  faction_wulinmeng: ['bamboo', 'training', 'street', 'nightmarket'],
   faction_shuofang: ['frontier', 'training'],
-  faction_jinyi: ['street', 'training'],
-  faction_yaowang: ['bamboo', 'tea'],
-  faction_caobang: ['tea', 'street'],
-  faction_shanghui: ['tea', 'street'],
-  faction_beijing: ['frontier', 'street'],
+  faction_jinyi: ['street', 'training', 'nightmarket'],
+  faction_yaowang: ['clinic', 'bamboo', 'tea'],
+  faction_caobang: ['tea', 'street', 'nightmarket'],
+  faction_shanghui: ['tea', 'street', 'nightmarket'],
+  faction_beijing: ['frontier', 'street', 'nightmarket'],
 };
 const JOB_SCENE_RULES = [
   [/剑|弟子|门人|长老|掌门|盟/, ['bamboo', 'training']],
-  [/军|将|帅|尉|士卒|卒|校尉|捕|金吾/, ['frontier', 'training']],
-  [/医|药|谷/, ['bamboo', 'tea']],
-  [/商|掌柜|伙|账|会|漕|帮|船|茶/, ['tea', 'street']],
+  [/军|将|帅|尉|士卒|卒|校尉|捕|金吾/, ['frontier', 'training', 'nightmarket']],
+  [/医|药|谷|大夫|郎中/, ['clinic', 'bamboo', 'tea']],
+  [/商|掌柜|伙|账|会|漕|帮|船|茶|说书|琴|舞|伶|游侠|货郎|摊/, ['tea', 'street', 'nightmarket']],
 ];
 function sceneOfNpc(v) {
   if (!v) return ['street'];
@@ -100,6 +103,9 @@ function sceneOfNpc(v) {
   if (v.isCore && (!v.factionId || v.factionId === null)) out.add('street');
   if (v.isEmperor || v.outfitKey === 'emperor' || v.outfitKey === 'empress' || v.outfitKey === 'royal') { out.add('street'); }
   if (v.outfitKey === 'official' || v.outfitKey === 'scholar') out.add('street');
+  // 夜市与回春堂：按人物 id 确定性补入一部分居民，保证两处人气（同一人物始终在同一处）。
+  if (!v.isCore && hashStr(String(v.id) + '|night') % 5 === 0) out.add('nightmarket');
+  if (hashStr(String(v.id) + '|clinic') % 11 === 0 || (Number(v.age) >= 52 && Number(v.health) < 85 && hashStr(String(v.id) + '|old') % 3 === 0)) out.add('clinic');
   if (!out.size) out.add('street');
   return [...out];
 }
@@ -768,6 +774,10 @@ function summaryModalHtml(res, autoMonths = 1) {
       ? `<div class="wx-summary-names ${cls}">${arr.map((x) => `<span class="wx-chip wx-chip--ink">${esc(entryText(x))}</span>`).join('')}</div>`
       : `<span class="wx-summary-none">无</span>`;
   const autoNote = autoMonths > 1 ? `<p class="wx-summary-auto">已自动连过 ${autoMonths} 月，遇风波停笔。</p>` : '';
+  const rankUps = asList(s.rankUps);
+  const propertyIncome = num(s.propertyIncome, 0);
+  const expense = num(s.expense, 0);
+  const net = s.netSilver != null ? Number(s.netSilver) : (propertyIncome - expense);
   return `<div class="wx-modal-card wx-paper wx-summary">
     <span class="wx-corner-seal">结</span>
     <p class="wx-eyebrow">月结 · 长卷翻页</p>
@@ -777,10 +787,12 @@ function summaryModalHtml(res, autoMonths = 1) {
       <div class="wx-summary-cell"><span class="wx-summary-label">新生</span>${listOrNone(births, 'wx-summary-names--jade')}</div>
       <div class="wx-summary-cell"><span class="wx-summary-label">故去</span>${listOrNone(deaths, 'wx-summary-names--red')}</div>
       <div class="wx-summary-cell"><span class="wx-summary-label">婚配</span>${listOrNone(marriages)}</div>
+      ${rankUps.length ? `<div class="wx-summary-cell"><span class="wx-summary-label">升迁</span>${listOrNone(rankUps.map((r) => (r && typeof r === 'object') ? `${r.factionName || ''} · ${r.rankTitle || ''}` : r), 'wx-summary-names--jade')}</div>` : ''}
       <div class="wx-summary-cell wx-summary-cell--stats">
         <span class="wx-summary-stat"><i>风闻</i><b>+${esc(String(num(s.gossipAdded, 0)))}</b></span>
         <span class="wx-summary-stat"><i>事件</i><b>${esc(String(num(s.eventsCount, 0)))}</b></span>
         ${pop != null ? `<span class="wx-summary-stat"><i>在册人口</i><b>${esc(String(pop))}</b></span>` : ''}
+        ${(propertyIncome || expense) ? `<span class="wx-summary-stat"><i>产业</i><b>+${esc(String(propertyIncome))}</b></span><span class="wx-summary-stat"><i>开销</i><b>-${esc(String(expense))}</b></span><span class="wx-summary-stat"><i>结余</i><b>${net >= 0 ? '+' : ''}${esc(String(net))}</b></span>` : ''}
       </div>
     </div>
     <div class="wx-modal-actions">
@@ -1300,6 +1312,8 @@ function renderSceneStage(state) {
   const player = state.v2?.player || {};
   const identityTitle = player.isEmperor ? (player.emperorTitle || '帝王') : player.isRuler ? (player.rulerTitle || '当权者') : (player.rankTitle || '闲散侠客');
   const season = (state.v2 && getMonthInfo(state).season) || '春';
+  const look = getPlayerLook(state);
+  const attireChip = look.isIdentity ? `<span class="wx-scene-attire" title="长卷身份服 · 入势力 / 升迁 / 称帝后自动换装"><i>衣</i>${esc(look.label)}</span>` : '';
   const met = (state.v2?.player?.flags?.metNpcs || {});
   const knownCount = here.filter((v) => v.isPartner || v.isLover || v.isAmbiguous || met[v.id]).length;
   return `<section class="wx-scene-panel" aria-label="长卷场景">
@@ -1322,7 +1336,7 @@ function renderSceneStage(state) {
         </div>
         <div class="wx-scene-actions">
           <button type="button" class="wx-btn wx-btn--primary" data-wx-act="scene-walk" data-wx-scene-walk>四处走走</button>
-          
+          ${attireChip}
         </div>
         
       </div>
@@ -1357,6 +1371,7 @@ async function doSceneWalk() {
   const newNpc = pickSceneNpc(state, sceneId);
   if (!newNpc) { toast('此处此刻无人，换个场景看看吧', 'info'); renderWuxiaTab('life', state); return; }
   state.v2.energy = Math.max(0, energy - 1);
+  try { if (ui.engine.completeOnboarding && ui.engine.needsOnboarding(state)) ui.engine.completeOnboarding(state); } catch { /* ignore */ }
   markMet(state, newNpc);
 
   // 高好感 / 伴侣在同一场景：主动迎上来打招呼，偶尔塞份小礼（不影响新遇到的人）
@@ -1391,25 +1406,78 @@ async function doSceneWalk() {
   if (enc.warm) toast(`${enc.warmNpcName}主动迎上来打了招呼${enc.warm.gift ? `，还塞了份小礼（银两 +${enc.warm.gift.silver}）` : ''}`, 'gold');
 }
 
+function refreshAfterEncounter() {
+  try { renderWuxiaTab(ui.currentTab || 'life', currentState()); } catch (err) { console.warn('[wuxia-ui] 偶遇后刷新失败', err); }
+}
+
 function openEncounterModal(enc) {
   if (!enc) return;
-  const npcView = getNpcViewSafe(enc.npcId);
-  const sceneName = enc.sceneName || '此地';
+  const npcView0 = getNpcViewSafe(enc.npcId);
+  const round = { stage: 'tone', tone: null, talk: null, followupRes: null };
+  let busy = false;
+  const paint = () => {
+    const top = topModal();
+    if (!top || top.kind !== 'encounter') return;
+    top.html = encounterModalHtml(enc, getNpcViewSafe(enc.npcId) || npcView0, round);
+    renderOverlay();
+  };
   pushModal({
     kind: 'encounter',
     label: '偶遇',
     dismissible: true,
     modalClass: 'wx-encounter-modal',
-    html: encounterModalHtml(enc, npcView),
-    onAction: (act, el) => {
-      if (act === 'enc-close') { popModal(); return; }
-      if (act === 'enc-profile') { popModal(); openNpcDetail(enc.npcId); return; }
+    html: encounterModalHtml(enc, npcView0, round),
+    onAction: async (act, el) => {
+      if (busy) return;
+      if (act === 'enc-close') { popModal(); refreshAfterEncounter(); return; }
+      if (act === 'enc-profile') {
+        busy = true;
+        try { popModal(); refreshAfterEncounter(); openNpcDetail(enc.npcId); } finally { busy = false; }
+        return;
+      }
+      if (act === 'enc-route') {
+        busy = true;
+        try { popModal(); refreshAfterEncounter(); openRouteModal(enc.npcId); } finally { busy = false; }
+        return;
+      }
+      if (act === 'enc-tone') {
+        busy = true;
+        try {
+          const toneId = el.dataset.tone || 'warm';
+          const res = await engineCall(() => ui.engine.encounterTalk(currentState(), enc.npcId, toneId), '偶遇未成');
+          if (!res) return;
+          if (res.ok === false) { toast(res.reason || '此刻不知如何开口', 'warn'); return; }
+          round.tone = toneId;
+          round.talk = res;
+          round.stage = 'followup';
+          commit({ persist: true, refresh: false });
+          paint();
+        } finally { busy = false; }
+        return;
+      }
+      if (act === 'enc-followup') {
+        if (!round.talk) return;
+        busy = true;
+        try {
+          const followupId = el.dataset.followup || '';
+          const res = await engineCall(() => ui.engine.encounterFollowup(currentState(), enc.npcId, round.tone, followupId), '偶遇未成');
+          if (!res) return;
+          if (res.ok === false) { toast(res.reason || '此刻不知如何应对', 'warn'); return; }
+          round.followupRes = res;
+          round.stage = 'result';
+          commit({ persist: true, refresh: false });
+          paint();
+        } finally { busy = false; }
+        return;
+      }
       if (act === 'enc-say') {
-        const actionId = el.dataset.action || 'talk';
-        popModal();
-        const payload = { npcId: enc.npcId };
-        if (actionId === 'social') { openTargetPicker({ id: 'social', name: '拜访赴约', needsTarget: 'npc' }); return; }
-        runEncounterAction(enc.npcId, actionId);
+        busy = true;
+        try {
+          const actionId = el.dataset.action || 'talk';
+          popModal();
+          if (actionId === 'social') { openTargetPicker({ id: 'social', name: '拜访赴约', needsTarget: 'npc' }); return; }
+          await runEncounterAction(enc.npcId, actionId);
+        } finally { busy = false; }
       }
     },
   });
@@ -1419,10 +1487,19 @@ function getNpcViewSafe(id) {
   try { return ui.engine.getNpcView(currentState(), id); } catch { return null; }
 }
 
-function encounterModalHtml(enc, npcView) {
+function encounterRouteCta(route) {
+  if (!route) return '';
+  if (route.done) {
+    return `<div class="wx-enc-route is-done"><span class="wx-enc-route-seal">线</span><div><b>${esc(route.name || '个人线')} · 已完</b><small>${esc(route.endingLabel || '')} · ${esc(String(route.total || route.chapters?.length || 4))} 幕已历</small></div></div>`;
+  }
+  if (!route.canStart) return '';
+  const nextNo = Number(route.nextIndex ?? route.completedCount ?? 0) + 1;
+  return `<button type="button" class="wx-enc-route" data-wx-act="enc-route"><span class="wx-enc-route-seal">线</span><div><b>听TA说心事 · ${esc(route.name || '个人线')}</b><small>第 ${esc(String(nextNo))} 幕 · ${esc(route.nextTitle || route.nextChapter?.title || '')}</small></div><i aria-hidden="true">→</i></button>`;
+}
+
+function encounterModalHtml(enc, npcView, round = { stage: 'tone' }) {
   const name = enc.npcName || '无名';
   const role = enc.npcRole || '过往之人';
-  const warmNpc = enc.warmNpcId ? getNpcViewSafe(enc.warmNpcId) : null;
   const npc = npcView || { id: enc.npcId, name, gender: enc.npcGender, age: enc.npcAge, isCore: enc.isCore, outfitKey: 'commoner' };
   const tags = [];
   if (enc.isCore) tags.push('<span class="wx-tag wx-tag--gold">核心人物</span>');
@@ -1432,8 +1509,57 @@ function encounterModalHtml(enc, npcView) {
   const affLine = npcView && npcView.adult && npcView.affection != null
     ? `好感 ${esc(String(npcView.affection))}${npcView.affectionTier ? ` · ${esc(npcView.affectionTier)}` : ''}`
     : (npcView && npcView.adult === false ? '未成年 · 无好感，不可攻略' : '');
+  const stage = round.stage || 'tone';
+  const stages = ['tone', 'followup', 'result'];
+  const stageIdx = Math.max(0, stages.indexOf(stage));
+  const state = currentState();
+  const actions = engineSafe(() => asList(ui.engine.getNpcActions(state, enc.npcId)), []);
+  const talkAct = actions.find((a) => a.id === 'talk');
+  const route = (round.followupRes && round.followupRes.route) || (round.talk && round.talk.route) || (npcView && npcView.route) || null;
+  const tones = engineSafe(() => (ui.engine.getEncounterTones ? ui.engine.getEncounterTones() : []), []);
+  const toneDefs = tones.length ? tones : [
+    { id: 'warm', label: '温言问好', hint: '先递一句暖话' },
+    { id: 'probe', label: '试探来意', hint: '看看TA到底想做什么' },
+    { id: 'jest', label: '打趣两句', hint: '不端着，先逗个乐' },
+  ];
+  const miniLinks = `<div class="wx-enc-mini">
+    <button type="button" class="wx-enc-mini-btn" data-wx-act="enc-profile">看人物小传</button>
+    <button type="button" class="wx-enc-mini-btn" data-wx-act="enc-close">点头离去</button>
+  </div>`;
+  let dialogBody = '';
+  if (stage === 'tone') {
+    const currentTones = toneDefs.map((t, i) => `<button type="button" class="wx-choice" data-wx-act="enc-tone" data-tone="${esc(t.id)}"><span class="wx-choice-label"><i class="wx-choice-mark">${i + 1}</i><span>${esc(t.label)}</span></span><small class="wx-choice-hint">${esc(t.hint)}</small></button>`).join('');
+    dialogBody = `<div class="wx-enc-round"><span class="wx-enc-round-tag">第一轮 · 怎么开口</span><span class="wx-enc-round-step">1 / 2</span></div>
+      <p class="wx-dialog-line">${esc(enc.text || '')}</p>
+      <div class="wx-dialog-choices">${currentTones}</div>
+      ${encounterRouteCta(route)}
+      ${miniLinks}`;
+  } else if (stage === 'followup' && round.talk) {
+    const talk = round.talk;
+    const label = (toneDefs.find((t) => t.id === round.tone)?.label) || '开口';
+    const followups = asList(talk.followups).map((f, i) => `<button type="button" class="wx-choice" data-wx-act="enc-followup" data-followup="${esc(f.id)}"><span class="wx-choice-label"><i class="wx-choice-mark">${i + 1}</i><span>${esc(f.label)}</span></span><small class="wx-choice-hint">${esc(f.hint || '')}</small></button>`).join('');
+    dialogBody = `<div class="wx-enc-round"><span class="wx-enc-round-tag">第二轮 · TA这样应你</span><span class="wx-enc-round-step">2 / 2</span></div>
+      <p class="wx-dialog-line">${esc(talk.text || '')}</p>
+      ${resultDeltasHtml({ deltas: talk.deltas, relationDeltas: talk.relationDeltas })}
+      <div class="wx-dialog-choices">${followups}</div>
+      ${encounterRouteCta(route)}
+      ${miniLinks}`;
+  } else {
+    const res = round.followupRes || {};
+    const talkable = talkAct ? talkAct.available !== false : true;
+    const talkHint = talkAct && talkAct.available === false ? (talkAct.reason || '精力不足') : '耗 1 精力 · 涨好感 / 信任';
+    dialogBody = `<div class="wx-enc-round"><span class="wx-enc-round-tag">这一面 · 收束</span><span class="wx-enc-round-step">${esc(enc.familiar ? '旧识重逢' : '人间偶遇')}</span></div>
+      <p class="wx-dialog-line">${esc(res.text || '')}</p>
+      ${resultDeltasHtml({ deltas: res.deltas, relationDeltas: res.relationDeltas })}
+      ${encounterRouteCta(route)}
+      <div class="wx-dialog-choices wx-dialog-choices--final">
+        <button type="button" class="wx-choice" data-wx-act="enc-say" data-action="talk" ${talkable ? '' : 'disabled'}><span class="wx-choice-label"><i class="wx-choice-mark">深</i><span>再深谈几句</span></span><small class="wx-choice-hint">${esc(talkHint)}</small></button>
+        <button type="button" class="wx-choice" data-wx-act="enc-profile"><span class="wx-choice-label"><i class="wx-choice-mark">传</i><span>看人物小传</span></span><small class="wx-choice-hint">身份、情分与个人线</small></button>
+        <button type="button" class="wx-choice" data-wx-act="enc-close"><span class="wx-choice-label"><i class="wx-choice-mark">别</i><span>点头离去</span></span><small class="wx-choice-hint">不耗精力</small></button>
+      </div>`;
+  }
   return `<div class="wx-modal-card wx-encounter">
-    <div class="wx-enc-scene"><span class="wx-enc-where">${esc(enc.sceneName || '')}</span><span class="wx-enc-time">${esc(enc.familiar ? '旧识重逢' : '人间偶遇')}</span></div>
+    <div class="wx-enc-scene"><span class="wx-enc-where">${esc(enc.sceneName || '')}</span><span class="wx-enc-time">${esc(enc.familiar ? '旧识重逢' : '人间偶遇')}${stage === 'result' ? ' · 收束' : ` · ${stageIdx + 1} / 2`}</span></div>
     <div class="wx-enc-stage">
       <div class="wx-enc-actor wx-enc-actor--npc">
         ${avatarHtml(npc, 'lg')}
@@ -1442,7 +1568,7 @@ function encounterModalHtml(enc, npcView) {
       <div class="wx-enc-versus" aria-hidden="true">遇</div>
       <div class="wx-enc-actor wx-enc-actor--player">
         <span class="wx-enc-player"><canvas width="96" height="128" data-wx-player-char></canvas></span>
-        <div class="wx-enc-name"><b>${esc(currentState().name || '侠客')}</b><small>${esc((currentState().profile && currentState().profile.gender === 'female' ? '女侠客' : '男侠客'))}</small></div>
+        <div class="wx-enc-name"><b>${esc(state.name || '侠客')}</b><small>${esc(getPlayerLook(state).isIdentity ? getPlayerLook(state).label : (state.profile && state.profile.gender === 'female' ? '女侠客' : '男侠客'))}</small></div>
       </div>
     </div>
     ${enc.warm ? `<div class="wx-warm-block">
@@ -1452,12 +1578,7 @@ function encounterModalHtml(enc, npcView) {
     </div>` : ''}
     <div class="wx-dialog">
       <div class="wx-dialog-speaker"><span class="wx-dialog-avatar">${esc((name || '宾').slice(0, 1))}</span><div><b>${esc(name)}</b><small>${tags.join('')}${affLine ? ` · ${esc(affLine)}` : ''}</small></div></div>
-      <p class="wx-dialog-line">${esc(enc.text || '')}</p>
-      <div class="wx-dialog-choices">
-        <button type="button" class="wx-choice" data-wx-act="enc-say" data-action="talk"><span class="wx-choice-label"><i class="wx-choice-mark">1</i><span>上前交谈</span></span><small class="wx-choice-hint">耗 1 精力 · 涨好感/信任</small></button>
-        <button type="button" class="wx-choice" data-wx-act="enc-profile"><span class="wx-choice-label"><i class="wx-choice-mark">2</i><span>看人物小传</span></span><small class="wx-choice-hint">身份、关系与可做的事</small></button>
-        <button type="button" class="wx-choice" data-wx-act="enc-close"><span class="wx-choice-label"><i class="wx-choice-mark">3</i><span>点头离去</span></span><small class="wx-choice-hint">不耗精力</small></button>
-      </div>
+      ${dialogBody}
     </div>
   </div>`;
 }
@@ -1529,6 +1650,18 @@ function renderLife(host, state) {
   });
 
   const scenePanel = renderSceneStage(state);
+  const onboard = engineSafe(() => !!(ui.engine && ui.engine.needsOnboarding && ui.engine.needsOnboarding(state)), false);
+  const onboardHtml = onboard ? `<section class="wx-onboard" aria-label="三步上手">
+    <div class="wx-onboard-main">
+      <div class="wx-onboard-head"><span class="wx-onboard-seal">启</span><b>三步上手</b><span class="wx-onboard-note">初入长卷，先走一圈</span></div>
+      <div class="wx-onboard-grid">
+        <button type="button" class="wx-onboard-step" data-wx-act="onboard-step" data-step="walk"><i>1</i><span><b>四处走走</b><small>遇一个人 · 耗 1 精力</small></span></button>
+        <button type="button" class="wx-onboard-step" data-wx-act="onboard-step" data-step="people"><i>2</i><span><b>去人物志</b><small>交谈 / 约会 / 听TA说心事</small></span></button>
+        <button type="button" class="wx-onboard-step" data-wx-act="onboard-step" data-step="month"><i>3</i><span><b>翻到下个月</b><small>看一城人自己过日子</small></span></button>
+      </div>
+    </div>
+    <button type="button" class="wx-onboard-skip" data-wx-act="onboard-skip">先随便逛逛</button>
+  </section>` : '';
 
   const hero = `<section class="wx-month wx-paper" aria-label="本月概况">
     <div class="wx-month-main">
@@ -1575,7 +1708,7 @@ function renderLife(host, state) {
       : '<div class="wx-empty wx-empty--dark">长卷初开，尚无事可记。</div>'}
   </section>`;
 
-  host.innerHTML = `<div class="wx-view wx-view-life wx-life">${head}${scenePanel}${hero}${stats}${banner}${actionSection}${logSection}</div>`;
+  host.innerHTML = `<div class="wx-view wx-view-life wx-life">${head}${onboardHtml}${scenePanel}${hero}${stats}${banner}${actionSection}${logSection}</div>`;
   paintSceneCanvas(host);
 }
 
@@ -1585,6 +1718,7 @@ function renderLife(host, state) {
 const PEOPLE_FILTERS = [
   { id: 'all', label: '全部', title: '所有在世人物' },
   { id: 'core', label: '核心', title: '28 位核心角色' },
+  { id: 'route', label: '个人线', title: '首批 7 位有手写个人线的核心人物' },
   { id: 'adult', label: '成年', title: '18 岁及以上' },
   { id: 'minor', label: '未成年', title: '未满 18 岁：无好感度、不可攻略/婚育' },
   { id: 'partner', label: '伴侣', title: '与你是伴侣/同心侣' },
@@ -1606,6 +1740,7 @@ function matchesPeopleFilter(v, filter) {
   if (!alive) return false;
   switch (filter) {
     case 'core': return !!v.isCore;
+    case 'route': return !!v.route;
     case 'adult': return !!v.adult;
     case 'minor': return !v.adult;
     case 'partner': return !!(v.isPartner || v.romanceStatus === 'partner');
@@ -1675,9 +1810,11 @@ function npcCardHtml(v) {
   if (v.isEmperor) tags.push('<span class="wx-tag wx-tag--red">帝王</span>');
   else if (v.isRuler) tags.push('<span class="wx-tag wx-tag--red">当权</span>');
   if (v.isHeir) tags.push('<span class="wx-tag wx-tag--red">储君</span>');
+  if (v.route) tags.push(`<span class="wx-tag wx-tag--rose">个人线${v.route.done ? ' · 完' : ''}</span>`);
   if (v.isCloseKin) tags.push('<span class="wx-tag wx-tag--ghost">近亲</span>');
   const romance = ROMANCE_LABEL[v.romanceStatus] || '';
   if (romance) tags.push(`<span class="wx-tag wx-tag--rose">${esc(romance)}</span>`);
+  if (v.route) tags.push(`<span class="wx-tag wx-tag--rose">个人线${v.route.done ? ` · ${esc(v.route.endingLabel || '完')}` : ''}</span>`);
   const rel = v.relationLabel && String(v.relationLabel).trim() && String(v.relationLabel) !== '无' ? `<span class="wx-npc-rel">${esc(v.relationLabel)}</span>` : '';
   const identity = v.identity || v.job || v.title || '布衣';
   const faction = v.factionName || '无门无派';
@@ -1787,7 +1924,50 @@ function renderPeople(host, state) {
 }
 
 /* ---------- 人物详情弹窗 ---------- */
+function relationshipMilestonesForHtml(v) {
+  if (!v || !v.adult || v.isCloseKin) return '';
+  const steps = asList(v.relationshipSteps);
+  if (!steps.length) return '';
+  const nodes = steps.map((s) => {
+    const cls = s.done ? ' is-done' : s.isNext ? ' is-next' : '';
+    const sub = s.monthLabel ? `<small>${esc(s.monthLabel)}</small>` : (s.isNext ? `<small>${esc(s.hint || '')}</small>` : '');
+    return `<div class="wx-ms-node${cls}" title="${esc(s.hint || '')}"><i>${esc(s.label || s.key)}</i>${sub}</div>`;
+  }).join('<span class="wx-ms-line" aria-hidden="true"></span>');
+  return `<div class="wx-ms-wrap"><span class="wx-detail-label">情分历程</span><div class="wx-ms-track">${nodes}</div></div>`;
+}
+
+function routeSectionHtml(v) {
+  const route = v && v.route;
+  if (!route) return '';
+  const chapters = asList(route.chapters);
+  const total = num(route.total, chapters.length || 4);
+  const doneCount = num(route.completedCount, chapters.filter((c) => c.done).length);
+  const nextTitle = route.nextTitle || (route.nextChapter && route.nextChapter.title) || '';
+  const nextShort = String(nextTitle).replace(/^第[一二三四五六七八九十0-9]+幕\s*[·:：\-—]?\s*/, '');
+  let cta = '';
+  if (route.done) {
+    cta = `<div class="wx-route-final"><span class="wx-seal wx-seal--xs">印</span><div><b>${esc(route.endingLabel || '个人线已完')}</b><small>${esc(route.name || '')} · ${esc(String(total))} 幕已历</small></div></div>`;
+  } else if (route.canStart) {
+    cta = `<button type="button" class="wx-btn wx-btn--primary wx-btn--sm wx-route-start" data-wx-act="npc-route" data-id="${esc(String(v.id))}" data-wx-npc-id="${esc(String(v.id))}">开启第 ${doneCount + 1} 幕${nextShort ? ` · ${esc(nextShort)}` : ''}</button>`;
+  } else {
+    cta = `<div class="wx-route-locked"><span>${esc(route.reason || route.requirementText || '眼下尚未到时机')}</span></div>`;
+  }
+  const nodes = chapters.map((c, i) => {
+    const done = !!c.done;
+    const current = !done && i === doneCount;
+    const sub = done ? '已历' : current ? '待启' : (c.requireAffection != null ? `好感 ≥ ${c.requireAffection}` : '未启');
+    return `<div class="wx-route-node${done ? ' is-done' : ''}${current ? ' is-current' : ''}"><i>${done ? '✓' : esc(String(i + 1))}</i><span><b>${esc(c.title || `第${i + 1}幕`)}</b><small>${esc(sub)}</small></span></div>`;
+  }).join('');
+  return `<section class="wx-detail-sec wx-route-sec" aria-label="个人线">
+    <h4 class="wx-detail-title">个人线 · ${esc(route.name || '')} <span class="wx-detail-title-note">${esc(String(doneCount))} / ${esc(String(total))} 幕</span></h4>
+    ${route.tagline ? `<p class="wx-route-tagline">${esc(route.tagline)}</p>` : ''}
+    <div class="wx-route-track">${nodes}</div>
+    <div class="wx-route-cta">${cta}</div>
+  </section>`;
+}
+
 function npcDetailHtml(npcId) {
+
   const state = currentState();
   const view = getNpcView(state, npcId);
   if (!view) {
@@ -1975,6 +2155,7 @@ function npcDetailHtml(npcId) {
           <h4 class="wx-detail-title">情分</h4>
           ${loveBlock}
           ${loyaltyBlock}
+          ${relationshipMilestonesForHtml(v)}
         </section>
         <section class="wx-detail-sec">
           <h4 class="wx-detail-title">关系</h4>
@@ -1982,6 +2163,7 @@ function npcDetailHtml(npcId) {
         </section>
       </div>
     </div>
+    ${routeSectionHtml(v)}
     <section class="wx-detail-sec wx-detail-actions">
       <h4 class="wx-detail-title">相与 <span class="wx-detail-title-note">${isMinor ? '未成年 · 仅可交谈、赠礼等' : ''}</span></h4>
       <div class="wx-act-grid">${actsHtml}</div>
@@ -2005,8 +2187,68 @@ function openNpcDetail(id) {
       if (act === 'npc-action') {
         const actionId = el.dataset.action || el.dataset.wxNpcAction;
         if (actionId) doNpcAction(npcId, actionId);
+      } else if (act === 'npc-route') {
+        openRouteModal(npcId);
       } else if (act === 'follow') {
         toggleFollow(npcId);
+      }
+    },
+  });
+}
+
+async function openRouteModal(npcId) {
+  if (!ui.engine || ui.flowActive || npcId == null) return;
+  const state = currentState();
+  const res = await engineCall(() => ui.engine.startNpcRoute(state, npcId), '个人线未能展开');
+  if (!res) return;
+  if (res.ok === false) { toast(res.reason || '此刻无法开启个人线', 'warn'); return; }
+  const view = getNpcViewSafe(npcId);
+  const route = res.route || (view && view.route) || {};
+  const chapter = res.chapter || res.nextChapter || {};
+  const choices = asList(res.choices || chapter.choices);
+  const chapterIndex = num(res.chapterIndex, 0);
+  const npcName = res.npcName || (view && view.name) || 'TA';
+  const tags = [];
+  if (view && view.route) tags.push(`<span class="wx-tag wx-tag--rose">个人线 ${esc(String((view.route.completedCount || 0) + 1))} / ${esc(String(view.route.total || 4))}</span>`);
+  if (view && view.adult === false) tags.push('<span class="wx-tag wx-tag--jade">未成年</span>');
+  const html = `<div class="wx-modal-card wx-paper wx-route-modal">
+    <button type="button" class="wx-sheet-close" data-wx-act="close" data-wx-modal-close aria-label="合上个人线">✕</button>
+    <span class="wx-corner-seal">线</span>
+    <p class="wx-eyebrow">个人线 · ${esc(route.name || '')} · 第 ${chapterIndex + 1} 幕</p>
+    <h3 class="wx-modal-title">${esc(chapter.title || res.title || '心事')}</h3>
+    <div class="wx-route-who">
+      ${view ? avatarHtml(view, 'sm') : ''}
+      <div><b>${esc(npcName)}</b><small>${tags.join('')}${route.endingLabel ? ` · 终章印记：${esc(route.endingLabel)}` : ''}</small></div>
+    </div>
+    <div class="wx-result-text wx-route-text">${esc(chapter.text || res.text || '')}</div>
+    <div class="wx-event-choices wx-route-choices">
+      ${choices.map((c, i) => `<button type="button" class="wx-choice" data-wx-act="route-choice" data-index="${i}" data-wx-route-choice="${i}">
+        <span class="wx-choice-label"><i class="wx-choice-mark">${i + 1}</i><span>${esc(c.label || `选择 ${i + 1}`)}</span></span>
+        ${c.hint ? `<small class="wx-choice-hint">${esc(c.hint)}</small>` : ''}
+      </button>`).join('')}
+    </div>
+    <p class="wx-route-note">此幕选择会记入个人线；共 ${esc(String(route.total || 4))} 幕，逐幕推进。</p>
+  </div>`;
+  let routeBusy = false;
+  pushModal({
+    kind: 'route',
+    label: '个人线',
+    dismissible: true,
+    npcId,
+    html,
+    onAction: async (act, el) => {
+      if (act !== 'route-choice' || routeBusy) return;
+      const idx = Number(el.dataset.index ?? el.dataset.wxRouteChoice);
+      if (!Number.isFinite(idx)) return;
+      routeBusy = true;
+      try {
+        const out = await engineCall(() => ui.engine.resolveNpcRoute(currentState(), npcId, chapterIndex, idx), '个人线未能落笔');
+        if (!out) return;
+        if (out.ok === false) { toast(out.reason || '此刻无法落笔', 'warn'); return; }
+        popModal();
+        beginFlow(out);
+      } finally {
+        routeBusy = false;
       }
     },
   });
@@ -2282,6 +2524,10 @@ function renderPower(host, state) {
   const abdicateReason = (overview && overview.abdicateReason) || '';
   const endings = asList(overview && overview.endings).map(normEnding);
   const unlockedEndings = endings.filter((e) => e.unlocked).length;
+  const career = po.career || null;
+  const properties = asList(overview && overview.properties);
+  const propertyIncome = num(overview && overview.propertyIncome, 0);
+  const monthlyExpense = num(overview && overview.monthlyExpense, 0);
 
   const isEmperor = !!(po.isEmperor ?? player.isEmperor);
   const isRuler = !!(po.isRuler ?? player.isRuler);
@@ -2350,6 +2596,30 @@ function renderPower(host, state) {
   const inviteBlock = declinedFactions.length ? `<div class="wx-invite-list">
       ${declinedFactions.map((f) => `<div class="wx-invite-row"><span class="wx-invite-seal">${esc(String(f.name).slice(0, 1))}</span><span class="wx-invite-main"><b>${esc(f.name)}曾递来名帖</b><small>婉拒 · 可随时应下</small></span><button type="button" class="wx-btn wx-btn--ink-primary wx-btn--sm" data-wx-act="join-faction" data-faction="${esc(String(f.id))}" data-wx-power-action="join" data-wx-faction-id="${esc(String(f.id))}" ${f.canJoin ? '' : `disabled title="${esc(f.canJoinReason || '条件未足')}"`}>接受邀请</button></div>`).join('')}
     </div>` : '';
+  const careerSection = career ? `<section class="wx-career wx-paper" aria-label="升迁">
+    <div class="wx-career-main">
+      <p class="wx-eyebrow">升迁 · ${esc(career.factionName || '')}</p>
+      <h3 class="wx-career-title">${esc(career.rankTitle || '门人')}${career.nextRankTitle ? `<span>→</span>${esc(career.nextRankTitle)}` : (career.canSeek ? '<span>→</span>可接掌' : '')}</h3>
+      ${career.reqs && career.reqs.length ? `<div class="wx-career-reqs">${career.reqs.map((r) => `<span class="wx-career-req${r.ok ? ' is-ok' : ''}"><i>${esc(r.label)}</i><b>${esc(String(r.have))}</b> / ${esc(String(r.need))}</span>`).join('')}</div>` : ''}
+      ${(!career.reqs || !career.reqs.length) && !career.canSeek ? `<p class="wx-inline-note">${esc(career.seekReason || '继续积攒影响力与领导力')}</p>` : ''}
+      ${career.reqs && career.reqs.length && !career.canSeek ? `<p class="wx-career-hint">${career.allMet ? '已足升迁门槛 · 月结后晋级' : '月结时按门槛自动升迁；接掌另需满足势力条件'}</p>` : ''}
+    </div>
+    ${career.canSeek ? `<button type="button" class="wx-btn wx-btn--primary wx-btn--sm" data-wx-act="seek-lead" data-faction="${esc(career.factionId)}">接掌${esc(career.factionName)}</button>` : ''}
+  </section>` : '';
+  const propertySection = properties.length ? `<section class="wx-power-sec wx-property-sec" aria-label="营生">
+    <div class="wx-sec-head"><h3>营生</h3><span class="wx-sec-note">产业月入 +${esc(String(propertyIncome))} 两 · 月开销 ${esc(String(monthlyExpense))} 两</span></div>
+    <div class="wx-property-grid">${properties.map((p) => `<article class="wx-property${p.owned ? ' is-owned' : ''}">
+      <span class="wx-property-seal">${esc(p.seal || '产')}</span>
+      <div class="wx-property-main">
+        <div class="wx-property-top"><b>${esc(p.name)}</b><span class="wx-property-income">+${esc(String(p.income))} 两 / 月</span></div>
+        <p>${esc(p.desc || '')}</p>
+        <div class="wx-property-foot">
+          ${p.owned ? '<span class="wx-property-owned">已置办</span>' : `<span class="wx-property-price">${esc(String(p.price))} 两</span><button type="button" class="wx-btn wx-btn--ghost-ink wx-btn--xs" data-wx-act="buy-property" data-id="${esc(p.id)}" data-wx-property-id="${esc(p.id)}" ${p.canBuy ? '' : 'disabled'} title="${esc(p.canBuy ? '' : (p.reason || '银两不足'))}">${p.canBuy ? '盘下' : '银两不足'}</button>`}
+        </div>
+      </div>
+    </article>`).join('')}</div>
+  </section>` : '';
+
   const factionsSection = `<section class="wx-power-sec" aria-label="势力">
     <div class="wx-sec-head"><h3>势力</h3></div>
     ${inviteBlock}
@@ -2389,7 +2659,7 @@ function renderPower(host, state) {
     <p class="wx-favor-note"><span class="wx-favor-seal">成</span><span>成就已收进右上角菜单「成就图鉴」。<button type="button" class="wx-btn wx-btn--ghost wx-btn--xs" data-wx-act="open-achieve" style="margin-left:8px;">打开成就图鉴</button></span></p>
   </section>`;
 
-  host.innerHTML = `<div class="wx-view wx-view-power wx-power">${head}${hero}${favorNote}${factionsSection}${ascendRevealed ? `<div class="wx-power-cols">${ascendSection}${heirsSection}</div>` : heirsSection}${endingsSection}</div>`;
+  host.innerHTML = `<div class="wx-view wx-view-power wx-power">${head}${hero}${favorNote}${careerSection}${propertySection}${factionsSection}${ascendRevealed ? `<div class="wx-power-cols">${ascendSection}${heirsSection}</div>` : heirsSection}${endingsSection}</div>`;
 }
 
 /* ============================================================
@@ -2462,6 +2732,7 @@ async function nextMonth({ auto = false } = {}) {
     startPendingEventsFlow();
     return;
   }
+  try { if (ui.engine.completeOnboarding && ui.engine.needsOnboarding(state0)) ui.engine.completeOnboarding(state0); } catch { /* ignore */ }
   let res = null;
   let months = 0;
   let stoppedByEvent = false;
@@ -2709,6 +2980,22 @@ function onSeekLead(factionId) {
   });
 }
 
+function onBuyProperty(propertyId) {
+  const st = currentState();
+  const ov = getOverview(st);
+  const prop = asList(ov && ov.properties).find((p) => String(p.id) === String(propertyId));
+  if (!prop) return;
+  if (prop.owned) { toast('这处产业已是你的', 'info'); return; }
+  if (!prop.canBuy) { toast(prop.reason || '银两不足', 'warn'); return; }
+  confirmThen({
+    eyebrow: '营生 · 置产',
+    title: `盘下${prop.name}？`,
+    text: `需银两 ${prop.price} 两；从下月起，每月可添 ${prop.income} 两进项。`,
+    confirmLabel: `盘下 · ${prop.price} 两`,
+    onConfirm: () => runEngineFlow('置产未成', () => ui.engine.buyProperty(currentState(), prop.id)),
+  });
+}
+
 function onAscend(pathId) {
   const state = currentState();
   const ov = getOverview(state);
@@ -2760,6 +3047,31 @@ function onAbdicate() {
   });
 }
 
+/* ---------- 三步上手 ---------- */
+function completeOnboardingState() {
+  try {
+    const st = currentState();
+    if (ui.engine && typeof ui.engine.completeOnboarding === 'function') ui.engine.completeOnboarding(st);
+    if (ctxRef && typeof ctxRef.persist === 'function') ctxRef.persist();
+  } catch (err) { console.warn('[wuxia-ui] 完成上手引导失败', err); }
+}
+
+function goTabSafe(tabId) {
+  try {
+    if (ctxRef && typeof ctxRef.openTab === 'function') { ctxRef.openTab(tabId); return; }
+    const btn = document.querySelector(`.rail-nav [data-tab="${tabId}"]`) || document.querySelector(`.mobile-nav [data-tab="${tabId}"]`);
+    if (btn) btn.click();
+  } catch (err) { console.warn('[wuxia-ui] 切换页签失败', err); }
+}
+
+function onOnboardStep(step) {
+  completeOnboardingState();
+  if (step === 'people') { goTabSafe('people'); return; }
+  try { renderWuxiaTab('life', currentState()); } catch { /* ignore */ }
+  if (step === 'walk') { void doSceneWalk(); return; }
+  if (step === 'month') { void nextMonth(); }
+}
+
 /* ============================================================
    文档级事件委托（只绑定一次）
    ============================================================ */
@@ -2794,6 +3106,8 @@ function onDocClick(e) {
   if (!inView) return;
   const act = el.dataset.wxAct;
   switch (act) {
+    case 'onboard-step': onOnboardStep(el.dataset.step || ''); break;
+    case 'onboard-skip': completeOnboardingState(); renderWuxiaTab('life', currentState()); break;
     case 'scene-pick': {
       const sid = el.dataset.scene || el.dataset.wxScene;
       if (sid && LONG_SCENE_MAP[sid]) {
@@ -2855,6 +3169,7 @@ function onDocClick(e) {
       break;
     }
     case 'join-faction': onJoinFaction(el.dataset.faction || el.dataset.wxFactionId); break;
+    case 'buy-property': onBuyProperty(el.dataset.id || el.dataset.wxPropertyId); break;
     case 'seek-lead': onSeekLead(el.dataset.faction || el.dataset.wxFactionId); break;
     case 'ascend': onAscend(el.dataset.path || el.dataset.wxPathId); break;
     case 'designate-heir': onDesignateHeir(el.dataset.id || el.dataset.wxNpcId); break;
@@ -2967,6 +3282,13 @@ export function renderWuxiaTab(tab, state) {
     ui.handledSuccessions = new WeakSet();
   }
   if (s) ui.lastStateRef = s;
+  // 玩家一旦离开起居页开始探索，即视为已上手；引导卡不再常驻。
+  if (tab !== 'life' && s && ui.engine && ui.engine.needsOnboarding && ui.engine.needsOnboarding(s)) {
+    try {
+      ui.engine.completeOnboarding(s);
+      if (ctxRef && typeof ctxRef.persist === 'function') ctxRef.persist();
+    } catch { /* ignore */ }
+  }
   const host = document.getElementById('wx-' + tab);
   if (!host) return;
   if (!ui.engine) {

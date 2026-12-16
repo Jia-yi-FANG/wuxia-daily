@@ -297,63 +297,63 @@ export const FACTIONS = [
     id: 'faction_chaotang', name: '朝堂', type: 'court', seal: '朝', typeName: '朝堂',
     desc: '大胤朝堂，天子脚下。入朝为官，或为权臣，或为帝师；一步踏错，便是万丈深渊。',
     leaderId: 'core_jinghe', rulerTitle: '朝堂权臣', memberTitle: '主事',
-    joinReq: { fame: 18 }, seekReq: { influence: 48, leadership: 40, fame: 40 },
+    joinReq: { fame: 14 }, seekReq: { influence: 44, leadership: 38, fame: 38 },
     ladder: ['主事', '郎中', '侍郎', '尚书', '权臣'],
   },
   {
     id: 'faction_hanshan', name: '寒山剑派', type: 'sect', seal: '寒', typeName: '门派',
     desc: '寒山深处，剑影如霜。门派不大，规矩却重；大师姐顾青岚与一干长老，正为掌门之位暗流涌动。',
     leaderId: 'core_gu_changgeng', rulerTitle: '掌门', memberTitle: '门人',
-    joinReq: { martial: 20 }, seekReq: { influence: 42, leadership: 36, martial: 40 },
+    joinReq: { martial: 16 }, seekReq: { influence: 40, leadership: 34, martial: 38 },
     ladder: ['门人', '执事', '堂主', '长老', '掌门'],
   },
   {
     id: 'faction_caobang', name: '漕帮', type: 'gang', seal: '漕', typeName: '帮派',
     desc: '漕运码头，三教九流。帮众遍布汴河两岸，明面上运粮，暗地里运的东西就说不清了。',
     leaderId: 'core_lu_hongsheng', rulerTitle: '帮主', memberTitle: '帮众',
-    joinReq: { silver: 80 }, seekReq: { influence: 42, leadership: 36, silver: 300 },
+    joinReq: { silver: 70 }, seekReq: { influence: 40, leadership: 34, silver: 260 },
     ladder: ['帮众', '小头目', '堂主', '护法', '帮主'],
   },
   {
     id: 'faction_shuofang', name: '朔方军', type: 'army', seal: '朔', typeName: '军镇',
     desc: '朔方关外，风沙万里。朔方军世代守边，甲胄上凝着霜色，也凝着说不清的旧账。',
     leaderId: 'core_pei_zhenshan', rulerTitle: '军帅', memberTitle: '士卒',
-    joinReq: { martial: 22, chivalry: 15 }, seekReq: { influence: 45, leadership: 40, martial: 45 },
+    joinReq: { martial: 18, chivalry: 12 }, seekReq: { influence: 42, leadership: 36, martial: 42 },
     ladder: ['士卒', '队正', '校尉', '偏将', '军帅'],
   },
   {
     id: 'faction_wulinmeng', name: '武林盟', type: 'alliance', seal: '盟', typeName: '武林盟',
     desc: '江湖各派松散的联盟，盟主楚问天豪气干云，只是盟中长老各有心思，一纸旧盟约压了多年。',
     leaderId: 'core_chu_wentian', rulerTitle: '盟主', memberTitle: '盟下门人',
-    joinReq: { fame: 16, chivalry: 18 }, seekReq: { influence: 48, leadership: 40, fame: 38 },
+    joinReq: { fame: 12, chivalry: 14 }, seekReq: { influence: 44, leadership: 36, fame: 35 },
     ladder: ['盟下门人', '执事', '长老', '副盟主', '盟主'],
   },
   {
     id: 'faction_yaowang', name: '药王谷', type: 'sect', seal: '药', typeName: '医谷',
     desc: '药王谷悬壶济世，也握着一味能救必死之人、能让活人忘事的禁方。谷主苏问岐深居简出。',
     leaderId: 'core_su_wenqi', rulerTitle: '谷主', memberTitle: '药童',
-    joinReq: { chivalry: 18 }, seekReq: { influence: 40, leadership: 34, chivalry: 38 },
+    joinReq: { chivalry: 14 }, seekReq: { influence: 38, leadership: 32, chivalry: 35 },
     ladder: ['药童', '医士', '医师', '长老', '谷主'],
   },
   {
     id: 'faction_shanghui', name: '汴京商会', type: 'chamber', seal: '商', typeName: '商会',
     desc: '汴京大小商号的联合，宋氏家主宋怀瑾执掌会首。银钱流通之处，消息也流通。',
     leaderId: 'core_song_huaijin', rulerTitle: '会长', memberTitle: '会众',
-    joinReq: { silver: 120 }, seekReq: { influence: 42, leadership: 36, silver: 400 },
+    joinReq: { silver: 100 }, seekReq: { influence: 40, leadership: 34, silver: 350 },
     ladder: ['会众', '管事', '掌柜', '会董', '会长'],
   },
   {
     id: 'faction_jinyi', name: '金吾卫', type: 'guard', seal: '卫', typeName: '禁卫',
     desc: '金吾卫掌京城巡防与宫门宿卫，统领萧烈治下极严，女捕头萧云绮便是他手下最得力的一个。',
     leaderId: 'core_xiao_lie', rulerTitle: '统领', memberTitle: '捕快',
-    joinReq: { martial: 18, chivalry: 14 }, seekReq: { influence: 42, leadership: 36, chivalry: 35 },
+    joinReq: { martial: 16, chivalry: 12 }, seekReq: { influence: 40, leadership: 34, chivalry: 32 },
     ladder: ['捕快', '捕头', '校尉', '副统领', '统领'],
   },
   {
     id: 'faction_beijing', name: '北境使团', type: 'foreign', seal: '北', typeName: '使团',
     desc: '北境部族留在汴京的使团，质子拓跋月与首领拓跋朔寄居于此。草原的风，吹不进这座城。',
     leaderId: 'core_tuoba_shuo', rulerTitle: '首领', memberTitle: '随从',
-    joinReq: { chivalry: 12 }, seekReq: { influence: 40, leadership: 34, martial: 35 },
+    joinReq: { chivalry: 10 }, seekReq: { influence: 38, leadership: 32, martial: 32 },
     ladder: ['随从', '使者', '特使', '副首领', '首领'],
   },
 ];
@@ -784,6 +784,41 @@ export const LONGLIFE_ACTIONS = [
 ];
 
 /* ------------------------------------------------------------------ */
+/* 升迁阶梯（玩家在势力内的自动晋升门槛；接掌条件见 FACTIONS.seekReq）      */
+/* ------------------------------------------------------------------ */
+
+export const FACTION_RANK_REQS = [
+  { rank: 1, influence: 18, leadership: 15 },
+  { rank: 2, influence: 30, leadership: 24 },
+  { rank: 3, influence: 42, leadership: 34 },
+];
+
+/* ------------------------------------------------------------------ */
+/* 产业（长卷置产：一次性购入，按月产生收益；家业页“营生”与月结展示）       */
+/* ------------------------------------------------------------------ */
+
+export const PROPERTIES = [
+  {
+    id: 'prop_shop', name: '州桥小铺', seal: '铺', price: 120, income: 10,
+    desc: '临街一间小铺面，租与卖炊饼的夫妇，月月有稳当进项。',
+  },
+  {
+    id: 'prop_tea_mountain', name: '听雨茶山', seal: '山', price: 240, income: 20,
+    desc: '城外半坡茶山，茶青自给，茶肆的炉上从此不缺新茶。',
+  },
+  {
+    id: 'prop_ferry', name: '汴河船股', seal: '舟', price: 380, income: 32,
+    desc: '漕运码头的三成干股，风浪里来去，利厚，也看天时。',
+  },
+  {
+    id: 'prop_courtyard', name: '城南别院', seal: '院', price: 520, income: 42,
+    desc: '闹中取静的一座小院，租与进京赶考的士子，清贵而安稳。',
+  },
+];
+
+export const PROPERTY_MAP = Object.fromEntries(PROPERTIES.map((x) => [x.id, x]));
+
+/* ------------------------------------------------------------------ */
 /* 本纪结局（16 个）                                                   */
 /* ------------------------------------------------------------------ */
 
@@ -930,7 +965,7 @@ export const GOSSIP_CATEGORIES = ['江湖', '朝堂', '门派', '市井', '风�
 export const LONG_OPENING = '数月后，春深。汴京的茶烟照旧，江湖却已换了几茬新人。';
 
 export const POWER_PATH_DESC = {
-  qingjun: '以朝堂之身清君侧、定朝局，待景和帝禅让而登大宝。需名望与朝望，或已执掌朝堂、一方势力。',
-  qiyi: '举义旗、聚民心，以侠义或武学服众。需侠义 ≥ 50 或武学 ≥ 60。',
-  zongshi: '以宗室血脉入主大内，宗亲与旧臣共拥之。需宗室出身或宗室遗脉，名望 ≥ 40。',
+  qingjun: '以朝堂之身清君侧、定朝局，待景和帝禅让而登大宝。需已执掌一方势力或入朝堂，且名望 ≥ 40 或侠义 ≥ 35。',
+  qiyi: '举义旗、聚民心，以侠义或武学服众。需侠义 ≥ 45 或武学 ≥ 55。',
+  zongshi: '以宗室血脉入主大内，宗亲与旧臣共拥之。需宗室出身或宗室遗脉，名望 ≥ 35。',
 };

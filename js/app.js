@@ -6,6 +6,8 @@ import { audio } from './audio.js';
 import { drawScene, drawTitleScene } from './scenes.js';
 import { renderCharacter } from './characters.js';
 import * as wuxia from './wuxia/engine.js';
+import { getPlayerLook } from './wuxia/player-look.js';
+import * as saveStore from './wuxia/storage.js';
 import { initWuxiaUI, renderWuxiaTab } from './wuxia-ui.js';
 
 /* ============================================================
@@ -102,6 +104,21 @@ const HELP_ITEMS = [
    ============================================================ */
 let state = null;
 let savedExists = false;
+
+/* ---------- 存档协调：IndexedDB 主存档 + localStorage 镜像/回退 ----------
+   - localStorage（SAVE_KEY_V2）仍同步写，保留旧行为与 E2E 兼容；IndexedDB 异步双写、防抖合并。
+   - saveEpoch 在进入游戏 / 另开新卷 / 回封面时递增，异步读档结果只在同一代且仍在标题页时生效，
+     避免 IDB 慢时覆盖玩家已经进入的新档或旧档。
+   - bestSavePromise 缓存标题页的“最新存档”解析结果，点击「续前缘」复用，不重复读 IDB。 */
+const IDB_SAVE_DEBOUNCE_MS = 160;
+const TITLE_PROBE_TIMEOUT_MS = 500;
+let saveEpoch = 0;
+let bestSavePromise = null;
+let bestSaveEpoch = -1;
+let bestSaveSettled = false;
+let idbTimer = 0;
+let idbPendingJob = null; // { state, waiters: [] }；只保留最新待写快照
+let idbLastWriteOk = false;
 
 const ui = {
   screen: 'title',
@@ -207,6 +224,160 @@ function saveCurrentState() {
   }
 }
 
+/* ---------- IndexedDB 异步写入：防抖 + 合并 + 最后一次写入生效 ---------- */
+
+function scheduleIdbSave(targetState) {
+  return new Promise((resolve) => {
+    // 合并：新的 persist 覆盖尚未落盘的旧快照，等待者一起在最新一次写入完成后结算
+    const waiters = idbPendingJob ? idbPendingJob.waiters : [];
+    waiters.push(resolve);
+    idbPendingJob = { state: targetState, waiters };
+    if (idbTimer) window.clearTimeout(idbTimer);
+    idbTimer = window.setTimeout(() => {
+      idbTimer = 0;
+      kickIdbFlush();
+    }, IDB_SAVE_DEBOUNCE_MS);
+  });
+}
+
+function kickIdbFlush() {
+  // flushIdbSaves 内部已捕获所有异常；再挂一层 catch 确保不会出现未捕获 rejection
+  void flushIdbSaves().catch(() => false);
+}
+
+async function flushIdbSaves() {
+  if (idbTimer) { window.clearTimeout(idbTimer); idbTimer = 0; }
+  const job = idbPendingJob;
+  if (!job) return idbLastWriteOk;
+  idbPendingJob = null;
+  let ok = false;
+  try {
+    // saveIdbState 在调用瞬间同步克隆快照，之后 state 再变化不影响本次写入
+    ok = await saveStore.saveIdbState(job.state);
+  } catch (err) {
+    console.warn('[武侠的日常] 写入本机 IndexedDB 存档失败，保留 localStorage 镜像', err);
+    ok = false;
+  }
+  idbLastWriteOk = !!ok;
+  for (const resolve of job.waiters) {
+    try { resolve(!!ok); } catch { /* ignore */ }
+  }
+  // 写入期间若又有新存档排队（防抖合并未覆盖到的最后一次），继续刷盘，保证最后一次写入生效
+  if (idbPendingJob) return flushIdbSaves();
+  return !!ok;
+}
+
+/* ---------- 标题页“最新存档”解析（IDB vs localStorage） ---------- */
+
+function paintTitleSave(saved, { source = 'local' } = {}) {
+  savedExists = !!saved;
+  if (els.btnContinue) {
+    els.btnContinue.hidden = !savedExists;
+    els.btnContinue.disabled = false;
+  }
+  if (els.titleScreen) els.titleScreen.dataset.saveSource = saved ? source : 'none';
+  if (!els.titleSaveMeta) return;
+  if (saved) {
+    let text;
+    if (isLongStage(saved)) {
+      let label = '江湖长卷';
+      try { label = wuxia.getMonthInfo(saved).label; } catch { /* ignore */ }
+      const gen = saved.v2?.player?.generation || 1;
+      text = `长卷已备 · ${saved.name} · ${label} · 第 ${gen} 代`;
+    } else {
+      let dateInfo = { label: '', day: saved.day || 1 };
+      try { dateInfo = game.getDateInfo(saved); } catch { /* ignore */ }
+      text = `入世卷已备 · ${saved.name} · ${dateInfo.label} · 第 ${dateInfo.day} 日`;
+    }
+    if (source === 'idb') text += ' · 本机 IndexedDB';
+    els.titleSaveMeta.textContent = text;
+  } else {
+    els.titleSaveMeta.textContent = '第一幕 · 汴京烟雨 · 十四日入世 · 之后是三百人的江湖长卷';
+  }
+}
+
+/** 使所有进行中的异步读档结果失效（进入游戏 / 另开新卷 / 回封面时调用）。 */
+function invalidateBestSave() {
+  saveEpoch += 1;
+  bestSavePromise = null;
+  bestSaveEpoch = -1;
+  bestSaveSettled = false;
+}
+
+/**
+ * 标题页异步解析最新存档：读取 IDB、与 localStorage 比较，并把较新的 localStorage 存档迁移进 IDB。
+ * 结果只在同一 saveEpoch 且玩家仍停留在标题页（state 为空、ui.screen==='title'）时回填标题。
+ * 不阻塞首屏；不抛出。
+ */
+function startBestSaveLoad() {
+  const epoch = saveEpoch;
+  bestSaveEpoch = epoch;
+  bestSaveSettled = false;
+  const local = loadSavedState();
+  const localUpdatedAt = Number(local?.updatedAt) || 0;
+  const promise = (async () => {
+    let best = null;
+    try {
+      const res = await saveStore.loadBestSave({ localState: local, localUpdatedAt });
+      if (res && res.state) {
+        best = { state: res.state, updatedAt: Number(res.updatedAt) || 0, source: res.source === 'idb' ? 'idb' : 'local' };
+      }
+    } catch (err) {
+      console.warn('[武侠的日常] 读取本机 IndexedDB 存档失败，回退 localStorage', err);
+    }
+    if (!best && local) best = { state: local, updatedAt: localUpdatedAt, source: 'local' };
+    if (epoch === saveEpoch) {
+      bestSaveSettled = true;
+      if (!state && ui.screen === 'title') {
+        try { paintTitleSave(best?.state || null, { source: best?.source || 'local' }); } catch (err) {
+          console.warn('[武侠的日常] 刷新标题存档信息失败', err);
+        }
+      }
+    }
+    return best;
+  })();
+  bestSavePromise = promise;
+  return promise;
+}
+
+/**
+ * 点击「续前缘」时调用：复用标题页的解析 Promise（不因 IDB 慢而重复加载）；
+ * 解析失败回退 localStorage；再用最新的 localStorage 镜像补一次比较，取 updatedAt 更新者。
+ * @returns {Promise<{state: object, updatedAt: number, source: 'idb'|'local'} | null>}
+ */
+async function resolveSavedState() {
+  const epoch = saveEpoch;
+  let promise = bestSavePromise;
+  if (!promise || bestSaveEpoch !== epoch) promise = startBestSaveLoad();
+  let best = null;
+  try { best = await promise; } catch (err) {
+    console.warn('[武侠的日常] 比较本机存档失败，回退本地镜像', err);
+    best = null;
+  }
+  if (epoch !== saveEpoch) return null;
+  // 异步窗口内 localStorage 镜像若被更新（例如另一标签页刚写入），以更新者为准
+  const local = loadSavedState();
+  if (local) {
+    const localAt = Number(local.updatedAt) || 0;
+    if (!best || localAt > (Number(best.updatedAt) || 0)) {
+      best = { state: local, updatedAt: localAt, source: 'local' };
+    }
+  }
+  return best;
+}
+
+/**
+ * 点击「开始/直入长卷」前，等待一次进行中的 IDB 探测（最多 TITLE_PROBE_TIMEOUT_MS）。
+ * 用于让“仅存在 IndexedDB 的旧档”也能触发另开一卷的覆盖确认；localStorage 已有档时不等待。
+ */
+async function awaitTitleProbe(timeoutMs = TITLE_PROBE_TIMEOUT_MS) {
+  if (bestSaveSettled || !bestSavePromise || savedExists) return;
+  await Promise.race([
+    bestSavePromise.catch(() => null),
+    new Promise((resolve) => { window.setTimeout(resolve, timeoutMs); }),
+  ]);
+}
+
 function initLongUI() {
   if (ui.wxUIReady) return;
   try {
@@ -217,6 +388,7 @@ function initLongUI() {
       restartGame: () => startNewRunFlow({ skipConfirm: true }),
       toTitle: () => showTitle(),
       openAchievements: () => openAchievements(),
+      openTab: (tab) => switchTab(tab),
       audio: { sfx: (name) => audio.sfx(name) },
       charPainter: (canvas, st) => {
         try {
@@ -224,7 +396,10 @@ function initLongUI() {
           const onCtx = canvas.getContext('2d');
           if (onCtx) { onCtx.clearRect(0, 0, canvas.width, canvas.height); onCtx.imageSmoothingEnabled = false; }
           const inline = st.v2?.player?.flags?.playerLook;
-          renderCharacter(canvas, (inline && typeof inline === 'object') ? inline : st.outfit, { age: st.v2?.age ?? st.profile?.age ?? 20, gender: st.profile?.gender || 'female' });
+          const look = getPlayerLook(st);
+          // 长卷身份服优先（入势力 / 当权 / 称帝自动换装）；旧 playerLook 内联衣装保留兼容。
+          const outfit = (inline && typeof inline === 'object') ? inline : (look.source === 'identity' ? look.outfit : st.outfit);
+          renderCharacter(canvas, outfit, { age: st.v2?.age ?? st.profile?.age ?? 20, gender: st.profile?.gender || 'female' });
         } catch (err) { console.warn('[武侠的日常] 主角立绘绘制失败', err); }
       },
     });
@@ -234,17 +409,58 @@ function initLongUI() {
   }
 }
 
-function persist({ silent = false } = {}) {
+/**
+ * 存档：同步写 localStorage 镜像（保留旧行为/E2E 可读），异步写 IndexedDB 主存档。
+ * 任一成功即视为存档成功：localStorage 成功时立即返回 true；localStorage 失败时等一次 IDB 结果，
+ * IDB 成功也返回 true 且不显示“存档失败”。两者皆失败才提示。
+ * @returns {Promise<boolean>}
+ */
+async function persist({ silent = false } = {}) {
   if (!state) return false;
-  const ok = saveCurrentState();
-  if (ok) {
-    savedExists = true;
-    flashSave(true);
-  } else if (!silent) {
-    flashSave(false);
-    showToast('存档失败：浏览器本地存储不可用', 'error');
+  try {
+    const current = state;
+    let lsOk = false;
+    try { lsOk = saveCurrentState(); } catch (err) {
+      console.warn('[武侠的日常] 写入 localStorage 镜像存档失败', err);
+      lsOk = false;
+    }
+    // 无论 LS 成败都排入 IDB 写入：LS 成功则后台双写；LS 失败则作为主存档兜底
+    const idbPromise = scheduleIdbSave(current);
+    if (lsOk) {
+      savedExists = true;
+      flashSave(true);
+      return true;
+    }
+    let idbOk = false;
+    try { idbOk = await idbPromise; } catch { idbOk = false; }
+    if (idbOk) {
+      savedExists = true;
+      flashSave(true);
+      return true;
+    }
+    if (!silent) {
+      flashSave(false);
+      showToast('存档失败：本机存储不可用（localStorage 与 IndexedDB 均写入失败）', 'error');
+    }
+    return false;
+  } catch (err) {
+    console.warn('[武侠的日常] 存档流程异常', err);
+    if (!silent) {
+      try {
+        flashSave(false);
+        showToast('存档失败：浏览器本地存储不可用', 'error');
+      } catch { /* ignore */ }
+    }
+    return false;
   }
-  return ok;
+}
+
+/** 页面隐藏/关闭前的兜底：同步写 localStorage；若有待写的 IndexedDB 任务则立即尝试刷盘（不阻塞）。 */
+function flushPendingOnHide({ saveLocal = true } = {}) {
+  if (saveLocal && state && ui.screen === 'game') {
+    try { saveCurrentState(); } catch { /* ignore */ }
+  }
+  if (idbPendingJob) kickIdbFlush();
 }
 
 /* ============================================================
@@ -476,29 +692,15 @@ function drawTitleArt(force = false) {
 }
 
 function refreshTitle() {
+  // 同步首屏：先用 localStorage 立即恢复“续前缘”按钮；IDB 结果由 startBestSaveLoad 异步回填。
   const saved = loadSavedState();
-  savedExists = !!saved;
-  if (els.btnContinue) els.btnContinue.hidden = !savedExists;
-  if (els.titleSaveMeta) {
-    if (saved) {
-      if (isLongStage(saved)) {
-        let label = '江湖长卷';
-        try { label = wuxia.getMonthInfo(saved).label; } catch { /* ignore */ }
-        const gen = saved.v2?.player?.generation || 1;
-        els.titleSaveMeta.textContent = `长卷已备 · ${saved.name} · ${label} · 第 ${gen} 代`;
-      } else {
-        const d = game.getDateInfo(saved);
-        els.titleSaveMeta.textContent = `入世卷已备 · ${saved.name} · ${d.label} · 第 ${saved.day} 日`;
-      }
-    } else {
-      els.titleSaveMeta.textContent = '第一幕 · 汴京烟雨 · 十四日入世 · 之后是三百人的江湖长卷';
-    }
-  }
+  paintTitleSave(saved, { source: 'local' });
   return saved;
 }
 
 function showTitle() {
   if (state) persist({ silent: true });
+  invalidateBestSave();
   state = null;
   ui.screen = 'title';
   ui.tab = 'life';
@@ -514,6 +716,8 @@ function showTitle() {
   refreshTitle();
   drawTitleArt(false);
   window.scrollTo(0, 0);
+  // 回到封面也异步比较一次 IDB 与 LS（LS 写失败时仍可凭 IDB 显示“续前缘”）
+  void startBestSaveLoad();
 }
 
 /* ============================================================
@@ -521,6 +725,8 @@ function showTitle() {
    ============================================================ */
 function enterGame(newState, { showPendingEnding = true } = {}) {
   if (!newState) return;
+  // 已进入游戏：让标题页的异步读档结果失效，避免慢 IDB 覆盖当前 state
+  invalidateBestSave();
   state = newState;
   if (!state.settings) state.settings = { sound: true };
   if (!state.profile && state.v2?.profile) state.profile = state.v2.profile;
@@ -625,8 +831,11 @@ function renderRail() {
   els.railOriginSeal.textContent = profile?.originName ? (profile.originName[0] || '侠') : (ORIGIN_SEALS[state.originId] || '客');
   els.railDominant.textContent = stats.dominant;
   els.railCharm.textContent = `风华 ${stats.charm}`;
-  els.railOutfitName.textContent = outfitLabel(state.outfit);
-  els.railOutfitName.title = outfitLabel(state.outfit);
+  const playerLook = getPlayerLook(state);
+  const railIdentity = playerLook.source === 'identity';
+  const railOutfitLabel = railIdentity ? playerLook.label : outfitLabel(state.outfit);
+  els.railOutfitName.textContent = railOutfitLabel;
+  els.railOutfitName.title = railIdentity ? `${railOutfitLabel} · 长卷身份服（入势力 / 升迁 / 称帝后自动换装）` : railOutfitLabel;
   if (els.railEyebrow) els.railEyebrow.textContent = long ? `${powerTitle} · ${player.generation || 1} 代` : '初入江湖';
 
   const railStats = long
@@ -674,7 +883,7 @@ function renderRail() {
       : `${data.VOLUME_NAME} · 已阅 · 续写第 ${state.day - data.CHAPTER_DAY_LIMIT} 日`;
   }
 
-  charImage(els.railChar, state.outfit);
+  charImage(els.railChar, railIdentity ? playerLook.outfit : state.outfit);
 }
 
 /* ============================================================
@@ -2235,6 +2444,8 @@ async function startNewRunFlow({ skipConfirm = false, skipPrologue = false } = {
   fresh.settings = { ...(fresh.settings || {}), sound: soundPref };
   audio.setEnabled(soundPref);
   savedExists = false;
+  // 旧卷即将被覆盖：让标题页仍在进行的异步读档失效，避免旧档回填/覆盖新卷
+  invalidateBestSave();
   await openIntro();
   enterGame(fresh);
   if (skipPrologue) {
@@ -2293,6 +2504,27 @@ function buildAchievements() {
       });
     }
   } catch (err) { console.warn('[武侠的日常] 读取本纪失败', err); }
+  // 个人线（7 条核心人物线）
+  try {
+    const routes = wuxia.PERSONAL_ROUTES || [];
+    if (routes.length && state?.v2?.started) {
+      const bonds = state.v2.player?.flags?.routeBonds || {};
+      categories.push({
+        key: 'routes', seal: '线', title: '个人线', desc: '七位核心人物的四幕心事；走完一条，留一枚终章印记',
+        items: routes.map((r) => {
+          const npc = (wuxia.CORE_MAP && wuxia.CORE_MAP[r.npcId]) || null;
+          const bond = bonds[r.npcId];
+          return {
+            id: `route_${r.npcId}`,
+            title: `${npc ? npc.name + ' · ' : ''}${r.name || '个人线'}`,
+            desc: bond ? `终章印记：${bond.endingLabel || r.endingLabel || '已完'}` : `四幕心事 · 终章印记：${r.endingLabel || '待落笔'}`,
+            earned: !!bond,
+            group: '个人线',
+          };
+        }),
+      });
+    }
+  } catch (err) { console.warn('[武侠的日常] 读取个人线失败', err); }
   // 收藏与游历（衣橱）
   const items = [];
   try {
@@ -2351,7 +2583,7 @@ function menuHtml() {
   const on = state?.settings?.sound !== false;
   const items = [
     { action: 'close', seal: '续', title: '继续浮生', sub: '回到茶肆的炉火旁' },
-    { action: 'achieve', seal: '成', title: '成就图鉴', sub: '入世小传 · 本纪 · 收藏与游历' },
+    { action: 'achieve', seal: '成', title: '成就图鉴', sub: '入世小传 · 本纪 · 个人线 · 收藏与游历' },
     { action: 'help', seal: '启', title: '浮生须知', sub: '规则、操作与经营要点' },
     { action: 'sound', seal: '音', title: `音效：${on ? '开' : '关'}`, sub: on ? '丝竹与拨弦声正伴着你' : '此刻万籁俱寂，只余风声' },
     { action: 'title', seal: '归', title: '回到封面', sub: '进度已自动保存，可续前缘' },
@@ -2632,7 +2864,7 @@ function openHelpFlow() {
 
 async function handleJournalAction(action) {
   if (action === 'save') {
-    const ok = persist();
+    const ok = await persist();
     if (ok) { audio.sfx('coin'); showToast('已存档 · 浮生落笔为凭', 'success', '存'); }
   } else if (action === 'help') {
     audio.sfx('paper');
@@ -2663,12 +2895,28 @@ function bindEvents() {
   els.btnStart?.addEventListener('click', async () => {
     audio.unlock();
     audio.sfx('open');
+    // 若仅 IndexedDB 有旧档，稍等一次进行中的探测，让“另开一卷”的覆盖确认也能出现
+    await awaitTitleProbe();
     await startNewRunFlow();
   });
-  els.btnContinue?.addEventListener('click', () => {
+  els.btnContinue?.addEventListener('click', async () => {
+    if (ui.screen !== 'title' || state) return;
     audio.unlock();
-    const saved = loadSavedState();
-    if (!saved) {
+    const epoch = saveEpoch;
+    if (els.btnContinue) els.btnContinue.disabled = true;
+    let best = null;
+    try {
+      best = await resolveSavedState();
+    } catch (err) {
+      console.warn('[武侠的日常] 读取存档失败，回退本地镜像', err);
+      const local = loadSavedState();
+      if (local) best = { state: local, updatedAt: Number(local.updatedAt) || 0, source: 'local' };
+    } finally {
+      if (els.btnContinue) els.btnContinue.disabled = false;
+    }
+    // 等待期间玩家可能已另开新卷/进入游戏/离开标题页：异步结果不得覆盖当前状态
+    if (epoch !== saveEpoch || state || ui.screen !== 'title') return;
+    if (!best?.state) {
       savedExists = false;
       refreshTitle();
       showToast('旧卷已散佚，请另开一卷', 'error');
@@ -2676,12 +2924,15 @@ function bindEvents() {
       return;
     }
     audio.sfx('open');
-    enterGame(saved);
+    enterGame(best.state);
+    // 读档后双写一次：从 IndexedDB 恢复时回写 localStorage 镜像，同时刷新两处 updatedAt
+    void persist({ silent: true });
   });
   els.btnTitleHelp?.addEventListener('click', () => { audio.sfx('paper'); void openHelp(); });
   els.btnQuickLong?.addEventListener('click', async () => {
     audio.unlock();
     audio.sfx('open');
+    await awaitTitleProbe();
     await startNewRunFlow({ skipPrologue: true });
   });
 
@@ -2839,10 +3090,11 @@ function bindEvents() {
   document.addEventListener('pointerdown', unlock, { once: true });
   document.addEventListener('keydown', unlock, { once: true });
 
-  window.addEventListener('beforeunload', () => {
-    if (state && ui.screen === 'game') {
-      try { saveCurrentState(); } catch { /* ignore */ }
-    }
+  // 页面隐藏/关闭：localStorage 同步写（保留旧行为）；IndexedDB 只做尽力而为的异步 flush（不阻塞）
+  window.addEventListener('beforeunload', () => flushPendingOnHide());
+  window.addEventListener('pagehide', () => flushPendingOnHide());
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushPendingOnHide({ saveLocal: false });
   });
 }
 
@@ -2860,6 +3112,8 @@ function init() {
   drawTitleArt();
   els.titleScreen.hidden = false;
   els.gameShell.hidden = true;
+  // 异步读取 IndexedDB 主存档并与 localStorage 比较：更快时提升标题页的“续前缘”/元信息
+  void startBestSaveLoad();
 }
 
 init();
