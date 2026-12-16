@@ -124,8 +124,8 @@ async function openTab(page, tab) {
 
 async function seedEndOfRushi(page) {
   return page.evaluate(async () => {
-    const game = await import('/js/game.js');
-    const wuxia = await import('/js/wuxia/engine.js');
+    const game = await import(new URL('js/game.js', location.href).href);
+    const wuxia = await import(new URL('js/wuxia/engine.js', location.href).href);
     const s = wuxia.loadV2();
     s.day = 14;
     s.phase = 3;
@@ -369,7 +369,7 @@ async function run() {
 
     // 注入一位当权者/称帝者，验证忠诚度显示规则（规则本身由引擎单测覆盖）
     const injected = await page.evaluate(async () => {
-      const wuxia = await import('/js/wuxia/engine.js');
+      const wuxia = await import(new URL('js/wuxia/engine.js', location.href).href);
       const s = wuxia.loadV2();
       const overview = wuxia.getPowerOverview(s);
       const f = (overview.factions || [])[0];
