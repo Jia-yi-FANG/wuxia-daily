@@ -2254,3 +2254,8 @@ body.wx-modal-open { overflow: hidden; }
   }
   .wx-npc-card:hover, .wx-act-card:hover, .wx-btn:hover, .wx-choice:hover { transform: none !important; }
 }
+
+/* 势力卡：入门/接掌条件（Lead 增补） */
+.wx-faction-reqs { display: flex; flex-wrap: wrap; gap: 3px 12px; margin: 2px 0 6px; font-family: var(--font-pixel); font-size: 9px; line-height: 1.7; letter-spacing: .02em; color: #6d6555; }
+.wx-faction-reqs span { display: inline-flex; align-items: baseline; gap: 4px; }
+.wx-faction-reqs b { flex: none; font-weight: 400; color: #9a3a26; letter-spacing: .06em; }

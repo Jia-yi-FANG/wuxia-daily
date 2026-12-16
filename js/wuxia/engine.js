@@ -4114,6 +4114,7 @@ export function getPowerOverview(state) {
       playerRankTitle: isMember ? (p.rankTitle || '') : '',
       canJoin, canJoinReason, canSeekLead: canSeek, canSeekLeadReason: canSeekReason,
       rulerTitle: f.rulerTitle, memberTitle: f.memberTitle,
+      joinReq: { ...(f.joinReq || {}) }, seekReq: { ...(f.seekReq || {}) },
     };
   });
 

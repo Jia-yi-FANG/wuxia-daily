@@ -1844,6 +1844,10 @@ function factionCardHtml(f, state) {
   const joinReason = f.canJoinReason || '';
   const seekReason = f.canSeekLeadReason || '';
   const isPlayerRuler = !!(f.leaderId != null && player.isRuler && String(f.leaderId) === String(player.factionId || f.id));
+  const REQ_LABELS = { silver: '银两', fame: '名望', martial: '武学', chivalry: '侠义', influence: '影响力', leadership: '领导力' };
+  const fmtReq = (req) => Object.entries(req || {}).map(([k, v]) => `${REQ_LABELS[k] || k} ≥ ${v}`).join(' · ');
+  const joinReqText = fmtReq(f.joinReq);
+  const seekReqText = fmtReq(f.seekReq);
   const joinBtn = `<button type="button" class="wx-btn wx-btn--ink-primary wx-btn--sm" data-wx-act="join-faction" data-faction="${esc(String(f.id))}" data-wx-power-action="join" data-wx-faction-id="${esc(String(f.id))}" ${canJoin ? '' : 'disabled title="' + esc(joinReason || '眼下不可加入') + '"'}>${isMember ? '已入势力' : '加入势力'}</button>`;
   const seekBtn = `<button type="button" class="wx-btn wx-btn--ink-ghost wx-btn--sm" data-wx-act="seek-lead" data-faction="${esc(String(f.id))}" data-wx-power-action="seekLead" data-wx-faction-id="${esc(String(f.id))}" ${canSeek ? '' : 'disabled title="' + esc(seekReason || '条件未足') + '"'}>接掌门户</button>`;
   return `<article class="wx-paper wx-faction-card" data-wx-faction-id="${esc(String(f.id))}">
@@ -1854,6 +1858,7 @@ function factionCardHtml(f, state) {
     </div>
     ${desc ? `<p class="wx-faction-desc">${esc(desc)}</p>` : ''}
     <div class="wx-faction-meta"><span class="wx-meta-label">领袖</span><span>${esc(leader || '虚位以待')}</span>${f.playerRankTitle && !isMember ? `<span class="wx-dot">·</span><span>${esc(f.playerRankTitle)}</span>` : ''}</div>
+    ${(joinReqText || seekReqText) ? `<div class="wx-faction-reqs">${joinReqText ? `<span><b>入门</b>${esc(joinReqText)}</span>` : ''}${seekReqText ? `<span><b>接掌</b>${esc(seekReqText)}</span>` : ''}</div>` : ''}
     <div class="wx-faction-actions">
       ${joinBtn}${seekBtn}
     </div>
@@ -1973,7 +1978,7 @@ function renderPower(host, state) {
   const favorNote = `<p class="wx-favor-note"><span class="wx-favor-seal">偏</span><span><b>当权者偏心提示</b>：在「人物志」里提拔、收徒、立储，或在风闻里压下丑闻、添火造势，都会改变忠诚与旁人的嫉妒；偏心太甚，弹劾、逼宫、众叛亲离都可能找上门。冷落功臣同样记仇。</span></p>`;
 
   const factionsSection = `<section class="wx-power-sec" aria-label="势力">
-    <div class="wx-sec-head"><h3>势力</h3><span class="wx-sec-note">加入可得门路；条件足够时可接掌门户，同势力成员将对你生出忠诚</span></div>
+    <div class="wx-sec-head"><h3>势力</h3><span class="wx-sec-note">加入可得门路；每月在「起居」用<b>理政理事</b>提升影响力/领导力，条件足够后接掌门户；同势力成员将对你生出忠诚</span></div>
     ${factions.length ? `<div class="wx-faction-grid">${factions.map((f) => factionCardHtml(f, state)).join('')}</div>` : '<div class="wx-empty wx-empty--dark">江湖上尚无成形的势力。</div>'}
   </section>`;
 
