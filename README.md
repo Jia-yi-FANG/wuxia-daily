@@ -41,6 +41,8 @@
 
 ### 1. 开局 · 命运签
 
+> **想先遇到人？** 封面点 **「跳过入世 · 直接进长卷识人」**，或在入世卷手札点 **「跳过入世 · 直入江湖长卷」**，不用等 14 日即可进入 330 人的江湖长卷（入世小传与六章悬赏将不再结算，入世卷内容仍保留给正常流程）。
+
 - 姓名自定（默认「沈听澜」），性别男/女。
 - 每次创建随机生成：年龄（18–24）、出身（寒门、书香门第、世家旁支、军户、商贾、江湖孤儿、边关遗孤、罪臣之后、茶肆旧主之后等）、2 个天赋、1 个心结/旧伤、1 个秘密、1–2 段旧识关系；可「重抽签文」，出身也可手动改。
 - 入世卷内仍可经营茶肆、换装、行侠；入长卷后，起点出身影响初始人情与部分事件，但不锁上限。
@@ -129,12 +131,12 @@
 npm install          # 仅首次（playwright-core 与字体包，已随仓库存在 node_modules）
 npm run start        # http://127.0.0.1:4173
 npm test             # 旧 133 项 + 新 v2 引擎 19 组 = 152 项测试
-npm run test:e2e     # 浏览器端到端验收 50 项（本机 Chrome；自动启动服务）
+npm run test:e2e     # 浏览器端到端验收 54 项（本机 Chrome；自动启动服务）
 ```
 
 - 零构建、零运行时依赖：原生 HTML/CSS/ES Modules + Canvas 像素美术；无外部网络请求、无后端、无追踪。
 - 字体全部自托管：LXGW WenKai Screen（正文）、Ma Shan Zheng（标题）、Fusion Pixel（小字）；均为 OFL，详见 `assets/fonts/`。
-- 测试入口：`tests/logic.test.mjs`（旧入世卷 133 项）、`tests/wuxia.test.mjs`（v2 引擎 19 组）、`tests/e2e.mjs`（浏览器 50 项）。当前：`npm test` 152 pass / 0 fail；`npm run test:e2e` 50 pass / 0 fail；验收记录见 `docs/VERIFICATION.md`。
+- 测试入口：`tests/logic.test.mjs`（旧入世卷 133 项）、`tests/wuxia.test.mjs`（v2 引擎 19 组）、`tests/e2e.mjs`（浏览器 54 项）。当前：`npm test` 152 pass / 0 fail；`npm run test:e2e` 54 pass / 0 fail；验收记录见 `docs/VERIFICATION.md`。
 - 详细设计与实现记录：`docs/WUXIA-DAILY-DESIGN.md`（设计共识 v0.3）、`docs/V2-CONTRACT.md`、`docs/V2-ENGINE-API.md`、`docs/VERIFICATION.md`。
 
 ## 目录

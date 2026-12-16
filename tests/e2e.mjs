@@ -439,8 +439,36 @@ async function run() {
     await mpage.screenshot({ path: join(SHOT_DIR, 'v2-13-mobile-people.png') });
     await mctx.close();
 
+    // 快捷入口：封面直接跳过入世卷
+    section('八、快捷入口：跳过入世 · 直入江湖长卷');
+    {
+      const qctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      const qbucket = [];
+      const qpage = await openFresh(qctx, qbucket);
+      const quick = qpage.locator('#btn-quick-long');
+      check('封面显示「跳过入世 · 直接进长卷识人」', await quick.isVisible() && (await quick.innerText()).includes('直入') || (await quick.innerText()).includes('直接进长卷'));
+      await quick.click();
+      await qpage.locator('.modal-creation').waitFor({ state: 'visible' });
+      await qpage.waitForTimeout(400);
+      await qpage.click('#create-form button[type="submit"]');
+      await qpage.locator('.modal-intro').waitFor({ state: 'visible' });
+      await qpage.click('[data-intro-start]');
+      await qpage.waitForSelector('body[data-stage="long"]', { timeout: 15000 });
+      await qpage.locator('#wx-life .wx-view').waitFor({ state: 'visible', timeout: 20000 });
+      await qpage.waitForTimeout(1200);
+      await settleWx(qpage);
+      const qs = await readSave(qpage);
+      check('跳过入世后直接进入长卷（stage=changjuan / 330 人）', qs?.stage === 'changjuan' && qs?.v2?.started === true && qs?.v2?.world?.npcs?.length >= 330, JSON.stringify({ stage: qs?.stage, npcs: qs?.v2?.world?.npcs?.length }));
+      check('快捷入口后人物/风闻/家业页签出现', (await qpage.locator('.rail-nav [data-tab="people"]').isVisible()) && (await qpage.locator('.rail-nav [data-tab="gossip"]').isVisible()) && (await qpage.locator('.rail-nav [data-tab="power"]').isVisible()));
+      await qpage.locator('.rail-nav [data-tab="people"]').click();
+      await qpage.waitForTimeout(700);
+      check('快捷入口后可立即在人物志遇见 330 人', (await qpage.locator('#wx-people [data-wx-act="open-npc"]').count()) >= 10 && (await qpage.locator('#wx-people').innerText()).includes('330'));
+      await qpage.screenshot({ path: join(SHOT_DIR, 'v2-14-quick-long.png') });
+      await qctx.close();
+    }
+
     // 错误汇总
-    section('八、控制台/外部请求');
+    section('九、控制台/外部请求');
     const realErrs = bucket.filter((x) => !x.includes('favicon'));
     check('全流程无 JS 错误/页面异常（忽略本地 favicon/警告）', realErrs.filter((x) => x.startsWith('[pageerror]') || x.includes('TypeError') || x.includes('ReferenceError')).length === 0, realErrs.slice(0, 3).join(' | '));
     console.log(`\n控制台 warning/error 记录（供参考）：${realErrs.length}`);

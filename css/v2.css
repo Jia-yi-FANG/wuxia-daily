@@ -139,3 +139,7 @@ body[data-stage="long"] .rail-volume-head { font-size: 10.5px; }
 #rail-eyebrow { white-space: nowrap; }
 body[data-stage="long"] #rail-origin { white-space: nowrap; }
 body[data-stage="long"] .portrait-info { min-width: 0; }
+
+/* 封面：跳过入世快捷入口 */
+.v2-quick-long { color: var(--gold-hi); border-color: rgba(201, 167, 101, 0.42); background: rgba(201, 167, 101, 0.08); }
+.v2-quick-long:hover { color: #fff3da; border-color: var(--gold); background: rgba(201, 167, 101, 0.16); }

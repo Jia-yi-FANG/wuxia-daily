@@ -87,7 +87,7 @@ const isLongStage = (s = state) => s?.stage === 'changjuan';
 
 const HELP_ITEMS = [
   { seal: '卷', title: '入世卷 · 十四日', text: '开局是侠客：随机摇一签出身、天赋、心结、秘密与旧识，也可重抽或自选出身。前十四日保留原有晨午暮夜与茶肆生活；第十四日评定「入世小传」，之后续写进入江湖长卷。' },
-  { seal: '长', title: '江湖长卷 · 月回合', text: '入世卷之后进入长卷：一月一回合，每月约 16 点精力。修炼、开张、行侠、拜访、吃瓜、治理势力、陪伴子嗣；「下个月」结算 330+ 人的婚育、升迁、死亡、风闻与你的年龄。12 个月为一年。' },
+  { seal: '长', title: '江湖长卷 · 月回合', text: '入世卷之后进入长卷：一月一回合，每月约 16 点精力。修炼、开张、行侠、拜访、吃瓜、治理势力、陪伴子嗣；「下个月」结算 330+ 人的婚育、升迁、死亡、风闻与你的年龄。12 个月为一年。<b>想立刻见人</b>：封面点「跳过入世 · 直接进长卷识人」，或在入世卷手札点「跳过入世 · 直入江湖长卷」。' },
   { seal: '人', title: '人物 · 330 人', text: '28 位核心人物 + 300 余位居民：各有年龄、出身、身份、势力、性格、秘密、审美、家庭。18 岁成年礼后切换大人模型、可恋爱婚育；18 岁以下为小孩模型、不可攻略。所有成年人类都可培养好感，不限性别；可同时有多位暧昧对象与伴侣，其他有心人也会吃醋。' },
   { seal: '忠', title: '好感与忠诚', text: '好感度是恋爱/私交数值，所有 18+ 成人都拥有。忠诚度是权力数值：成为当权者（掌门/帮主/盟主/城主/权臣/帝师）后，只有与你有权力关系的人才有；称帝后全体 NPC 都有；失势后退回旧部/冻结核算。高好感不等于高忠诚。' },
   { seal: '闻', title: '风闻 · 吃瓜', text: '风闻由真实关系与事件生成，有真有假。可围观、查证、压下、添火；吃瓜能拿把柄、换人情、搅黄婚约，也会引火烧身。' },
@@ -125,7 +125,7 @@ const els = {};
 
 function cacheEls() {
   const ids = [
-    'title-screen', 'title-canvas', 'title-particles', 'btn-start', 'btn-continue', 'btn-title-help', 'title-save-meta',
+    'title-screen', 'title-canvas', 'title-particles', 'btn-start', 'btn-continue', 'btn-title-help', 'btn-quick-long', 'title-save-meta',
     'game-shell', 'brand-home', 'hud-date', 'hud-weather', 'hud-phases', 'hud-silver', 'hud-fame', 'btn-sound', 'btn-menu',
     'rail-char', 'rail-origin-seal', 'rail-name', 'rail-origin', 'rail-dominant', 'rail-charm', 'rail-outfit-name', 'rail-eyebrow', 'rail-volume-label',
     'stat-list', 'rail-chapter-count', 'rail-chapter-bar', 'rail-chapter-progress', 'rail-volume-text', 'save-state', 'save-state-text',
@@ -1731,9 +1731,10 @@ function renderJournal({ forceArt = false } = {}) {
       <button type="button" class="btn btn-dark" data-journal-action="save">立即存档</button>
       <button type="button" class="btn btn-dark" data-journal-action="help">浮生须知</button>
       <button type="button" class="btn btn-dark" data-journal-action="home">回到封面</button>
+      <button type="button" class="btn btn-primary" data-journal-action="long">跳过入世 · 直入江湖长卷</button>
       <button type="button" class="btn btn-danger" data-journal-action="restart">重开一卷</button>
     </div>
-    <p class="save-note">进度自动保存在本机浏览器。换设备或清理站点数据会丢失存档，重要进度可在「手札」中确认已存档。</p>`;
+    <p class="save-note">进度自动保存在本机浏览器。换设备或清理站点数据会丢失存档，重要进度可在「手札」中确认已存档。想现在就遇到三百余人？可点「跳过入世 · 直入江湖长卷」（入世小传与六章悬赏将不再结算）。</p>`;
 }
 
 function renderWxJournal() {
@@ -2179,7 +2180,7 @@ function openIntro() {
   });
 }
 
-async function startNewRunFlow({ skipConfirm = false } = {}) {
+async function startNewRunFlow({ skipConfirm = false, skipPrologue = false } = {}) {
   if (savedExists && !skipConfirm) {
     const ok = await confirmDialog({
       title: '另开一卷？',
@@ -2210,9 +2211,13 @@ async function startNewRunFlow({ skipConfirm = false } = {}) {
   savedExists = false;
   await openIntro();
   enterGame(fresh);
-  persist();
-  audio.sfx('open');
-  showToast('第一幕 · 汴京烟雨 · 十四日入世', 'gold');
+  if (skipPrologue) {
+    beginChangjuan();
+  } else {
+    persist();
+    audio.sfx('open');
+    showToast('第一幕 · 汴京烟雨 · 十四日入世', 'gold');
+  }
 }
 
 /* ---------- 帮助 / 菜单 ---------- */
@@ -2450,6 +2455,7 @@ function beginChangjuan() {
     const res = wuxia.startChangjuan(state);
     if (res && res.ok === false) throw new Error(res.reason || '长卷暂未开启');
     state.stage = 'changjuan';
+    state.pendingEnding = null;
     ui.tab = 'life';
     ui.echo = { title: '江湖长卷', text: '数月后，春深。汴京的茶烟照旧，江湖却已换了几茬新人。', deltas: null };
     initLongUI();
@@ -2530,6 +2536,15 @@ async function handleJournalAction(action) {
   } else if (action === 'home') {
     audio.sfx('paper');
     showTitle();
+  } else if (action === 'long') {
+    const ok = await confirmDialog({
+      title: '跳过入世卷，直入江湖长卷？',
+      text: '进入长卷后，三百余人、月回合、恋爱吃醋、风闻、势力与称帝、继承人都会立刻开放；入世卷未走完的六章、悬赏与入世小传将不再结算。旧卷仍留在此存档中，未另开新卷。',
+      confirmLabel: '直入江湖长卷',
+      cancelLabel: '再留几日',
+      seal: '卷',
+    });
+    if (ok) { audio.sfx('open'); beginChangjuan(); }
   } else if (action === 'restart') {
     audio.sfx('paper');
     await startNewRunFlow();
@@ -2557,6 +2572,11 @@ function bindEvents() {
     enterGame(saved);
   });
   els.btnTitleHelp?.addEventListener('click', () => { audio.sfx('paper'); void openHelp(); });
+  els.btnQuickLong?.addEventListener('click', async () => {
+    audio.unlock();
+    audio.sfx('open');
+    await startNewRunFlow({ skipPrologue: true });
+  });
 
   // 顶栏
   els.brandHome?.addEventListener('click', () => {
