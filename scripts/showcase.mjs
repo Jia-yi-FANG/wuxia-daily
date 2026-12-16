@@ -36,7 +36,7 @@ const showcaseLogs = [
   { day: 6, phaseName: '晨', kind: 'chapter', text: '浮生卷「小试锋芒」达成 · 银两 +50 · 名望 +5。' },
   { day: 7, phaseName: '暮', kind: 'chapter', text: '浮生卷「一诺千金」达成 · 银两 +40 · 获得「玄铁半面」。' },
   { day: 8, phaseName: '夜', kind: 'day', text: '夜尽 · 今日茶肆进账 188 两，开销 22 两，结余 486 两。' },
-  { day: 9, phaseName: '晨', kind: 'chapter', text: '浮生卷「燕云故人」达成 · 银两 +80，名望 +8，获得「燕云玄甲」，开启「燕云关」。' },
+  { day: 9, phaseName: '晨', kind: 'chapter', text: '浮生卷「关山故人」达成 · 银两 +80，名望 +8，获得「朔风玄甲」，开启「朔方关」。' },
   { day: 9, phaseName: '午', kind: 'action', text: '巡关 · 武学 +5，侠义 +4，名望 +3，银两 +20。' },
   { day: 10, phaseName: '晨', kind: 'day', text: '第 10 日 · 细雨。细雨敲瓦，檐下听雨的人多了，茶肆里正宜久坐。' },
   { day: 10, phaseName: '晨', kind: 'tea', text: '开张迎客 · 「桃花酿」· 茶客 18 位，营收 251 两，名望 +2，茶肆声望 +6。' },

@@ -1,4 +1,4 @@
-// 《燕云浮生录》· 游戏逻辑单元测试
+// 《武侠的日常》· 游戏逻辑单元测试
 // 运行：npm test（node --test tests/logic.test.mjs）
 // 覆盖 SPEC §3.4 全部要点 + 数据契约完整性 + 14 日平衡冒烟（6 个结局全部实际可达）。
 
@@ -54,9 +54,9 @@ function endDayWith(state, actionId) {
 
 describe('数据契约：导出完整性与数值', () => {
   it('卷名与顶层常量与 SPEC 一致', () => {
-    assert.equal(D.TITLE, '燕云浮生录');
+    assert.equal(D.TITLE, '武侠的日常');
     assert.equal(D.TAGLINE, '一念江湖 · 半生烟火');
-    assert.equal(D.SUBTITLE, 'TALES OF YANYUN');
+    assert.equal(D.SUBTITLE, 'WUXIA DAILY');
     assert.equal(D.VOLUME_NAME, '第一幕 · 汴京烟雨');
     assert.equal(D.CHAPTER_DAY_LIMIT, 14);
     assert.deepEqual(D.START_DATE, { year: 3, month: 3, day: 7 });
@@ -134,7 +134,7 @@ describe('数据契约：导出完整性与数值', () => {
       ['street', '州桥街市', '市', 'street'],
       ['training', '演武场', '武', 'training'],
       ['bamboo', '寒山竹林', '竹', 'bamboo'],
-      ['frontier', '燕云关', '关', 'frontier'],
+      ['frontier', '朔方关', '关', 'frontier'],
     ]);
     for (const l of D.LOCATIONS) {
       assert.ok(l.sub && l.desc, `${l.id} 缺少 sub/desc`);
@@ -193,7 +193,7 @@ describe('数据契约：导出完整性与数值', () => {
       ['robe_rain', 'robe', '烟雨绯衣', 13, ['华贵', '清雅'], 120, { type: 'shop' }],
       ['robe_merchant', 'robe', '听雨掌柜', 10, ['烟火', '清雅'], 90, { type: 'shop' }],
       ['robe_night', 'robe', '夜行玄衣', 12, ['侠气', '隐逸'], 140, { type: 'shop' }],
-      ['robe_armor', 'robe', '燕云玄甲', 16, ['侠气', '华贵'], 0, { type: 'chapter', chapterId: 'ch5' }],
+      ['robe_armor', 'robe', '朔风玄甲', 16, ['侠气', '华贵'], 0, { type: 'chapter', chapterId: 'ch5' }],
       ['robe_gold', 'robe', '金缕华服', 18, ['华贵'], 220, { type: 'fame', minFame: 30 }],
       ['robe_white', 'robe', '雪落白裘', 15, ['清雅', '隐逸'], 180, { type: 'shop' }],
       // cloaks
@@ -304,7 +304,7 @@ describe('数据契约：导出完整性与数值', () => {
         outfit: { robe: 'robe_rain', cloak: 'cloak_crimson', hair: 'hair_phoenix', face: 'face_mark', weapon: 'weapon_fan', dye: 'dye_gold' },
       },
       preset_yanyun: {
-        name: '燕云夜行',
+        name: '关山夜行',
         outfit: { robe: 'robe_armor', cloak: 'cloak_ink', hair: 'hair_braid', face: 'face_mask', weapon: 'weapon_saber', dye: 'dye_cinnabar' },
       },
     };
@@ -421,7 +421,7 @@ describe('数据契约：导出完整性与数值', () => {
       ch2: { order: 2, title: '衣袂生风', req: { charm: 28 }, reqText: '风华达到 28', rewards: { silver: 30, unlockItems: ['cloak_bamboo'] } },
       ch3: { order: 3, title: '小试锋芒', req: { martial: 32 }, reqText: '武学达到 32', rewards: { silver: 50, fame: 5 } },
       ch4: { order: 4, title: '一诺千金', req: { chivalry: 28 }, reqText: '侠义达到 28', rewards: { silver: 40, unlockItems: ['face_mask'] } },
-      ch5: { order: 5, title: '燕云故人', req: { dayMin: 8, martial: 40, fame: 30 }, reqText: '第 8 日之后 · 武学 40 · 名望 30', rewards: { silver: 80, fame: 8, unlockItems: ['robe_armor'], unlockLocation: 'frontier' } },
+      ch5: { order: 5, title: '关山故人', req: { dayMin: 8, martial: 40, fame: 30 }, reqText: '第 8 日之后 · 武学 40 · 名望 30', rewards: { silver: 80, fame: 8, unlockItems: ['robe_armor'], unlockLocation: 'frontier' } },
       ch6: { order: 6, title: '浮生一卷', req: { dayMin: 15 }, reqText: '度过第十四日', rewards: {} },
     };
     assert.equal(D.CHAPTERS.length, 6);
@@ -445,7 +445,7 @@ describe('数据契约：导出完整性与数值', () => {
       }
     }
     assert.equal(D.CHAPTER_MAP.ch5.rewards.unlockLocation, 'frontier');
-    assert.equal(D.CHAPTER_MAP.ch5.title, '燕云故人');
+    assert.equal(D.CHAPTER_MAP.ch5.title, '关山故人');
   });
 
   it('8 则悬赏：id/标题/给予者/地点/体力/req/选项文案与 deltas 与 SPEC 一致', () => {
@@ -500,10 +500,10 @@ describe('数据契约：导出完整性与数值', () => {
         ],
       },
       b_yanyun: {
-        title: '送一封边关家书', giver: '燕云戍卒', place: 'frontier', placeName: '燕云关', energyCost: 24,
+        title: '送一封边关家书', giver: '朔方戍卒', place: 'frontier', placeName: '朔方关', energyCost: 24,
         req: { martial: 35, chivalry: 25 }, requiresFrontier: true,
         choices: [
-          ['亲手交予故人，听他讲燕云旧事', { silver: 60, fame: 8, chivalry: 8, mood: 6 }],
+          ['亲手交予故人，听他讲边关旧事', { silver: 60, fame: 8, chivalry: 8, mood: 6 }],
           ['托驿使转交，继续赶路', { silver: 80, fame: 5, chivalry: 4, mood: 2 }],
         ],
       },
@@ -542,7 +542,7 @@ describe('数据契约：导出完整性与数值', () => {
 
   it('6 个结局：id/标题/priority/req/conditionText 与 SPEC 一致', () => {
     const spec = {
-      ending_yanyun: { title: '燕云归客', priority: 60, req: { chivalry: 45, frontier: true }, conditionText: '侠义 ≥ 45 · 解锁燕云关' },
+      ending_yanyun: { title: '关山归客', priority: 60, req: { chivalry: 45, frontier: true }, conditionText: '侠义 ≥ 45 · 解锁朔方关' },
       ending_xia: { title: '汴京侠影', priority: 50, req: { chivalry: 45 }, conditionText: '侠义 ≥ 45' },
       ending_fame: { title: '名动京华', priority: 40, req: { fame: 55 }, conditionText: '名望 ≥ 55' },
       ending_tea: { title: '听雨掌柜', priority: 30, req: { teaFame: 55 }, conditionText: '茶肆声望 ≥ 55' },
@@ -692,7 +692,7 @@ describe('初始状态 createInitialState', () => {
     assert.equal(G.createInitialState('oops').originId, 'origin_scholar');
   });
 
-  it('初始悬赏 3 个、不重复、均未了结、不含燕云悬赏', () => {
+  it('初始悬赏 3 个、不重复、均未了结、不含朔方悬赏', () => {
     const s = fresh();
     assert.equal(s.bounties.length, 3);
     const ids = s.bounties.map((b) => b.id);
@@ -925,7 +925,7 @@ describe('风华 getOutfitStats 与衣橱状态', () => {
     // 章节所得
     const armor = G.getItemStatus(s, 'robe', 'robe_armor');
     assert.equal(armor.canBuy, false);
-    assert.equal(armor.unlockText, '完成第5章「燕云故人」可得');
+    assert.equal(armor.unlockText, '完成第5章「关山故人」可得');
     assert.equal(armor.reason, '奇遇所得，不可购买');
     assert.equal(G.getItemStatus(s, 'cloak', 'cloak_bamboo').unlockText, '完成第2章「衣袂生风」可得');
     assert.equal(G.getItemStatus(s, 'face', 'face_mask').unlockText, '完成第4章「一诺千金」可得');
@@ -953,7 +953,7 @@ describe('风华 getOutfitStats 与衣橱状态', () => {
     assert.equal(byId.preset_bamboo.available, false);
     assert.deepEqual(byId.preset_bamboo.missing, ['青竹氅', '斗笠', '烟纱半掩', '油纸伞']);
     assert.deepEqual(byId.preset_spring.missing, ['烟雨绯衣', '朱砂披风', '金凤步摇', '花钿', '折扇']);
-    assert.deepEqual(byId.preset_yanyun.missing, ['燕云玄甲', '边关辫发', '玄铁半面', '雁翎刀']);
+    assert.deepEqual(byId.preset_yanyun.missing, ['朔风玄甲', '边关辫发', '玄铁半面', '雁翎刀']);
     // 每项保留 preset 原字段
     for (const p of list) {
       assert.ok(p.name && p.desc && p.outfit);
@@ -1577,7 +1577,7 @@ describe('茶肆升级与雅境修葺', () => {
 /* ================================================================== */
 
 describe('行动校验 canPerformAction / setLocation', () => {
-  it('未知行动、地点不符、未解锁燕云关的提示；失败不改变状态', () => {
+  it('未知行动、地点不符、未解锁朔方关的提示；失败不改变状态', () => {
     const s = fresh();
     const snapshot = JSON.stringify(s);
     assert.deepEqual(G.canPerformAction(s, 'nope'), { ok: false, reason: '未知行动' });
@@ -1588,11 +1588,11 @@ describe('行动校验 canPerformAction / setLocation', () => {
     assert.deepEqual(G.canPerformAction(s, 'listen'), { ok: false, reason: '需先前往寒山竹林' });
     assert.deepEqual(G.canPerformAction(s, 'stroll'), { ok: false, reason: '需先前往州桥街市' });
     assert.deepEqual(G.canPerformAction(s, 'busker'), { ok: false, reason: '需先前往州桥街市' });
-    assert.deepEqual(G.canPerformAction(s, 'patrol'), { ok: false, reason: '需先前往燕云关' });
-    assert.deepEqual(G.canPerformAction(s, 'watch'), { ok: false, reason: '需先前往燕云关' });
+    assert.deepEqual(G.canPerformAction(s, 'patrol'), { ok: false, reason: '需先前往朔方关' });
+    assert.deepEqual(G.canPerformAction(s, 'watch'), { ok: false, reason: '需先前往朔方关' });
     assert.deepEqual(G.performAction(s, 'train_sword'), { ok: false, reason: '需先前往演武场' });
     assert.equal(JSON.stringify(s), snapshot);
-    // 未解锁燕云关
+    // 未解锁朔方关
     assert.deepEqual(G.setLocation(s, 'frontier'), { ok: false, reason: D.LOCATION_MAP.frontier.lockedText });
     assert.equal(s.location, 'tea');
     assert.deepEqual(G.setLocation(s, 'nope'), { ok: false, reason: '未知地点' });
@@ -1897,7 +1897,7 @@ describe('行动结算 performAction', () => {
     const res = G.performAction(s, 'train_sword');
     assert.equal(res.ok, true);
     // 行动后：武学 42、名望 32 → ch3（+50 银两、+5 名望）
-    // 日终后：第 8 日、武学 42、名望 37 → ch5（+80 银两、+8 名望、燕云玄甲、解锁燕云关）
+    // 日终后：第 8 日、武学 42、名望 37 → ch5（+80 银两、+8 名望、朔风玄甲、解锁朔方关）
     assert.deepEqual(res.chapters.map((c) => c.id), ['ch3', 'ch5']);
     assert.deepEqual(s.claimedChapters, ['ch3', 'ch5']);
     assert.equal(s.martial, 42);
@@ -1920,8 +1920,8 @@ describe('行动结算 performAction', () => {
     assert.deepEqual(kinds, ['action', 'chapter', 'day', 'day', 'chapter']);
     const chapterLogs = s.log.filter((l) => l.kind === 'chapter').slice(-2);
     assert.equal(chapterLogs[0].text, '浮生卷「小试锋芒」达成 · 银两 +50 · 名望 +5。');
-    assert.equal(chapterLogs[1].text, '浮生卷「燕云故人」达成 · 银两 +80 · 名望 +8 · 获得「燕云玄甲」 · 解锁燕云关。');
-    assert.equal(s.log.at(-1).text, '浮生卷「燕云故人」达成 · 银两 +80 · 名望 +8 · 获得「燕云玄甲」 · 解锁燕云关。');
+    assert.equal(chapterLogs[1].text, '浮生卷「关山故人」达成 · 银两 +80 · 名望 +8 · 获得「朔风玄甲」 · 解锁朔方关。');
+    assert.equal(s.log.at(-1).text, '浮生卷「关山故人」达成 · 银两 +80 · 名望 +8 · 获得「朔风玄甲」 · 解锁朔方关。');
   });
 
   it('行动失败（req/体力）不写日志、不推进时辰；成功才写日志', () => {
@@ -1948,7 +1948,7 @@ describe('每日悬赏生成 getDailyBounties', () => {
   const EASY = ['b_herb', 'b_poem'];
   const HARD = ['b_poem', 'b_bandit', 'b_sword', 'b_herb'];
 
-  it('生成规则：starter/easy/hard 按日轮换；燕云关解锁且第 9 日起追加 b_yanyun', () => {
+  it('生成规则：starter/easy/hard 按日轮换；朔方关解锁且第 9 日起追加 b_yanyun', () => {
     for (let day = 1; day <= 30; day++) {
       for (const frontier of [false, true]) {
         const list = G.getDailyBounties(day, frontier);
@@ -2034,7 +2034,7 @@ describe('悬赏校验 canDoBounty 与结算 resolveBounty', () => {
     assert.deepEqual(G.canDoBounty(s, 'b_herb'), { ok: true });
   });
 
-  it('req：风华 26（b_poem）、武学 28（b_bandit）、武学 35（b_sword）、燕云关+武学35+侠义25（b_yanyun）', () => {
+  it('req：风华 26（b_poem）、武学 28（b_bandit）、武学 35（b_sword）、朔方关+武学35+侠义25（b_yanyun）', () => {
     // b_poem 风华 26
     const a = fresh();
     assert.deepEqual(G.canDoBounty(a, 'b_poem'), { ok: true });
@@ -2060,10 +2060,10 @@ describe('悬赏校验 canDoBounty 与结算 resolveBounty', () => {
     c.martial = 35;
     assert.deepEqual(G.canDoBounty(c, 'b_sword'), { ok: true });
 
-    // b_yanyun：燕云关未解锁 + 武学/侠义不足
+    // b_yanyun：朔方关未解锁 + 武学/侠义不足
     const d = fresh();
     d.bounties = G.getDailyBounties(9, true);
-    assert.deepEqual(G.canDoBounty(d, 'b_yanyun'), { ok: false, reason: '需解锁燕云关 · 需武学 35 · 需侠义 25' });
+    assert.deepEqual(G.canDoBounty(d, 'b_yanyun'), { ok: false, reason: '需解锁朔方关 · 需武学 35 · 需侠义 25' });
     d.unlockedLocations.push('frontier');
     assert.deepEqual(G.canDoBounty(d, 'b_yanyun'), { ok: false, reason: '需武学 35 · 需侠义 25' });
     d.martial = 35;
@@ -2190,7 +2190,7 @@ describe('悬赏校验 canDoBounty 与结算 resolveBounty', () => {
     assert.equal(s.bounties.some((b) => b.id === 'b_child'), false);
   });
 
-  it('燕云悬赏 b_yanyun：高侠义选择结算并触发 ch3/ch4', () => {
+  it('朔方悬赏 b_yanyun：高侠义选择结算并触发 ch3/ch4', () => {
     const s = fresh();
     s.day = 9;
     s.bounties = G.getDailyBounties(9, true);
@@ -2201,7 +2201,7 @@ describe('悬赏校验 canDoBounty 与结算 resolveBounty', () => {
     assert.equal(res.ok, true);
     assert.equal(res.bounty.done, true);
     assert.equal(res.outcome.title, '送一封边关家书');
-    assert.equal(res.outcome.label, '亲手交予故人，听他讲燕云旧事');
+    assert.equal(res.outcome.label, '亲手交予故人，听他讲边关旧事');
     assert.equal(s.energy, 76);
     assert.equal(s.silver, 300); // 150 + 60 + 50(ch3) + 40(ch4)
     assert.equal(s.fame, 27); // 14 + 8 + 5
@@ -2216,7 +2216,7 @@ describe('悬赏校验 canDoBounty 与结算 resolveBounty', () => {
     assert.equal(res.daySummary, null);
   });
 
-  it('燕云关解锁次日悬赏含 b_yanyun：endDay 先 checkChapters 再刷新悬赏', () => {
+  it('朔方关解锁次日悬赏含 b_yanyun：endDay 先 checkChapters 再刷新悬赏', () => {
     const s = fresh();
     s.day = 8;
     s.phase = 3;
@@ -2452,7 +2452,7 @@ describe('衣橱操作 buyItem / equipItem / applyPreset', () => {
     assert.equal(stats.dominant, '清雅');
   });
 
-  it('applyPreset：凑齐「汴京春宴」「燕云夜行」后可换，并触发 ch2', () => {
+  it('applyPreset：凑齐「汴京春宴」「关山夜行」后可换，并触发 ch2', () => {
     // 春宴：直接发放到 owned（模拟已购齐）
     const s = fresh();
     for (const [slot, id] of [['robe', 'robe_rain'], ['cloak', 'cloak_crimson'], ['hair', 'hair_phoenix'], ['face', 'face_mark'], ['weapon', 'weapon_fan']]) {
@@ -2469,7 +2469,7 @@ describe('衣橱操作 buyItem / equipItem / applyPreset', () => {
     assert.equal(s.silver, 180);
     assert.ok(s.owned.cloak.includes('cloak_bamboo'));
 
-    // 燕云夜行：ch5/ch4 奖励 + 购买发冠/兵刃
+    // 关山夜行：ch5/ch4 奖励 + 购买发冠/兵刃
     const t = fresh();
     t.owned.robe.push('robe_armor');
     t.owned.hair.push('hair_braid');
@@ -2479,7 +2479,7 @@ describe('衣橱操作 buyItem / equipItem / applyPreset', () => {
     const res2 = G.applyPreset(t, 'preset_yanyun');
     assert.equal(res2.ok, true);
     assert.deepEqual(t.outfit, D.PRESET_MAP.preset_yanyun.outfit);
-    // 燕云夜行风华 = 8 + 16 + 4 + 4 + 5 + 6 = 43 → 触发 ch2
+    // 关山夜行风华 = 8 + 16 + 4 + 4 + 5 + 6 = 43 → 触发 ch2
     assert.equal(G.getOutfitStats(t).charm, 43);
     assert.deepEqual(res2.chapters.map((c) => c.id), ['ch2']);
     assert.deepEqual(t.claimedChapters, ['ch2']);
@@ -2510,7 +2510,7 @@ describe('衣橱操作 buyItem / equipItem / applyPreset', () => {
       assert.deepEqual(res.chapters, [], `购买 ${item.id} 不应再触发章节`);
       bought += 1;
     }
-    assert.equal(bought, 18); // 31 - 9 初始 - 3 章节(青竹氅/玄铁半面/燕云玄甲) - 1 半披长发
+    assert.equal(bought, 18); // 31 - 9 初始 - 3 章节(青竹氅/玄铁半面/朔风玄甲) - 1 半披长发
     const count = G.getOwnedCount(s);
     assert.equal(count.owned, 31);
     assert.equal(count.total, 31);
@@ -2570,8 +2570,8 @@ describe('浮生卷章节 getChapters / checkChapters', () => {
       '经营茶肆 1 次', '风华达到 28', '武学达到 32', '侠义达到 28', '第 8 日之后 · 武学 40 · 名望 30', '度过第十四日',
     ]);
     // 保留章节原字段（奖励等）供 UI 展示
-    assert.equal(list[4].title, '燕云故人');
-    assert.equal(list[4].sub, '谢无咎');
+    assert.equal(list[4].title, '关山故人');
+    assert.equal(list[4].sub, '裴照野');
     assert.deepEqual(list[0].rewards, { silver: 30, teaFame: 5 });
     assert.equal(list[0].rewardText, '银两 +30 · 茶肆声望 +5');
   });
@@ -2630,7 +2630,7 @@ describe('浮生卷章节 getChapters / checkChapters', () => {
     assert.equal(s.claimedChapters.filter((id) => id === 'ch4').length, 1);
   });
 
-  it('ch5：需第 8 日（dayMin 8）+ 武学 40 + 名望 30；解锁燕云关与燕云玄甲', () => {
+  it('ch5：需第 8 日（dayMin 8）+ 武学 40 + 名望 30；解锁朔方关与朔风玄甲', () => {
     // 第 7 日：武学/名望达标也不领 ch5（ch3 可领）
     const s = fresh();
     s.day = 7;
@@ -2645,14 +2645,14 @@ describe('浮生卷章节 getChapters / checkChapters', () => {
     s.day = 8;
     r = G.checkChapters(s);
     assert.deepEqual(r.map((c) => c.id), ['ch5']);
-    assert.equal(r[0].title, '燕云故人');
+    assert.equal(r[0].title, '关山故人');
     assert.equal(s.silver, 150 + 50 + 80);
     assert.equal(s.fame, 30 + 5 + 8);
     assert.ok(s.unlockedLocations.includes('frontier'));
     assert.ok(s.owned.robe.includes('robe_armor'));
     const log = s.log.at(-1);
     assert.equal(log.kind, 'chapter');
-    assert.equal(log.text, '浮生卷「燕云故人」达成 · 银两 +80 · 名望 +8 · 获得「燕云玄甲」 · 解锁燕云关。');
+    assert.equal(log.text, '浮生卷「关山故人」达成 · 银两 +80 · 名望 +8 · 获得「朔风玄甲」 · 解锁朔方关。');
     assert.deepEqual(s.claimedChapters, ['ch3', 'ch5']);
     // 不再重复
     assert.deepEqual(G.checkChapters(s), []);
@@ -2770,7 +2770,7 @@ describe('结局判定 computeEnding', () => {
       [{ chivalry: 45 }, 'ending_xia'],
       [{ chivalry: 45, fame: 55, teaFame: 55, martial: 55 }, 'ending_xia'], // 侠义 50 > 名望 40
       [{ chivalry: 45, frontier: true }, 'ending_yanyun'],
-      [{ chivalry: 45, frontier: true, fame: 55, teaFame: 55, martial: 55 }, 'ending_yanyun'], // 燕云 60 最高
+      [{ chivalry: 45, frontier: true, fame: 55, teaFame: 55, martial: 55 }, 'ending_yanyun'], // 朔方 60 最高
       [{ chivalry: 44, frontier: true, fame: 55, teaFame: 55, martial: 55 }, 'ending_fame'],
       [{ chivalry: 44, frontier: true }, 'ending_life'],
       [{ chivalry: 45, frontier: false, fame: 55, teaFame: 55, martial: 55 }, 'ending_xia'],
@@ -2952,7 +2952,7 @@ describe('日终 endDay 与结局生成', () => {
     assert.equal(s.lastEnding, res.ending);
     assert.deepEqual(s.endingHistory, ['ending_tea']);
     assert.equal(s.endingSeen, false);
-    // 次日悬赏：燕云关已解锁且第 15 日 ≥ 9 → 含 b_yanyun
+    // 次日悬赏：朔方关已解锁且第 15 日 ≥ 9 → 含 b_yanyun
     assert.deepEqual(s.bounties.map((b) => b.id), ['b_widow', 'b_herb', 'b_sword', 'b_yanyun']);
     // 日志：日终 → 新日 → ch6 → ending（ending 记在第 14 日/夜）
     const endingLogs = s.log.filter((l) => l.kind === 'ending');
@@ -3059,7 +3059,7 @@ describe('日终 endDay 与结局生成', () => {
   });
 
   it('不同路线/属性在第 14 日结束得到两种不同结局（汴京侠影 / 一剑霜寒）', () => {
-    // a：侠义 45、武学 36（不足 40，ch5 不领，燕云关不开）→ 汴京侠影
+    // a：侠义 45、武学 36（不足 40，ch5 不领，朔方关不开）→ 汴京侠影
     const a = fresh();
     a.day = 14;
     a.phase = 3;
@@ -3074,7 +3074,7 @@ describe('日终 endDay 与结局生成', () => {
     assert.equal(a.unlockedLocations.includes('frontier'), false);
     assert.deepEqual(a.endingHistory, ['ending_xia']);
     assert.ok(!a.owned.robe.includes('robe_armor'));
-    // b：武学 60 触发 ch5 与燕云关，但侠义 20、名望 53 → 一剑霜寒
+    // b：武学 60 触发 ch5 与朔方关，但侠义 20、名望 53 → 一剑霜寒
     const b = fresh();
     b.day = 14;
     b.phase = 3;
@@ -3396,7 +3396,7 @@ describe('存档 saveGame / loadGame / clearSave', () => {
     assert.equal(s.tea.totalRevenue, 0);
     // 今日统计
     assert.deepEqual(s.today, { teaRevenue: 0, teaCustomers: 0, teaSessions: 99, silverStart: 0 });
-    // 拥有：初始兜底 + 合法去重 + 章节修复（ch5 → 燕云玄甲）
+    // 拥有：初始兜底 + 合法去重 + 章节修复（ch5 → 朔风玄甲）
     assert.deepEqual(s.owned, {
       robe: ['robe_ink', 'robe_bamboo', 'robe_armor'],
       cloak: ['cloak_none', 'cloak_ink'],
@@ -3430,7 +3430,7 @@ describe('存档 saveGame / loadGame / clearSave', () => {
       { day: 1, phaseName: '晨', kind: 'story', text: 'a' },
       { day: 2, phaseName: '晨', kind: 'story', text: 'b' },
     ]);
-    // 悬赏缺失 → 按当日（第 1 日、已解锁燕云关但 <9 日）重新生成
+    // 悬赏缺失 → 按当日（第 1 日、已解锁朔方关但 <9 日）重新生成
     assert.deepEqual(s.bounties.map((b) => b.id), ['b_child', 'b_herb', 'b_poem']);
     assert.equal(typeof s.createdAt, 'number');
     assert.equal(typeof s.updatedAt, 'number');
@@ -3551,7 +3551,7 @@ describe('存档 saveGame / loadGame / clearSave', () => {
     assert.deepEqual(loaded, s);
     const res = G.performAction(loaded, 'tea_rest');
     assert.equal(res.ok, true);
-    // ch5 在日终前已满足 → 日终时解锁 frontier → 侠义 45 且已开燕云 → 燕云归客
+    // ch5 在日终前已满足 → 日终时解锁 frontier → 侠义 45 且已开朔方 → 关山归客
     assert.equal(res.ending.id, 'ending_yanyun');
     assert.equal(loaded.day, 15);
     assert.equal(loaded.pendingEnding.id, 'ending_yanyun');
@@ -3632,7 +3632,7 @@ describe('平衡冒烟：14 日脚本化游玩（6 个结局全部实际可达�
   const PREF_CHIVALRY = { b_child: 1, b_escort: 1, b_widow: 0, b_herb: 1, b_poem: 0, b_bandit: 1, b_sword: 0, b_yanyun: 0 };
   const PREF_BALANCED = { b_child: 1, b_escort: 1, b_widow: 0, b_herb: 1, b_poem: 0, b_bandit: 1, b_sword: 0 };
 
-  // 路线 A · 侠义入燕云：前两日练武 + 悬赏起势，第 8 日解锁 ch5，侠义冲到 45+ → 燕云归客
+  // 路线 A · 侠义入朔方：前两日练武 + 悬赏起势，第 8 日解锁 ch5，侠义冲到 45+ → 关山归客
   function routeYanyun(s, d) {
     if (d === 1) return playDay(s, d, ['train_sword', 'train_sword', 'spar', ['b_child', 1]], []);
     if (d === 2) {
@@ -3664,7 +3664,7 @@ describe('平衡冒烟：14 日脚本化游玩（6 个结局全部实际可达�
     playDay(s, d, plan, ['tea_rest', 'gather']);
   }
 
-  // 路线 D · 汴京侠影：只做侠义悬赏、不练武（武学 12 < 40，不触发 ch5 燕云关）→ 汴京侠影
+  // 路线 D · 汴京侠影：只做侠义悬赏、不练武（武学 12 < 40，不触发 ch5 朔方关）→ 汴京侠影
   const PICKS_XIA = { 1: ['b_child', 1], 2: ['b_escort', 1], 3: ['b_widow', 0], 4: ['b_herb', 1], 5: ['b_poem', 0], 8: ['b_escort', 1], 9: ['b_widow', 0] };
   function routeXia(s, d) {
     const plan = PICKS_XIA[d] ? [PICKS_XIA[d]] : [];
@@ -3727,10 +3727,10 @@ describe('平衡冒烟：14 日脚本化游玩（6 个结局全部实际可达�
     return { state: s, ending, ch5Day };
   }
 
-  it('路线 A：侠义入燕云 → 燕云归客（ch1–ch5 全领，第 8 日解锁燕云关）', () => {
-    const { state: s, ending, ch5Day } = runRoute('A 侠义入燕云', 'origin_scholar', routeYanyun);
+  it('路线 A：侠义入朔方 → 关山归客（ch1–ch5 全领，第 8 日解锁朔方关）', () => {
+    const { state: s, ending, ch5Day } = runRoute('A 侠义入朔方', 'origin_scholar', routeYanyun);
     assert.equal(ending.id, 'ending_yanyun');
-    assert.equal(ending.title, '燕云归客');
+    assert.equal(ending.title, '关山归客');
     assert.equal(ending.priority, 60);
     assert.equal(ending.grade, '甲上');
     assert.equal(ch5Day, 8, 'ch5 应在第 8 日解锁');
@@ -3774,7 +3774,7 @@ describe('平衡冒烟：14 日脚本化游玩（6 个结局全部实际可达�
     assert.equal(ending.id !== 'ending_life', true);
   });
 
-  it('路线 D：汴京侠影 → 汴京侠影（侠义 45+，不触发 ch5，燕云关未开）', () => {
+  it('路线 D：汴京侠影 → 汴京侠影（侠义 45+，不触发 ch5，朔方关未开）', () => {
     const { state: s, ending, ch5Day } = runRoute('D 汴京侠影', 'origin_scholar', routeXia);
     assert.equal(ending.id, 'ending_xia');
     assert.equal(ending.title, '汴京侠影');
@@ -3831,7 +3831,7 @@ describe('平衡冒烟：14 日脚本化游玩（6 个结局全部实际可达�
 
   it('6 个结局在 14 日真实脚本化游玩中全部可达；认真玩能到 ch5 并拿特色结局', () => {
     const runs = [
-      runRoute('A 侠义入燕云', 'origin_scholar', routeYanyun, { quiet: true }),
+      runRoute('A 侠义入朔方', 'origin_scholar', routeYanyun, { quiet: true }),
       runRoute('B 听雨掌柜', 'origin_scholar', routeTea, { quiet: true }),
       runRoute('C 一剑霜寒', 'origin_scholar', routeSword, { quiet: true }),
       runRoute('D 汴京侠影', 'origin_scholar', routeXia, { quiet: true }),
@@ -3839,7 +3839,7 @@ describe('平衡冒烟：14 日脚本化游玩（6 个结局全部实际可达�
       runRoute('F 名动京华', 'origin_scholar', routeFame, { quiet: true }),
       runRoute('G 浮生一梦', 'origin_scholar', routeLazy, { quiet: true }),
       // 另两种出身也可达特色结局
-      runRoute('H 边关遗孤 · 侠义入燕云', 'origin_border', routeYanyun),
+      runRoute('H 边关遗孤 · 侠义入朔方', 'origin_border', routeYanyun),
       runRoute('I 市井掌柜 · 听雨掌柜', 'origin_merchant', routeTea),
     ];
     const achieved = new Set(runs.map((r) => r.ending.id));

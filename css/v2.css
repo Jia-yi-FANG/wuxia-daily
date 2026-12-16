@@ -1,0 +1,141 @@
+/* 《武侠的日常》v2 · Lead 集成补充样式（创建、长卷手札、结果弹窗、壳层适配） */
+
+/* ---------- 角色创建 · 命运签 ---------- */
+.v2-creation .creation-head { margin-bottom: 8px; }
+.modal-panel.modal-creation.v2-creation { max-height: calc(100dvh - 16px); padding: 22px 26px 16px; }
+.v2-creation .m-title { font-size: clamp(30px, 3.2vw, 38px); }
+.v2-creation .m-sub { max-width: 72ch; line-height: 1.55; }
+.v2-create-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.9fr);
+  gap: 14px;
+  align-items: start;
+  margin-bottom: 10px;
+}
+.v2-create-gender .field-label { margin-bottom: 6px; }
+.gender-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.gender-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 6px 10px;
+  text-align: left;
+  color: var(--ink);
+  background: rgba(255, 251, 241, 0.36);
+  border: 1px solid rgba(79, 64, 39, 0.26);
+  transition: border-color .18s, background-color .18s, box-shadow .18s;
+}
+.gender-btn:hover { border-color: rgba(181, 68, 44, 0.6); background: rgba(255, 252, 246, 0.64); }
+.gender-btn.is-selected {
+  border-color: var(--cinnabar);
+  background: linear-gradient(180deg, rgba(181, 68, 44, 0.13), rgba(255, 250, 240, 0.6));
+  box-shadow: inset 0 0 0 1px rgba(181, 68, 44, 0.3);
+}
+.gender-seal {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; flex: none;
+  font-family: var(--font-brush); font-size: 20px; line-height: 1;
+  color: #fff5e6;
+  background: linear-gradient(160deg, var(--cinnabar-hi), var(--cinnabar) 60%, var(--cinnabar-deep));
+  border: 1px solid rgba(255, 234, 204, 0.4);
+}
+.gender-btn b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 16px; letter-spacing: .08em; }
+.gender-btn small { display: block; margin-top: 2px; font-family: var(--font-pixel); font-size: 8.5px; color: var(--ink-faint); letter-spacing: .04em; }
+
+.fate-panel {
+  margin: 8px 0 10px;
+  padding: 9px 11px 10px;
+  background:
+    linear-gradient(180deg, rgba(255, 252, 245, 0.58), rgba(250, 243, 228, 0.34));
+  border: 1px solid rgba(79, 64, 39, 0.3);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24), 2px 2px 0 rgba(86, 57, 28, 0.08);
+}
+.fate-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding-bottom: 6px; margin-bottom: 7px;
+  border-bottom: 1px dashed rgba(79, 64, 39, 0.24);
+}
+.fate-head > div { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.fate-head b { font-family: var(--font-display); font-weight: 400; font-size: 17px; letter-spacing: .1em; color: var(--ink); }
+.fate-head small { font-size: 10.5px; color: var(--ink-faint); }
+.fate-head .btn { flex: none; }
+.fate-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.fate-item {
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 6px 8px;
+  background: rgba(255, 253, 248, 0.42);
+  border: 1px solid rgba(79, 64, 39, 0.16);
+}
+.fate-item > span { font-family: var(--font-pixel); font-size: 8.5px; letter-spacing: .1em; color: var(--ink-faint); }
+.fate-item b { font-family: var(--font-display); font-weight: 400; font-size: 16px; letter-spacing: .05em; color: var(--ink); }
+.fate-item small { font-size: 10.5px; line-height: 1.55; color: var(--ink-soft); }
+.fate-span2 { grid-column: span 2; }
+.fate-origin { grid-column: span 1; }
+.fate-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 2px 0; }
+.v2-origin-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.v2-origin { padding: 7px 8px 6px; }
+.v2-origin .origin-top { margin-bottom: 1px; gap: 5px; }
+.v2-origin .origin-top .seal { width: 23px; height: 23px; font-size: 15px; }
+.v2-origin .origin-name { font-size: 15px; }
+.v2-origin .origin-sub { font-size: 7.5px; line-height: 1.5; }
+.v2-origin .origin-desc { display: none; }
+.v2-origin .origin-bonus { margin-top: 2px; max-width: 100%; }
+.v2-origin .origin-bonus .chip { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 7.5px; padding: 1px 4px; }
+.v2-origin.is-selected::after { top: 4px; right: 4px; font-size: 7px; padding: 0 3px; }
+.v2-creation .creation-foot { margin-top: 8px; }
+.v2-creation .m-note { max-width: 54ch; }
+
+/* ---------- 长卷手札 ---------- */
+.view-wxjournal .journal-grid { align-items: start; }
+.view-wxjournal .journal-log .journal-head { margin-bottom: 8px; }
+.view-wxjournal .log-scroll { max-height: 560px; overflow-y: auto; padding-right: 4px; }
+.view-wxjournal .profile-stats { row-gap: 6px; }
+.view-wxjournal .ending-row { padding: 4px 0; }
+
+/* ---------- 长卷壳层适配 ---------- */
+body[data-stage="long"] .rail-nav { gap: 2px; margin-bottom: 9px; }
+body[data-stage="long"] .rail-nav .nav-item { min-height: 40px; padding: 4px 7px; }
+body[data-stage="long"] .rail-nav .nav-seal { width: 26px; height: 26px; font-size: 17px; }
+body[data-stage="long"] .rail-nav .nav-text b { font-size: 15px; }
+body[data-stage="long"] .rail-nav .nav-text small { font-size: 8.5px; margin-top: 2px; }
+body[data-stage="long"] #hud-phases .phase-pip { width: auto; padding: 0 10px; letter-spacing: .05em; font-size: 10px; }
+body[data-stage="long"] .phase-track { justify-content: flex-start; }
+body[data-stage="long"] .title-screen { --title-side: '长卷'; }
+body[data-stage="long"] .mobile-nav button { font-size: 10.5px; letter-spacing: .02em; }
+body[data-stage="long"] .mobile-nav .nav-seal { width: 23px; height: 23px; font-size: 14px; }
+body[data-stage="long"] .rail-volume-head { font-size: 10.5px; }
+
+/* ---------- 长卷结果弹窗（茶肆等复用） ---------- */
+.modal-panel.v2-result { width: min(600px, 100%); }
+.v2-result-modal { text-align: left; }
+.v2-result-modal .m-title { font-size: clamp(26px, 4vw, 36px); margin-top: 6px; }
+.v2-result-modal .m-text { margin: 10px 0 12px; color: var(--cream-dim); line-height: 1.9; }
+.v2-result-modal .m-note { color: var(--cream-faint); }
+.v2-result-modal .m-actions { margin-top: 16px; text-align: center; }
+
+/* 结果弹窗使用暗色纸墨，delta chip 在暗底上的可读性 */
+.modal-panel.modal-ink .delta-row { justify-content: flex-start; }
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 760px) {
+  .v2-create-top { grid-template-columns: 1fr; gap: 10px; }
+  .v2-origin-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fate-grid { grid-template-columns: 1fr; }
+  .fate-span2, .fate-origin { grid-column: span 1; }
+  .gender-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .v2-creation .m-title { font-size: 26px; }
+  .v2-result-modal { text-align: left; }
+}
+@media (max-width: 420px) {
+  .v2-origin-grid { grid-template-columns: 1fr 1fr; }
+  .gender-btn { padding: 6px 8px; gap: 6px; }
+  .gender-btn b { font-size: 14px; }
+  .fate-head { align-items: flex-start; flex-wrap: wrap; }
+  .v2-create-top .name-row { flex-wrap: nowrap; }
+}
+
+/* 左栏身份行不换行 */
+#rail-eyebrow { white-space: nowrap; }
+body[data-stage="long"] #rail-origin { white-space: nowrap; }
+body[data-stage="long"] .portrait-info { min-width: 0; }

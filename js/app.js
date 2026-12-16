@@ -1,10 +1,12 @@
-// 《燕云浮生录》界面与交互控制
+// 《武侠的日常》界面与交互控制
 // 数据与规则全部来自 data.js / game.js；人物与场景由 characters.js / scenes.js 绘制。
 import * as data from './data.js';
 import * as game from './game.js';
 import { audio } from './audio.js';
 import { drawScene, drawTitleScene } from './scenes.js';
 import { renderCharacter } from './characters.js';
+import * as wuxia from './wuxia/engine.js';
+import { initWuxiaUI, renderWuxiaTab } from './wuxia-ui.js';
 
 /* ============================================================
    基础工具
@@ -36,7 +38,7 @@ const CHAPTER_QUOTES = {
   ch2: '衣袂生风，眉目生光。',
   ch3: '剑锋初试，霜寒未露。',
   ch4: '一诺既出，风雨不辞。',
-  ch5: '燕云关外，故人已候多时。',
+  ch5: '朔方关外，故人已候多时。',
   ch6: '十四日浮生，尽在此卷。',
 };
 const CHAPTER_NUM = ['壹', '贰', '叁', '肆', '伍', '陆'];
@@ -73,17 +75,26 @@ const TAB_META = {
   life: { name: '起居', seal: '居' },
   wardrobe: { name: '衣橱', seal: '衣' },
   tea: { name: '茶肆', seal: '茶' },
+  people: { name: '人物', seal: '人' },
+  gossip: { name: '风闻', seal: '闻' },
+  power: { name: '家业', seal: '业' },
   jianghu: { name: '江湖', seal: '江' },
   journal: { name: '手札', seal: '札' },
 };
+const TAB_ORDER_RUSHI = ['life', 'wardrobe', 'tea', 'jianghu', 'journal'];
+const TAB_ORDER_LONG = ['life', 'wardrobe', 'tea', 'people', 'gossip', 'power', 'journal'];
+const isLongStage = (s = state) => s?.stage === 'changjuan';
 
 const HELP_ITEMS = [
-  { seal: '卷', title: '十四日浮生', text: '每日晨、午、暮、夜四个时辰，每个行动耗一个时辰。夜尽则日终：扣房钱柴火，体力回满，悬赏刷新。第十四日结束评定结局，可续写或重开。' },
-  { seal: '居', title: '起居与地点', text: '在听雨茶肆、州桥街市、演武场、寒山竹林与燕云关之间行走。开门、练剑、采药、卖艺、巡关，皆有所得；体力不足时，回茶肆檐下小憩。<b>切换地点不耗时辰。</b>' },
-  { seal: '茶', title: '茶肆经营', text: '每日可开张一次。茶单决定茶价与主题，定价影响客流与满意度，雅事需茶肆等级。衣装标签与茶单/雅事主题相合（同主题至少两件）即「衣品相合」，客流与满意度各 +1，每合一个主题记一次。' },
-  { seal: '衣', title: '衣橱与风华', text: '衣袍、外氅、发冠、面饰、兵刃五类可自由叠搭，染坊八色可换镶边与里衬。风华 = 8 + 衣饰风华之和；达到 28 可领第二章。未拥有的衣饰可先试穿，再决定购入。' },
-  { seal: '江', title: '江湖与悬赏', text: '浮生卷六章达成即自动领取，奖励直接入账。每日悬赏可择一法应对，不同选择所得银两、名望、侠义各有偏向；了结后不可重复。完成第五章后开启燕云关。' },
-  { seal: '札', title: '存档与结局', text: '进度自动保存在本机浏览器。手札中可查看日志、小传与结局图鉴，也可立即存档、回到封面或重开一卷。更换设备或清理浏览器数据会丢失存档。' },
+  { seal: '卷', title: '入世卷 · 十四日', text: '开局是侠客：随机摇一签出身、天赋、心结、秘密与旧识，也可重抽或自选出身。前十四日保留原有晨午暮夜与茶肆生活；第十四日评定「入世小传」，之后续写进入江湖长卷。' },
+  { seal: '长', title: '江湖长卷 · 月回合', text: '入世卷之后进入长卷：一月一回合，每月约 16 点精力。修炼、开张、行侠、拜访、吃瓜、治理势力、陪伴子嗣；「下个月」结算 330+ 人的婚育、升迁、死亡、风闻与你的年龄。12 个月为一年。' },
+  { seal: '人', title: '人物 · 330 人', text: '28 位核心人物 + 300 余位居民：各有年龄、出身、身份、势力、性格、秘密、审美、家庭。18 岁成年礼后切换大人模型、可恋爱婚育；18 岁以下为小孩模型、不可攻略。所有成年人类都可培养好感，不限性别；可同时有多位暧昧对象与伴侣，其他有心人也会吃醋。' },
+  { seal: '忠', title: '好感与忠诚', text: '好感度是恋爱/私交数值，所有 18+ 成人都拥有。忠诚度是权力数值：成为当权者（掌门/帮主/盟主/城主/权臣/帝师）后，只有与你有权力关系的人才有；称帝后全体 NPC 都有；失势后退回旧部/冻结核算。高好感不等于高忠诚。' },
+  { seal: '闻', title: '风闻 · 吃瓜', text: '风闻由真实关系与事件生成，有真有假。可围观、查证、压下、添火；吃瓜能拿把柄、换人情、搅黄婚约，也会引火烧身。' },
+  { seal: '业', title: '家业 · 当权与称帝', text: '可加入寒山剑派、漕帮、朔方军、朝堂、世家等势力，从门人做到掌门/帮主/盟主/城主/权臣/帝师；偏爱、护短、越级提拔会消耗他人忠诚，失衡可能被弹劾、逼宫、废黜。满足条件可登基称帝（女帝/男帝），称帝后仍可继续后宫、皇储、宫变、传位。' },
+  { seal: '继', title: '继承人 · 换代', text: '亲生子女、亲传弟子、义子/义女可立为传人/皇储；16 可立、18 可继位。退隐、身故或被推翻后由继承人接棒，旧主角成为太上掌门/太上皇/太后或已故之人；可玩多代。没有继承人则衣钵失传/国祚旁落。' },
+  { seal: '衣', title: '衣橱与身份', text: '保留 31 件衣饰、8 色染坊与 5 套预设。长卷中不同身份的人按身份、品阶、场合着装；可微服，也可在当权/称帝后换上对应身份服。衣装仍影响茶肆与人物初见。' },
+  { seal: '札', title: '存档与结局', text: '进度自动保存在本机浏览器（v2 存档）。入世卷旧档不兼容 v2；长卷可随时存档、回到封面或重开。手札可看长卷日志、家族/势力、本纪结局图鉴。' },
 ];
 
 /* ============================================================
@@ -107,6 +118,7 @@ const ui = {
   titleDrawn: false,
   endingBusy: false,
   bountyBusy: false,
+  wxUIReady: false,
 };
 
 const els = {};
@@ -115,7 +127,7 @@ function cacheEls() {
   const ids = [
     'title-screen', 'title-canvas', 'title-particles', 'btn-start', 'btn-continue', 'btn-title-help', 'title-save-meta',
     'game-shell', 'brand-home', 'hud-date', 'hud-weather', 'hud-phases', 'hud-silver', 'hud-fame', 'btn-sound', 'btn-menu',
-    'rail-char', 'rail-origin-seal', 'rail-name', 'rail-origin', 'rail-dominant', 'rail-charm', 'rail-outfit-name',
+    'rail-char', 'rail-origin-seal', 'rail-name', 'rail-origin', 'rail-dominant', 'rail-charm', 'rail-outfit-name', 'rail-eyebrow', 'rail-volume-label',
     'stat-list', 'rail-chapter-count', 'rail-chapter-bar', 'rail-chapter-progress', 'rail-volume-text', 'save-state', 'save-state-text',
     'main', 'life-day-label', 'life-phase-label', 'life-weather-note', 'location-bar', 'life-stage', 'life-scene', 'life-particles',
     'life-loc-seal', 'life-loc-sub', 'life-loc-name', 'life-weather', 'life-phase', 'life-char-wrap', 'life-char', 'life-floats',
@@ -128,7 +140,7 @@ function cacheEls() {
     'tea-kpis', 'tea-setup', 'tea-preview', 'tea-upgrades',
     'jianghu-note', 'chapter-panel', 'bounty-panel',
     'journal-log', 'journal-profile', 'journal-endings', 'journal-actions',
-    'modal-root', 'modal-panel', 'modal-content', 'modal-close', 'toasts',
+    'modal-root', 'modal-panel', 'modal-content', 'modal-close', 'toasts', 'wx-journal',
   ];
   for (const id of ids) els[id.replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = document.getElementById(id);
   els.titleScreen = document.getElementById('title-screen');
@@ -171,9 +183,50 @@ function flashSave(ok = true) {
   }, 700);
 }
 
+function loadSavedState() {
+  try {
+    const saved = wuxia.loadV2();
+    if (saved && saved.profile && saved.v2) return saved;
+  } catch (err) {
+    console.warn('[武侠的日常] 读取长卷存档失败', err);
+  }
+  try {
+    const old = game.loadGame();
+    if (old && old.v2) return old;
+  } catch { /* ignore */ }
+  return null;
+}
+
+function saveCurrentState() {
+  if (!state) return false;
+  try {
+    return wuxia.saveV2(state);
+  } catch (err) {
+    console.warn('[武侠的日常] 写入长卷存档失败', err);
+    return false;
+  }
+}
+
+function initLongUI() {
+  if (ui.wxUIReady) return;
+  try {
+    initWuxiaUI({
+      getState: () => state,
+      persist: () => persist(),
+      refresh: () => { if (state && ui.screen === 'game') renderAll(); },
+      restartGame: () => startNewRunFlow({ skipConfirm: true }),
+      toTitle: () => showTitle(),
+      audio: { sfx: (name) => audio.sfx(name) },
+    });
+    ui.wxUIReady = true;
+  } catch (err) {
+    console.warn('[武侠的日常] 长卷界面初始化失败', err);
+  }
+}
+
 function persist({ silent = false } = {}) {
   if (!state) return false;
-  const ok = game.saveGame(state);
+  const ok = saveCurrentState();
   if (ok) {
     savedExists = true;
     flashSave(true);
@@ -192,7 +245,7 @@ function charImage(canvas, outfit) {
   try {
     renderCharacter(canvas, outfit);
   } catch (err) {
-    console.warn('[燕云浮生录] 人物绘制失败', err);
+    console.warn('[武侠的日常] 人物绘制失败', err);
     const ctx = canvas.getContext('2d');
     if (ctx) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -207,7 +260,7 @@ function drawSceneSafe(canvas, scene, phase, weather) {
   try {
     drawScene(canvas, { scene, phase, weather });
   } catch (err) {
-    console.warn('[燕云浮生录] 场景绘制失败', err);
+    console.warn('[武侠的日常] 场景绘制失败', err);
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const g = ctx.createLinearGradient(0, 0, 0, canvas.height);
@@ -406,22 +459,29 @@ function drawTitleArt(force = false) {
     drawTitleScene(els.titleCanvas);
     ui.titleDrawn = true;
   } catch (err) {
-    console.warn('[燕云浮生录] 封面绘制失败', err);
+    console.warn('[武侠的日常] 封面绘制失败', err);
     els.titleScreen.classList.add('title-fallback');
   }
   buildTitleParticles();
 }
 
 function refreshTitle() {
-  const saved = game.loadGame();
+  const saved = loadSavedState();
   savedExists = !!saved;
   if (els.btnContinue) els.btnContinue.hidden = !savedExists;
   if (els.titleSaveMeta) {
     if (saved) {
-      const d = game.getDateInfo(saved);
-      els.titleSaveMeta.textContent = `旧卷已备 · ${saved.name} · ${d.label} · 第 ${saved.day} 日`;
+      if (isLongStage(saved)) {
+        let label = '江湖长卷';
+        try { label = wuxia.getMonthInfo(saved).label; } catch { /* ignore */ }
+        const gen = saved.v2?.player?.generation || 1;
+        els.titleSaveMeta.textContent = `长卷已备 · ${saved.name} · ${label} · 第 ${gen} 代`;
+      } else {
+        const d = game.getDateInfo(saved);
+        els.titleSaveMeta.textContent = `入世卷已备 · ${saved.name} · ${d.label} · 第 ${saved.day} 日`;
+      }
     } else {
-      els.titleSaveMeta.textContent = '第一幕 · 汴京烟雨 · 十四日浮生';
+      els.titleSaveMeta.textContent = '第一幕 · 汴京烟雨 · 十四日入世 · 之后是三百人的江湖长卷';
     }
   }
   return saved;
@@ -438,6 +498,7 @@ function showTitle() {
   ui.charKeys = {};
   ui.particleKeys = {};
   ui.hudPrev = {};
+  document.body.dataset.stage = '';
   els.gameShell.hidden = true;
   els.titleScreen.hidden = false;
   refreshTitle();
@@ -452,11 +513,14 @@ function enterGame(newState, { showPendingEnding = true } = {}) {
   if (!newState) return;
   state = newState;
   if (!state.settings) state.settings = { sound: true };
+  if (!state.profile && state.v2?.profile) state.profile = state.v2.profile;
   ui.screen = 'game';
   ui.tab = 'life';
   ui.wardrobeSlot = 'robe';
   ui.tryOn = null;
-  ui.echo = locationEcho(state.location);
+  ui.echo = isLongStage(state)
+    ? { title: '江湖长卷', text: '汴京的茶烟照旧，江湖却已换了几茬新人。', deltas: null }
+    : locationEcho(state.location);
   ui.sceneKeys = {};
   ui.charKeys = {};
   ui.particleKeys = {};
@@ -465,10 +529,11 @@ function enterGame(newState, { showPendingEnding = true } = {}) {
   els.titleScreen.hidden = true;
   els.gameShell.hidden = false;
   audio.setEnabled(state.settings.sound !== false);
+  initLongUI();
   renderAll();
   if (els.main) els.main.scrollTop = 0;
   window.scrollTo(0, 0);
-  if (showPendingEnding && state.pendingEnding) {
+  if (showPendingEnding && state.pendingEnding && !isLongStage(state)) {
     const ending = state.pendingEnding;
     window.setTimeout(() => { void playEnding(ending); }, 260);
   }
@@ -484,15 +549,24 @@ function locationEcho(locationId) {
    顶栏与左侧人物栏
    ============================================================ */
 function renderTopbar() {
+  const long = isLongStage(state);
   const date = game.getDateInfo(state);
   const phase = game.getPhaseInfo(state);
   const weather = game.getWeather(state);
-  els.hudDate.textContent = date.full;
-  els.hudWeather.textContent = weather.name;
-  els.hudWeather.title = weather.desc;
-  els.hudPhases.innerHTML = data.PHASES.map((p, i) => (
-    `<span class="phase-pip ${i === state.phase ? 'active' : (i < state.phase ? 'past' : '')}">${p.name}</span>`
-  )).join('');
+  const info = long ? wuxia.getMonthInfo(state) : null;
+  if (long) {
+    els.hudDate.textContent = info.label;
+    els.hudWeather.textContent = info.season || '卷';
+    els.hudWeather.title = `江湖长卷 · 第 ${info.year} 年 · ${info.month} 月`;
+    els.hudPhases.innerHTML = `<span class="phase-pip active">精力 ${info.energy} / ${info.maxEnergy}</span>`;
+  } else {
+    els.hudDate.textContent = date.full;
+    els.hudWeather.textContent = weather.name;
+    els.hudWeather.title = weather.desc;
+    els.hudPhases.innerHTML = data.PHASES.map((p, i) => (
+      `<span class="phase-pip ${i === state.phase ? 'active' : (i < state.phase ? 'past' : '')}">${p.name}</span>`
+    )).join('');
+  }
 
   const prev = ui.hudPrev || {};
   els.hudSilver.textContent = String(state.silver);
@@ -525,28 +599,41 @@ function updateSoundButton() {
 
 function renderRail() {
   if (!state) return;
+  const long = isLongStage(state);
+  const profile = state.profile;
   const origin = data.ORIGIN_MAP[state.originId] || data.ORIGINS[0];
   const stats = game.getOutfitStats(state);
+  const info = long ? wuxia.getMonthInfo(state) : null;
+  const player = long ? state.v2?.player || {} : {};
+  let powerTitle = '侠客';
+  if (player.isEmperor) powerTitle = player.emperorTitle || '女帝';
+  else if (player.rulerTitle) powerTitle = player.rulerTitle;
+  else if (player.rankTitle) powerTitle = player.rankTitle;
+
   els.railName.textContent = state.name;
-  els.railOrigin.textContent = origin.title || origin.name;
-  els.railOriginSeal.textContent = ORIGIN_SEALS[state.originId] || '客';
+  els.railOrigin.textContent = profile?.originName || (long ? '侠客' : (origin.title || origin.name));
+  els.railOriginSeal.textContent = profile?.originName ? (profile.originName[0] || '侠') : (ORIGIN_SEALS[state.originId] || '客');
   els.railDominant.textContent = stats.dominant;
   els.railCharm.textContent = `风华 ${stats.charm}`;
   els.railOutfitName.textContent = outfitLabel(state.outfit);
   els.railOutfitName.title = outfitLabel(state.outfit);
+  if (els.railEyebrow) els.railEyebrow.textContent = long ? `${powerTitle} · ${player.generation || 1} 代` : '初入江湖';
 
+  const railStats = long
+    ? RAIL_STATS.map((s) => (s.key === 'energy' ? { ...s, label: '精力', max: info.maxEnergy } : s))
+    : RAIL_STATS;
   const values = {
-    energy: state.energy,
+    energy: long ? info.energy : state.energy,
     mood: state.mood,
     martial: state.martial,
     fame: state.fame,
     chivalry: state.chivalry,
     charm: stats.charm,
   };
-  els.statList.innerHTML = RAIL_STATS.map((s) => {
+  els.statList.innerHTML = railStats.map((s) => {
     const value = values[s.key] ?? 0;
     const pct = Math.max(0, Math.min(100, Math.round((value / s.max) * 100)));
-    const low = s.key === 'energy' && value <= 25 || s.key === 'mood' && value <= 25;
+    const low = (s.key === 'energy' && (long ? value <= 3 : value <= 25)) || (s.key === 'mood' && value <= 25);
     return `<div class="stat-row${low ? ' is-low' : ''}" title="${s.label} ${value} / ${s.max}">
       <span class="stat-label">${s.label}</span>
       <span class="bar" style="--bar-color:${s.color}"><i style="width:${pct}%"></i></span>
@@ -554,13 +641,28 @@ function renderRail() {
     </div>`;
   }).join('');
 
-  const claimed = state.claimedChapters?.length || 0;
-  els.railChapterCount.textContent = `${claimed} / 6`;
-  els.railChapterBar.style.width = `${Math.round((claimed / 6) * 100)}%`;
-  els.railChapterProgress.setAttribute('aria-valuenow', String(claimed));
-  els.railVolumeText.textContent = state.day <= data.CHAPTER_DAY_LIMIT
-    ? `${data.VOLUME_NAME} · 第 ${state.day} / ${data.CHAPTER_DAY_LIMIT} 日`
-    : `${data.VOLUME_NAME} · 已阅 · 续写第 ${state.day - data.CHAPTER_DAY_LIMIT} 日`;
+  if (long) {
+    const age = state.v2?.age ?? profile?.age ?? 18;
+    els.railVolumeLabel.textContent = '江湖长卷';
+    els.railChapterCount.textContent = `${age} 岁`;
+    els.railChapterProgress.setAttribute('aria-label', '年岁');
+    els.railChapterProgress.setAttribute('aria-valuemax', '60');
+    els.railChapterProgress.setAttribute('aria-valuenow', String(age));
+    els.railChapterBar.style.width = `${Math.max(4, Math.min(100, Math.round((age / 60) * 100)))}%`;
+    const faction = player.factionId ? wuxia.getPowerOverview(state)?.player?.factionName : null;
+    els.railVolumeText.textContent = `${info.label} · ${faction || '无门无派'}${player.rankTitle ? ` · ${player.rankTitle}` : ''}`;
+  } else {
+    const claimed = state.claimedChapters?.length || 0;
+    els.railVolumeLabel.textContent = '浮生卷';
+    els.railChapterCount.textContent = `${claimed} / 6`;
+    els.railChapterBar.style.width = `${Math.round((claimed / 6) * 100)}%`;
+    els.railChapterProgress.setAttribute('aria-label', '浮生卷进度');
+    els.railChapterProgress.setAttribute('aria-valuemax', '6');
+    els.railChapterProgress.setAttribute('aria-valuenow', String(claimed));
+    els.railVolumeText.textContent = state.day <= data.CHAPTER_DAY_LIMIT
+      ? `${data.VOLUME_NAME} · 第 ${state.day} / ${data.CHAPTER_DAY_LIMIT} 日`
+      : `${data.VOLUME_NAME} · 已阅 · 续写第 ${state.day - data.CHAPTER_DAY_LIMIT} 日`;
+  }
 
   charImage(els.railChar, state.outfit);
 }
@@ -804,7 +906,7 @@ async function handleFollowUps(res) {
     }
     if (res.ending) await playEnding(res.ending);
   } catch (err) {
-    console.error('[燕云浮生录] 后续流程异常', err);
+    console.error('[武侠的日常] 后续流程异常', err);
   } finally {
     persist();
     renderAll();
@@ -1100,21 +1202,27 @@ function renderTea({ forceArt = false } = {}) {
   void forceArt;
   const tea = state.tea;
   const levelInfo = data.TEA_LEVEL_MAP[tea.level] || data.TEA_LEVELS[0] || { name: '一间小肆', baseCustomers: 7 };
+  const long = isLongStage(state);
+  const longInfo = long ? wuxia.getMonthInfo(state) : null;
+  const longTeaAction = long ? (wuxia.getLongLifeActions(state).find((a) => a.id === 'teahouse')) : null;
   const phase = game.getPhaseInfo(state);
   const weather = game.getWeather(state);
   const expense = data.DAILY_EXPENSE.base + data.DAILY_EXPENSE.perLevel * tea.level;
   const preview = game.getTeaPreview(state);
-  const canOpen = game.canRunTeaSession(state);
+  const canOpen = long ? { ok: !!longTeaAction?.available, reason: longTeaAction?.reason || '此刻无法开张' } : game.canRunTeaSession(state);
   const infoLevel = game.getUpgradeInfo(state, 'level');
   const infoAmb = game.getUpgradeInfo(state, 'ambience');
   const outfit = game.getOutfitStats(state);
+  const phaseLabel = long ? (longInfo?.season || '长卷') : phase.name;
+  const weatherLabel = long ? '月度' : weather.name;
+  const dateLabel = long ? longInfo.label : `第 ${state.day} 日`;
 
   els.teaKpis.innerHTML = [
     kpiHtml({
       seal: '肆',
       label: '茶肆等级',
       value: `<strong>${tea.level}</strong><em>级 · ${esc(levelInfo.name)}</em>`,
-      sub: `每日房钱柴火 ${expense} 两`,
+      sub: long ? `月度房钱柴火约 ${expense} 两（月结）` : `每日房钱柴火 ${expense} 两`,
     }),
     kpiHtml({
       seal: '境',
@@ -1132,11 +1240,11 @@ function renderTea({ forceArt = false } = {}) {
     }),
     kpiHtml({
       seal: '张',
-      label: '今日状态',
+      label: long ? '本月状态' : '今日状态',
       value: tea.openedToday
-        ? '<span class="kpi-state is-closed">已打烊</span>'
+        ? `<span class="kpi-state is-closed">${long ? '本月已开张' : '已打烊'}</span>`
         : '<span class="kpi-state is-open">候客中</span>',
-      sub: `第 ${state.day} 日 · ${phase.name} · ${weather.name}`,
+      sub: long ? `${longInfo.label} · 精力 ${longInfo.energy} / ${longInfo.maxEnergy}` : `第 ${state.day} 日 · ${phase.name} · ${weather.name}`,
     }),
   ].join('');
 
@@ -1215,18 +1323,18 @@ function renderTea({ forceArt = false } = {}) {
   const btnLabel = canOpen.ok
     ? '开门迎客 · 收下茶钱'
     : tea.openedToday
-      ? '今日已打烊 · 明日请早'
+      ? (long ? '本月已开张 · 下月请早' : '今日已打烊 · 明日请早')
       : '开门迎客';
   const note = tea.openedToday
-    ? '今日已开张一次。明日晨起可再开张；茶肆每日开销会在夜尽时结算。'
+    ? (long ? '本月已开张一次。下个月可再开张；茶肆开销在月结时结算。' : '今日已开张一次。明日晨起可再开张；茶肆每日开销会在夜尽时结算。')
     : canOpen.ok
-      ? `消耗 15 体力 · 一时辰 · 每日可开张一次${state.phase === 3 ? ' · 夜尽将进入次日' : ''}`
-      : `${canOpen.reason || '此刻无法开张'} · 可先去檐下小憩恢复体力`;
+      ? (long ? '消耗 2 精力 · 每月可开张一次 · 茶肆营收在开张时结算' : `消耗 15 体力 · 一时辰 · 每日可开张一次${state.phase === 3 ? ' · 夜尽将进入次日' : ''}`)
+      : `${canOpen.reason || '此刻无法开张'}${long ? '' : ' · 可先去檐下小憩恢复体力'}`;
 
   els.teaPreview.innerHTML = `<section class="paper tea-preview">
     <div class="preview-head">
-      <div><p class="eyebrow">开张预估 · 今日茶席</p><h2>${esc(menu.name)} · ${esc(pricing.name)} · ${esc(event.name)}</h2></div>
-      <span class="chip chip-gold">${esc(phase.name)} · ${esc(weather.name)}</span>
+      <div><p class="eyebrow">开张预估 · ${long ? '本月茶席' : '今日茶席'}</p><h2>${esc(menu.name)} · ${esc(pricing.name)} · ${esc(event.name)}</h2></div>
+      <span class="chip chip-gold">${esc(phaseLabel)} · ${esc(weatherLabel)}</span>
     </div>
     <div class="preview-outfit">
       <span class="preview-mini-seal">${esc(outfit.dominant ? outfit.dominant[0] : '素')}</span>
@@ -1240,7 +1348,7 @@ function renderTea({ forceArt = false } = {}) {
     <div class="preview-breakdown">
       <div class="break-row"><span>基础客流 ${b.baseCustomers ?? '—'}（含声望 +${b.fameBonus ?? 0}、雅境 +${b.ambienceBonus ?? 0}）· 雅事 +${b.eventBonus ?? 0} · 天气 ${weatherBonus >= 0 ? '+' : ''}${weatherBonus} · 衣品 +${b.outfitBonus ?? 0}</span><span>× ${b.customerMult ?? 1}</span></div>
       <div class="break-row"><span>茶价 ${menu.price} 两 × ${pricing.priceMult} 倍 · 满意度系数 ×${satMult}</span><span>${preview.customers} 位 × ${menu.price} 两</span></div>
-      <div class="break-row"><span>开张所得：名望 +${preview.fameGain ?? 0} · 茶肆声望 +${preview.teaFameGain ?? 0}</span><span>体力 -15 · 一时辰</span></div>
+      <div class="break-row"><span>开张所得：名望 +${preview.fameGain ?? 0} · 茶肆声望 +${preview.teaFameGain ?? 0}</span><span>${long ? '精力 -2 · 本月一次' : '体力 -15 · 一时辰'}</span></div>
       <div class="break-row is-total"><span>预计营收</span><span>${preview.revenue} 两</span></div>
     </div>
     <p class="preview-note">${esc(moodNote)}</p>
@@ -1291,6 +1399,39 @@ function chooseTeaOption(kind, id) {
 async function handleTeaOpen() {
   if (!state) return;
   if (ui.bountyBusy || !els.modalRoot.hidden) return;
+  if (isLongStage(state)) {
+    const action = wuxia.getLongLifeActions(state).find((a) => a.id === 'teahouse');
+    if (!action?.available) { showToast(action?.reason || '此刻无法开张', 'error'); audio.sfx('error'); return; }
+    let res;
+    try {
+      res = wuxia.doMonthlyAction(state, 'teahouse', {});
+    } catch (err) {
+      console.error('[武侠的日常] 长卷茶肆开张失败', err);
+      showToast('茶肆开张失败，请稍后再试', 'error'); audio.sfx('error'); return;
+    }
+    if (!res?.ok) { showToast(res?.reason || '开张失败', 'error'); audio.sfx('error'); return; }
+    state.tea.openedToday = true;
+    persist();
+    renderAll();
+    audio.sfx('coin');
+    const deltas = res.deltas || {};
+    await openModal(`<div class="ending-wrap v2-result-modal">
+      <div class="m-eyebrow"><span class="seal seal-sm">茶</span>听雨茶肆 · 月张开张</div>
+      <h2 class="m-title" id="modal-title">${esc(res.title || '开门迎客')}</h2>
+      <p class="m-text">${esc(res.text || '茶烟升起，客似云来。')}</p>
+      <div class="delta-row">${buildDeltaChips(deltas)}</div>
+      ${(res.pendingEvents || []).length ? `<p class="m-note">茶肆里似乎还有后续……请到「起居」查看新事件。</p>` : ''}
+      <div class="m-actions"><button type="button" class="btn btn-primary btn-lg" data-v2-result-close>收下茶钱 →</button></div>
+    </div>`, {
+      className: 'modal-ink v2-result',
+      dismissible: true,
+      onMount({ content: c, close }) {
+        c.querySelector('[data-v2-result-close]')?.addEventListener('click', () => close('ok'));
+      },
+    });
+    if (els.main) els.main.scrollTop = 0;
+    return;
+  }
   const can = game.canRunTeaSession(state);
   if (!can.ok) { showToast(can.reason || '此刻无法开张', 'error'); audio.sfx('error'); return; }
   if (state.location !== 'tea') game.setLocation(state, 'tea');
@@ -1329,7 +1470,7 @@ function reqChipsHtml(req = {}, { requiresFrontier = false } = {}) {
   }
   if (requiresFrontier) {
     const met = (state.unlockedLocations || []).includes('frontier');
-    chips.push(`<span class="chip ${met ? 'is-met' : 'is-unmet'}">燕云关</span>`);
+    chips.push(`<span class="chip ${met ? 'is-met' : 'is-unmet'}">朔方关</span>`);
   }
   if (!chips.length) chips.push('<span class="chip">无门槛</span>');
   return chips.join('');
@@ -1367,8 +1508,8 @@ function renderJianghu({ forceArt = false } = {}) {
       </div>`;
     }).join('')}</div>
     <p class="chapter-foot">${frontierUnlocked
-      ? '燕云关已开，关楼上的旗正等你去看。'
-      : '完成第五章「燕云故人」（第 8 日后 · 武学 40 · 名望 30），燕云关将为你开启。'}
+      ? '朔方关已开，关楼上的旗正等你去看。'
+      : '完成第五章「关山故人」（第 8 日后 · 武学 40 · 名望 30），朔方关将为你开启。'}
       <br>行至第十四日夜尽，浮生卷将落笔成结局。</p>`;
 
   const bounties = state.bounties || [];
@@ -1380,8 +1521,8 @@ function renderJianghu({ forceArt = false } = {}) {
     <div class="frontier-note${frontierUnlocked ? ' is-open' : ''}">
       <span class="seal seal-dark">关</span>
       <span>${frontierUnlocked
-        ? '<b>燕云关已开</b> · 边关悬赏已列于榜上；也可在起居中前往燕云关巡关、望远。'
-        : '<b>燕云关尚未开启</b> · 完成第五章「燕云故人」后，边关悬赏与巡关将一并解锁。'}</span>
+        ? '<b>朔方关已开</b> · 边关悬赏已列于榜上；也可在起居中前往朔方关巡关、望远。'
+        : '<b>朔方关尚未开启</b> · 完成第五章「关山故人」后，边关悬赏与巡关将一并解锁。'}</span>
     </div>
     ${bounties.length ? bounties.map((b) => {
       const can = game.canDoBounty(state, b.id);
@@ -1508,7 +1649,7 @@ async function handleBountyClick(bountyId) {
     spawnFloats(res.deltas || {});
     await handleFollowUps(res);
   } catch (err) {
-    console.error('[燕云浮生录] 悬赏流程异常', err);
+    console.error('[武侠的日常] 悬赏流程异常', err);
   } finally {
     ui.bountyBusy = false;
   }
@@ -1554,8 +1695,8 @@ function renderJournal({ forceArt = false } = {}) {
   const bountyCount = log.filter((e) => e.kind === 'bounty').length;
   const future = state.day <= data.CHAPTER_DAY_LIMIT ? `第一幕尚有 <b>${data.CHAPTER_DAY_LIMIT - state.day + 1}</b> 日` : `第一幕已落笔，正在续写第 <b>${state.day - data.CHAPTER_DAY_LIMIT}</b> 日`;
   els.journalProfile.innerHTML = `<div class="profile-head">
-      <span class="seal">${esc(ORIGIN_SEALS[state.originId] || '客')}</span>
-      <div><h2>${esc(state.name)}</h2><p>${esc(origin.title || origin.name)} · ${esc(data.VOLUME_NAME)}</p></div>
+      <span class="seal">${esc(state.profile?.originName ? (state.profile.originName[0] || '侠') : (ORIGIN_SEALS[state.originId] || '客'))}</span>
+      <div><h2>${esc(state.name)}</h2><p>${esc(state.profile?.originName || origin.title || origin.name)} · ${esc(data.VOLUME_NAME)}</p></div>
     </div>
     <div class="profile-stats">
       <div class="profile-stat"><span>当前日期</span><b>${esc(date.label)}</b></div>
@@ -1595,28 +1736,168 @@ function renderJournal({ forceArt = false } = {}) {
     <p class="save-note">进度自动保存在本机浏览器。换设备或清理站点数据会丢失存档，重要进度可在「手札」中确认已存档。</p>`;
 }
 
+function renderWxJournal() {
+  const root = els.wxJournal;
+  if (!root || !state) return;
+  const profile = state.profile || {};
+  const v2 = state.v2 || {};
+  const player = v2.player || {};
+  let views = [];
+  let overview = null;
+  try {
+    views = wuxia.getAllNpcViews(state) || [];
+    overview = wuxia.getPowerOverview(state);
+  } catch (err) { console.warn('[武侠的日常] 长卷手札读取失败', err); }
+  const byId = new Map(views.map((v) => [v.id, v]));
+  const partnerNames = (player.partners || []).map((id) => byId.get(id)?.name).filter(Boolean);
+  const loverNames = (player.lovers || []).map((id) => byId.get(id)?.name).filter(Boolean);
+  const childNames = (player.children || []).map((id) => {
+    const c = byId.get(id);
+    return c ? `${c.name}（${c.age} 岁）` : null;
+  }).filter(Boolean);
+  const heir = player.heirId ? byId.get(player.heirId) : null;
+  const log = Array.isArray(v2.log) ? v2.log : [];
+  const logHtml = log.length ? [...log].reverse().slice(0, 100).map((e) => {
+    const label = e.monthLabel || (e.monthIndex != null ? `第 ${e.monthIndex + 1} 月` : '');
+    return `<div class="log-entry kind-${esc(e.kind || 'story')}">
+      <span class="log-phase">${esc(label)}</span>
+      <p class="log-text">${esc(e.text || e.title || '')}</p>
+    </div>`;
+  }).join('') : '<div class="log-empty">长卷尚白，等你落笔。</div>';
+
+  const endings = Array.isArray(overview?.endings) ? overview.endings : [];
+  const endingHtml = endings.length ? endings.map((e) => (
+    `<div class="ending-row${e.earned ? ' is-earned' : ''}" title="${esc(e.conditionText || e.desc || '')}">
+      <span class="ending-mark">${e.earned ? '终' : '·'}</span>
+      <span class="ending-title">${esc(e.title)}</span>
+      <small>${e.earned ? '已写就' : esc(e.conditionText || '尚未写就')}</small>
+    </div>`
+  )).join('') : '<p class="m-note">本纪结局将在长卷中逐步写就。</p>';
+
+  const factionName = player.isEmperor
+    ? (player.emperorTitle || '女帝')
+    : (player.rulerTitle || player.rankTitle || '无门无派');
+  const info = (() => { try { return wuxia.getMonthInfo(state); } catch { return { label: '江湖长卷' }; } })();
+  root.innerHTML = `<div class="view-head">
+      <div class="view-heading">
+        <p class="eyebrow">本纪 · 家谱 · 纸上江湖</p>
+        <h1 class="view-title">长卷手札</h1>
+      </div>
+      <p class="view-quote">记下这一世的茶烟、刀光与爱恨，好让下一代接着走。</p>
+    </div>
+    <div class="journal-grid">
+      <section class="paper journal-log" aria-label="长卷日志">
+        <div class="journal-head"><h2><span class="seal">记</span>长卷日志</h2><span>共 ${log.length} 笔 · 最新在上</span></div>
+        <div class="log-scroll">${logHtml}</div>
+      </section>
+      <aside class="journal-side">
+        <section class="paper journal-profile">
+          <div class="profile-head">
+            <span class="seal">${esc((profile.originName || '侠')[0] || '侠')}</span>
+            <div><h2>${esc(state.name)}</h2><p>${esc(profile.originName || '侠客')} · ${esc(info.label)}</p></div>
+          </div>
+          <div class="profile-stats">
+            <div class="profile-stat"><span>性别</span><b>${profile.gender === 'male' ? '男' : '女'}</b></div>
+            <div class="profile-stat"><span>年龄</span><b>${state.v2?.age ?? profile.age ?? 18} 岁</b></div>
+            <div class="profile-stat"><span>身份</span><b>${esc(factionName)}</b></div>
+            <div class="profile-stat"><span>世代</span><b>第 ${player.generation || 1} 代</b></div>
+            <div class="profile-stat"><span>影响力</span><b>${player.influence ?? 0}</b></div>
+            <div class="profile-stat"><span>领导力</span><b>${player.leadership ?? 0}</b></div>
+            <div class="profile-stat"><span>伴侣</span><b>${esc(partnerNames.join('、') || '暂无')}</b></div>
+            <div class="profile-stat"><span>情人/暧昧</span><b>${esc([...loverNames].join('、') || '暂无')}</b></div>
+            <div class="profile-stat"><span>子嗣</span><b>${esc(childNames.join('、') || '暂无')}</b></div>
+            <div class="profile-stat"><span>传人</span><b>${esc(heir ? `${heir.name}（${heir.age} 岁）` : '未立')}</b></div>
+          </div>
+          <p class="profile-note">天赋：${esc((profile.traits || []).map((t) => t.name).join('、') || '—')} · 心结：${esc((profile.traits || []).filter((t) => t.kind === 'flaw').map((t) => t.name).join('、') || '—')}</p>
+        </section>
+        <section class="paper journal-endings">
+          <h3><span class="seal">终</span>本纪图鉴</h3>
+          ${endingHtml}
+          <p class="m-note" style="margin-top:7px;">入世小传可在封面/旧卷图鉴中回看；长卷本纪在退隐、身故、被废或亡国时落笔。</p>
+        </section>
+        <section class="panel-dark journal-actions">
+          <h3><span class="seal">存</span>长卷存档</h3>
+          <div class="action-buttons">
+            <button type="button" class="btn btn-dark" data-wx-journal-action="save">立即存档</button>
+            <button type="button" class="btn btn-dark" data-wx-journal-action="help">浮生须知</button>
+            <button type="button" class="btn btn-dark" data-wx-journal-action="home">回到封面</button>
+            <button type="button" class="btn btn-danger" data-wx-journal-action="restart">重开一卷</button>
+          </div>
+          <p class="save-note">进度自动保存在本机浏览器。换设备或清理站点数据会丢失存档，重要进度可在「手札」中确认已存档。</p>
+        </section>
+      </aside>
+    </div>`;
+}
+
 /* ============================================================
    视图切换与总渲染
    ============================================================ */
+function getTabOrder() {
+  return isLongStage(state) ? TAB_ORDER_LONG : TAB_ORDER_RUSHI;
+}
+
+function isTabAllowed(tab) {
+  return getTabOrder().includes(tab);
+}
+
+function updateNavVisibility() {
+  if (!state) return;
+  const long = isLongStage(state);
+  const order = getTabOrder();
+  for (const btn of $$('[data-tab]')) {
+    const tab = btn.dataset.tab;
+    const mode = btn.dataset.mode;
+    let visible = order.includes(tab);
+    if (mode === 'long') visible = visible && long;
+    if (mode === 'rushi') visible = visible && !long;
+    btn.hidden = !visible;
+    btn.style.display = visible ? '' : 'none';
+    const keyEl = btn.querySelector('.nav-key');
+    if (keyEl) {
+      const idx = order.indexOf(tab);
+      keyEl.textContent = idx >= 0 ? String(idx + 1) : '';
+    }
+    if (btn.closest('.rail-nav')) btn.setAttribute('aria-current', tab === ui.tab ? 'page' : 'false');
+    if (btn.closest('.mobile-nav')) btn.classList.toggle('active', tab === ui.tab);
+  }
+}
+
 function renderActiveView({ forceArt = false } = {}) {
   if (!state) return;
+  if (!isTabAllowed(ui.tab)) ui.tab = 'life';
+  const long = isLongStage(state);
+  const viewFor = long
+    ? ({ life: 'longlife', wardrobe: 'wardrobe', tea: 'tea', people: 'people', gossip: 'gossip', power: 'power', journal: 'wxjournal' }[ui.tab] || 'longlife')
+    : ui.tab;
   const views = $$('.view', els.main);
   for (const v of views) {
-    v.hidden = v.dataset.view !== ui.tab;
+    v.hidden = v.dataset.view !== viewFor;
   }
-  for (const btn of $$('[data-tab]')) {
-    if (btn.closest('.rail-nav')) btn.setAttribute('aria-current', btn.dataset.tab === ui.tab ? 'page' : 'false');
-    if (btn.closest('.mobile-nav')) btn.classList.toggle('active', btn.dataset.tab === ui.tab);
+  updateNavVisibility();
+  if (long) {
+    if (ui.tab === 'life' || ui.tab === 'people' || ui.tab === 'gossip' || ui.tab === 'power') {
+      try {
+        renderWuxiaTab(ui.tab, state);
+      } catch (err) {
+        console.error('[武侠的日常] 长卷界面渲染失败', err);
+        const box = document.getElementById(`wx-${ui.tab}`);
+        if (box) box.innerHTML = '<section class="paper" style="padding:24px;"><h2>长卷暂未展开</h2><p>界面脚本尚未就绪，请稍后重试或回到封面。</p></section>';
+      }
+    } else if (ui.tab === 'wardrobe') renderWardrobe({ forceArt });
+    else if (ui.tab === 'tea') renderTea({ forceArt });
+    else if (ui.tab === 'journal') renderWxJournal();
+  } else {
+    if (ui.tab === 'life') renderLife({ forceArt });
+    else if (ui.tab === 'wardrobe') renderWardrobe({ forceArt });
+    else if (ui.tab === 'tea') renderTea({ forceArt });
+    else if (ui.tab === 'jianghu') renderJianghu({ forceArt });
+    else if (ui.tab === 'journal') renderJournal({ forceArt });
   }
-  if (ui.tab === 'life') renderLife({ forceArt });
-  else if (ui.tab === 'wardrobe') renderWardrobe({ forceArt });
-  else if (ui.tab === 'tea') renderTea({ forceArt });
-  else if (ui.tab === 'jianghu') renderJianghu({ forceArt });
-  else if (ui.tab === 'journal') renderJournal({ forceArt });
 }
 
 function renderAll({ forceArt = false } = {}) {
   if (!state || ui.screen !== 'game') return;
+  document.body.dataset.stage = isLongStage(state) ? 'long' : 'rushi';
   renderTopbar();
   renderRail();
   renderActiveView({ forceArt });
@@ -1624,9 +1905,9 @@ function renderAll({ forceArt = false } = {}) {
 }
 
 function switchTab(tab) {
-  if (!state || !TAB_META[tab]) return;
+  if (!state || !TAB_META[tab] || !isTabAllowed(tab)) return;
   if (ui.tab === tab) {
-    if (tab === 'life' || tab === 'wardrobe') renderActiveView({ forceArt: true });
+    if (['life', 'wardrobe', 'tea', 'people', 'gossip', 'power'].includes(tab)) renderActiveView({ forceArt: true });
     return;
   }
   if (ui.tab === 'wardrobe') ui.tryOn = null;
@@ -1706,30 +1987,38 @@ function confirmDialog({ title, text, confirmLabel = '确定', cancelLabel = '�
   }).then((v) => v === true);
 }
 
-/* ---------- 角色创建 ---------- */
-function creationHtml() {
-  const origins = data.ORIGINS.map((o, i) => `<button type="button" class="origin-card${i === 0 ? ' is-selected' : ''}" data-origin="${o.id}" role="radio" aria-checked="${i === 0}">
-    <span class="origin-top"><span class="seal">${esc(ORIGIN_SEALS[o.id] || '客')}</span><span class="origin-name">${esc(o.name)}</span></span>
-    <span class="origin-sub">${esc(o.sub || '')}</span>
-    <span class="origin-desc">${esc(o.desc || '')}</span>
-    <span class="origin-bonus"><span class="chip">${esc(o.bonusText || '')}</span></span>
-  </button>`).join('');
+/* ---------- 角色创建 · 侠客与命运签 ---------- */
+function creationShellHtml() {
   return `<div class="creation-head">
-      <div class="m-eyebrow"><span class="seal seal-sm">题</span>入卷题名 · 择一出身</div>
-      <h2 class="m-title" id="modal-title">你是谁，将如何入世？</h2>
-      <p class="m-sub">十四日浮生，从这一纸题名开始。姓名与出身入卷后不可更改，请从容落笔。</p>
+      <div class="m-eyebrow"><span class="seal seal-sm">题</span>入卷题名 · 摇一签江湖</div>
+      <h2 class="m-title" id="modal-title">你是一个侠客。摇一签，入江湖。</h2>
+      <p class="m-sub">基础身份始终是侠客：不预设帝王、掌门或世家之主。出身、天赋、心结、秘密与旧识随机成签，可重抽、可改出身；第十四日入世卷终，江湖长卷才真正展开。</p>
     </div>
     <form id="create-form" novalidate>
-      <label class="field-label" for="create-name">姓名 · 至多八字</label>
-      <div class="name-row">
-        <input class="name-input" id="create-name" name="name" type="text" maxlength="8" autocomplete="off" spellcheck="false" value="沈听澜" placeholder="沈听澜" aria-label="主角姓名">
-        <button type="button" class="btn btn-paper" id="btn-random-name">换个名字</button>
+      <div class="v2-create-top">
+        <div class="v2-create-name">
+          <label class="field-label" for="create-name">姓名 · 至多八字</label>
+          <div class="name-row">
+            <input class="name-input" id="create-name" name="name" type="text" maxlength="8" autocomplete="off" spellcheck="false" value="沈听澜" placeholder="沈听澜" aria-label="主角姓名">
+            <button type="button" class="btn btn-paper" id="btn-random-name">换个名字</button>
+          </div>
+        </div>
+        <div class="v2-create-gender">
+          <span class="field-label">性别 · 均可攻略任何性别</span>
+          <div class="gender-row" id="gender-row" role="radiogroup" aria-label="选择性别"></div>
+        </div>
       </div>
-      <p class="field-hint">一个名字，一段浮生。留空则默认唤作「沈听澜」。</p>
-      <p class="field-label origin-label">出身</p>
-      <div class="origin-grid" role="radiogroup" aria-label="选择出身">${origins}</div>
+      <section class="fate-panel" aria-label="命运签">
+        <div class="fate-head">
+          <div><span class="seal seal-sm">签</span><b>命运签</b><small>天赋、心结、秘密与旧识由签文决定；可重抽，也可自选出身</small></div>
+          <button type="button" class="btn btn-paper btn-sm" id="btn-reroll">重抽签文</button>
+        </div>
+        <div id="fate-body"></div>
+      </section>
+      <p class="field-label origin-label">起点出身 <small>（可改；只影响起点与人情，不锁上限）</small></p>
+      <div class="origin-grid v2-origin-grid" id="origin-grid" role="radiogroup" aria-label="选择出身"></div>
       <div class="creation-foot">
-        <p class="m-note">出身只影响初始银两与属性，不限制往后的路。江湖怎么走，仍看你自己。</p>
+        <p class="m-note">出身只决定起点，不锁上限：寒门可当盟主，世家也可能抄家流放。入世卷仍可经营茶肆、换装、行侠；长卷里三百多人各有爱恨与忠诚。</p>
         <div class="m-actions" style="margin-top:0;">
           <button type="button" class="btn btn-paper" data-create-cancel>再想想</button>
           <button type="submit" class="btn btn-primary btn-lg">推门入世 →</button>
@@ -1739,39 +2028,125 @@ function creationHtml() {
 }
 
 function openCreation() {
-  let selectedOrigin = data.ORIGINS[0]?.id || 'origin_scholar';
-  return openModal(creationHtml(), {
-    className: 'modal-creation',
+  let opts;
+  let fate;
+  try {
+    opts = wuxia.getCreationOptions();
+    fate = wuxia.generateFate();
+  } catch (err) {
+    console.error('[武侠的日常] 命运签读取失败', err);
+    showToast('命运签暂未就绪，请稍后再试', 'error');
+    return Promise.resolve(null);
+  }
+  const traitMap = new Map([...(opts.traits || []), ...(opts.flaws || [])].map((t) => [t.id, t]));
+  const originMap = new Map((opts.origins || []).map((o) => [o.id, o]));
+  const secretMap = new Map((opts.secrets || []).map((x) => [x.id, x]));
+  let selectedGender = fate.gender === 'male' ? 'male' : 'female';
+  let selectedOrigin = fate.originId || opts.origins?.[0]?.id;
+  let currentFate = fate;
+
+  return openModal(creationShellHtml(), {
+    className: 'modal-creation v2-creation',
     dismissible: true,
     onMount({ content, close }) {
       const form = content.querySelector('#create-form');
       const input = content.querySelector('#create-name');
       const randomBtn = content.querySelector('#btn-random-name');
-      const cards = Array.from(content.querySelectorAll('.origin-card'));
-      const select = (id) => {
-        selectedOrigin = id;
-        cards.forEach((c) => {
-          const on = c.dataset.origin === id;
-          c.classList.toggle('is-selected', on);
-          c.setAttribute('aria-checked', on ? 'true' : 'false');
-        });
+      const genderRow = content.querySelector('#gender-row');
+      const fateBody = content.querySelector('#fate-body');
+      const originGrid = content.querySelector('#origin-grid');
+
+      const relationItems = (f) => {
+        if (Array.isArray(f.initialRelations) && f.initialRelations.length) return f.initialRelations;
+        return (f.initialRelationIds || []).map((id) => ({ id, name: '故人', relation: '旧识' }));
       };
-      cards.forEach((card) => card.addEventListener('click', () => { select(card.dataset.origin); audio.sfx('click'); }));
-      randomBtn?.addEventListener('click', () => {
-        let next = RANDOM_NAMES[Math.floor(Math.random() * RANDOM_NAMES.length)];
-        if (next === input.value) next = RANDOM_NAMES[(RANDOM_NAMES.indexOf(next) + 1) % RANDOM_NAMES.length];
-        input.value = next;
-        input.focus();
-        input.select?.();
-        audio.sfx('paper');
+
+      const paint = () => {
+        const origin = originMap.get(selectedOrigin) || opts.origins?.[0] || { name: '侠客', sub: '', desc: '' };
+        const traits = (currentFate.traitIds || []).map((id) => traitMap.get(id)).filter(Boolean);
+        const flaw = traitMap.get(currentFate.flawId);
+        const secret = secretMap.get(currentFate.secretId);
+        const rels = relationItems(currentFate);
+        genderRow.innerHTML = [{ id: 'female', name: '女', sub: '她' }, { id: 'male', name: '男', sub: '他' }].map((g) => (
+          `<button type="button" class="gender-btn${selectedGender === g.id ? ' is-selected' : ''}" data-gender="${g.id}" role="radio" aria-checked="${selectedGender === g.id}">
+            <span class="gender-seal">${g.name}</span><span><b>${g.name}侠客</b><small>${g.sub}的江湖</small></span>
+          </button>`
+        )).join('');
+        fateBody.innerHTML = `<div class="fate-grid">
+          <div class="fate-item fate-origin"><span>出身</span><b>${esc(origin.name)}${currentFate.age ? ` · ${currentFate.age} 岁` : ''}</b><small>${esc(origin.sub || '')}${origin.desc ? ` · ${esc(origin.desc)}` : ''}</small></div>
+          <div class="fate-item"><span>旧识</span><b>${esc(rels.map((r) => r.name).join('、') || '尚无旧识')}</b><small>${esc(rels.map((r) => r.relation || '旧识').join('、'))}</small></div>
+          <div class="fate-item fate-span2"><span>天赋</span><div class="fate-chips">${traits.map((t) => `<span class="chip chip-gold" title="${esc(t.desc || '')}">${esc(t.name)}</span>`).join('') || '<span class="chip">未定</span>'}</div><small>${esc(traits.map((t) => `${t.name}：${t.desc || ''}`).join('　'))}</small></div>
+          ${flaw ? `<div class="fate-item"><span>心结 / 旧伤</span><b>${esc(flaw.name)}</b><small>${esc(flaw.desc || '')}</small></div>` : ''}
+          ${secret ? `<div class="fate-item"><span>秘密</span><b>${esc(secret.name)}</b><small>${esc(secret.desc || '')}</small></div>` : ''}
+        </div>`;
+        originGrid.innerHTML = (opts.origins || []).map((o) => (
+          `<button type="button" class="origin-card v2-origin${selectedOrigin === o.id ? ' is-selected' : ''}" data-origin="${esc(o.id)}" role="radio" aria-checked="${selectedOrigin === o.id}">
+            <span class="origin-top"><span class="seal">${esc((o.name || '侠')[0] || '侠')}</span><span class="origin-name">${esc(o.name)}</span></span>
+            <span class="origin-sub">${esc(o.sub || '')}</span>
+            <span class="origin-desc">${esc(o.desc || '')}</span>
+            <span class="origin-bonus"><span class="chip">${esc(o.bonusText || '')}</span></span>
+          </button>`
+        )).join('');
+      };
+      paint();
+
+      content.addEventListener('click', (e) => {
+        const t = e.target;
+        if (t.closest('#btn-random-name')) {
+          let next = RANDOM_NAMES[Math.floor(Math.random() * RANDOM_NAMES.length)];
+          if (next === input.value) next = RANDOM_NAMES[(RANDOM_NAMES.indexOf(next) + 1) % RANDOM_NAMES.length];
+          input.value = next;
+          input.focus();
+          input.select?.();
+          audio.sfx('paper');
+          return;
+        }
+        if (t.closest('#btn-reroll')) {
+          try {
+            currentFate = wuxia.generateFate();
+            selectedOrigin = currentFate.originId || selectedOrigin;
+            paint();
+            audio.sfx('paper');
+          } catch (err) {
+            console.warn('[武侠的日常] 重抽失败', err);
+            showToast('签筒晃了晃，什么也没掉出来', 'error');
+          }
+          return;
+        }
+        const genderBtn = t.closest('[data-gender]');
+        if (genderBtn) {
+          selectedGender = genderBtn.dataset.gender === 'male' ? 'male' : 'female';
+          paint();
+          audio.sfx('click');
+          return;
+        }
+        const originBtn = t.closest('[data-origin]');
+        if (originBtn) {
+          selectedOrigin = originBtn.dataset.origin;
+          paint();
+          audio.sfx('click');
+          return;
+        }
+        if (t.closest('[data-create-cancel]')) {
+          close(null);
+        }
       });
-      content.querySelector('[data-create-cancel]')?.addEventListener('click', () => close(null));
+
       form?.addEventListener('submit', (e) => {
         e.preventDefault();
         const raw = Array.from(String(input.value || '').trim()).slice(0, 8).join('');
         const name = raw || '沈听澜';
         audio.sfx('open');
-        close({ name, originId: selectedOrigin });
+        close({
+          name,
+          gender: selectedGender,
+          originId: selectedOrigin,
+          traitIds: [...(currentFate.traitIds || [])],
+          flawId: currentFate.flawId,
+          secretId: currentFate.secretId,
+          initialRelationIds: [...(currentFate.initialRelationIds || [])],
+          seed: currentFate.seed,
+        });
       });
       window.setTimeout(() => {
         try {
@@ -1821,7 +2196,15 @@ async function startNewRunFlow({ skipConfirm = false } = {}) {
     return;
   }
   const soundPref = state?.settings?.sound ?? (audio.enabled !== false);
-  const fresh = game.createInitialState(created);
+  let fresh;
+  try {
+    fresh = wuxia.createV2State(created);
+  } catch (err) {
+    console.error('[武侠的日常] 创建侠客失败', err);
+    showToast(err?.message || '入世失败，请刷新后再试', 'error');
+    audio.sfx('error');
+    return;
+  }
   fresh.settings = { ...(fresh.settings || {}), sound: soundPref };
   audio.setEnabled(soundPref);
   savedExists = false;
@@ -1829,7 +2212,7 @@ async function startNewRunFlow({ skipConfirm = false } = {}) {
   enterGame(fresh);
   persist();
   audio.sfx('open');
-  showToast('第一卷 · 汴京烟雨 · 入世', 'gold');
+  showToast('第一幕 · 汴京烟雨 · 十四日入世', 'gold');
 }
 
 /* ---------- 帮助 / 菜单 ---------- */
@@ -1837,13 +2220,14 @@ function openHelp() {
   const html = `<div>
     <div class="m-eyebrow"><span class="seal seal-sm">启</span>浮生须知 · 江湖路引</div>
     <h2 class="m-title" id="modal-title">入世之前，且读此卷</h2>
-    <p class="help-intro">《燕云浮生录》是一场十四日的武侠人生：开一间茶肆，换一身衣裳，练一剑霜寒，也应几桩不相干的闲事。日子没有标准答案——成为怎样的掌柜、侠客或过客，全看你如何落笔。</p>
+    <p class="help-intro">《武侠的日常》是一场侠客的江湖人生：开局摇一签出身、天赋、心结、秘密与旧识，先过十四日入世卷——开茶肆、换衣裳、练剑、行侠、也管几桩闲事；第十四日入世卷终，续写便进入三百余人的江湖长卷：月回合、年龄与婚育、好感与忠诚、吃瓜与修罗场、势力与称帝、继承人与换代，全在你的选择里。</p>
     <div class="help-grid">${HELP_ITEMS.map((it) => `<div class="help-item"><h3><span class="seal">${it.seal}</span>${it.title}</h3><p>${it.text}</p></div>`).join('')}</div>
     <div class="help-keys">
-      <span><kbd>1</kbd>–<kbd>5</kbd> 切换起居 / 衣橱 / 茶肆 / 江湖 / 手札</span>
+      <span><kbd>1</kbd>–<kbd>5</kbd> 入世卷：起居 / 衣橱 / 茶肆 / 江湖 / 手札</span>
+      <span><kbd>1</kbd>–<kbd>7</kbd> 长卷：起居 / 衣橱 / 茶肆 / 人物 / 风闻 / 家业 / 手札</span>
       <span><kbd>Esc</kbd> 关闭弹窗</span>
-      <span>切换地点不耗时辰；每个行动耗一时辰与体力</span>
-      <span>进度自动存档于本机浏览器</span>
+      <span>入世卷每个行动耗一时辰与体力；长卷每月约 16 点精力</span>
+      <span>进度自动存档于本机浏览器（v2 存档；旧入世卷存档不迁移）</span>
     </div>
     <div class="m-actions"><button type="button" class="btn btn-primary" data-help-close>知道了，且去闯荡 →</button></div>
   </div>`;
@@ -2044,20 +2428,43 @@ function endingHtml(ending) {
     ['浮生评分', e.score ?? '—'],
   ];
   return `<div class="ending-wrap">
-    <div class="ending-eyebrow">浮生卷 · 终 · ${esc(data.VOLUME_NAME)}</div>
+    <div class="ending-eyebrow">入世卷 · 终 · ${esc(data.VOLUME_NAME)}</div>
     <div class="ending-seal">终</div>
     <h2 class="m-title" id="modal-title">${esc(e.title || '浮生一梦')}</h2>
-    <p class="ending-sub">结局 · ${esc(e.conditionText || '走完十四日浮生')}${e.sub ? ` · ${esc(e.sub)}` : ''}</p>
+    <p class="ending-sub">入世小传 · ${esc(e.conditionText || '走完十四日入世')}${e.sub ? ` · ${esc(e.sub)}` : ''}</p>
     <p class="ending-text">${esc(e.text || '')}</p>
-    <div class="ending-ornament">十四日浮生 · 落笔成卷</div>
+    <div class="ending-ornament">十四日入世 · 落笔成卷 · 江湖长卷待续</div>
     <div class="ending-stats">${items.map(([label, value]) => `<div class="ending-stat"><span>${esc(label)}</span><strong>${esc(String(value))}</strong></div>`).join('')}</div>
-    <div class="ending-grade">浮生品评 <strong>${esc(e.grade || '乙')}</strong><em>评分 ${e.score ?? '—'} · ${esc(e.dateLabel || '')}</em></div>
+    <div class="ending-grade">入世品评 <strong>${esc(e.grade || '乙')}</strong><em>评分 ${e.score ?? '—'} · ${esc(e.dateLabel || '')}</em></div>
     <div class="m-actions centered">
-      <button type="button" class="btn btn-primary btn-lg" data-ending-action="continue">续写浮生</button>
+      <button type="button" class="btn btn-primary btn-lg" data-ending-action="continue">续写 · 入江湖长卷</button>
       <button type="button" class="btn btn-ghost btn-lg" data-ending-action="restart">重开一卷</button>
     </div>
-    <p class="m-note">结局已收入手札 · 续写后可继续经营茶肆，第十四日结局不会重复触发。</p>
+    <p class="m-note">入世小传已收入手札。续写后进入江湖长卷：三百余人的年龄、婚育、好感与忠诚、势力与称帝、风闻吃瓜与换代全面开启。</p>
   </div>`;
+}
+
+function beginChangjuan() {
+  if (!state) return false;
+  try {
+    const res = wuxia.startChangjuan(state);
+    if (res && res.ok === false) throw new Error(res.reason || '长卷暂未开启');
+    state.stage = 'changjuan';
+    ui.tab = 'life';
+    ui.echo = { title: '江湖长卷', text: '数月后，春深。汴京的茶烟照旧，江湖却已换了几茬新人。', deltas: null };
+    initLongUI();
+    persist();
+    renderAll();
+    audio.sfx('open');
+    showToast('江湖长卷 · 开启 · 三百人江湖', 'gold', '卷');
+    if (els.main) els.main.scrollTop = 0;
+    return true;
+  } catch (err) {
+    console.error('[武侠的日常] 开启江湖长卷失败', err);
+    showToast(err?.message || '江湖长卷开启失败，请稍后再试', 'error');
+    audio.sfx('error');
+    return false;
+  }
 }
 
 async function playEnding(ending) {
@@ -2079,13 +2486,17 @@ async function playEnding(ending) {
     if (action === 'restart') {
       renderAll();
       await startNewRunFlow({ skipConfirm: true });
-    } else {
-      ui.echo = { title: '续写浮生', text: '十四日已过，茶肆的灯还亮着。往后的日子，且慢慢过。', deltas: null };
-      persist();
-      renderAll();
+    } else if (action === 'continue') {
+      if (isLongStage(state)) {
+        ui.echo = { title: '江湖长卷', text: '茶肆的灯还亮着。往后的日子，且慢慢过。', deltas: null };
+        persist();
+        renderAll();
+      } else {
+        beginChangjuan();
+      }
     }
   } catch (err) {
-    console.error('[燕云浮生录] 结局流程异常', err);
+    console.error('[武侠的日常] 结局流程异常', err);
   } finally {
     ui.endingBusy = false;
   }
@@ -2109,6 +2520,22 @@ function openHelpFlow() {
   return openHelp();
 }
 
+async function handleJournalAction(action) {
+  if (action === 'save') {
+    const ok = persist();
+    if (ok) { audio.sfx('coin'); showToast('已存档 · 浮生落笔为凭', 'success', '存'); }
+  } else if (action === 'help') {
+    audio.sfx('paper');
+    await openHelp();
+  } else if (action === 'home') {
+    audio.sfx('paper');
+    showTitle();
+  } else if (action === 'restart') {
+    audio.sfx('paper');
+    await startNewRunFlow();
+  }
+}
+
 function bindEvents() {
   // 封面
   els.btnStart?.addEventListener('click', async () => {
@@ -2118,7 +2545,7 @@ function bindEvents() {
   });
   els.btnContinue?.addEventListener('click', () => {
     audio.unlock();
-    const saved = game.loadGame();
+    const saved = loadSavedState();
     if (!saved) {
       savedExists = false;
       refreshTitle();
@@ -2224,25 +2651,14 @@ function bindEvents() {
     void handleBountyClick(btn.dataset.bountyId);
   });
 
-  // 手札
-  els.journalActions?.addEventListener('click', async (e) => {
-    const btn = e.target.closest('[data-journal-action]');
+  // 手札（入世卷 / 长卷共用）
+  const onJournalClick = async (e) => {
+    const btn = e.target.closest('[data-journal-action],[data-wx-journal-action]');
     if (!btn) return;
-    const action = btn.dataset.journalAction;
-    if (action === 'save') {
-      const ok = persist();
-      if (ok) { audio.sfx('coin'); showToast('已存档 · 浮生落笔为凭', 'success', '存'); }
-    } else if (action === 'help') {
-      audio.sfx('paper');
-      await openHelp();
-    } else if (action === 'home') {
-      audio.sfx('paper');
-      showTitle();
-    } else if (action === 'restart') {
-      audio.sfx('paper');
-      await startNewRunFlow();
-    }
-  });
+    await handleJournalAction(btn.dataset.wxJournalAction || btn.dataset.journalAction);
+  };
+  els.journalActions?.addEventListener('click', onJournalClick);
+  els.wxJournal?.addEventListener('click', onJournalClick);
 
   // 弹窗关闭
   els.modalClose?.addEventListener('click', () => {
@@ -2283,10 +2699,11 @@ function bindEvents() {
     const tag = (target?.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    const map = { '1': 'life', '2': 'wardrobe', '3': 'tea', '4': 'jianghu', '5': 'journal' };
-    if (map[e.key]) {
+    const order = getTabOrder();
+    const idx = Number(e.key) - 1;
+    if (Number.isInteger(idx) && idx >= 0 && idx < order.length) {
       e.preventDefault();
-      switchTab(map[e.key]);
+      switchTab(order[idx]);
     }
   });
 
@@ -2297,7 +2714,7 @@ function bindEvents() {
 
   window.addEventListener('beforeunload', () => {
     if (state && ui.screen === 'game') {
-      try { game.saveGame(state); } catch { /* ignore */ }
+      try { saveCurrentState(); } catch { /* ignore */ }
     }
   });
 }
@@ -2308,7 +2725,8 @@ function bindEvents() {
 function init() {
   cacheEls();
   bindEvents();
-  const saved = game.loadGame();
+  initLongUI();
+  const saved = loadSavedState();
   savedExists = !!saved;
   audio.enabled = saved?.settings?.sound !== false;
   refreshTitle();

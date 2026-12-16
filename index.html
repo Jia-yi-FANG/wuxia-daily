@@ -3,20 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>燕云浮生录 · 一念江湖，半生烟火</title>
-  <meta name="description" content="《燕云浮生录》是一款中国武侠像素风人生经营换装游戏。在汴京听雨茶肆，穿衣、开张、练剑、行侠，把十四日浮生过成你想要的那一卷江湖。">
+  <title>武侠的日常 · 一念江湖，半生烟火</title>
+  <meta name="description" content="《武侠的日常》是一款武侠像素风人生关系模拟游戏：侠客随机开局，十四日入世卷之后进入三百余人的江湖长卷——恋爱吃醋、婚育换代、势力称帝、风闻吃瓜与换装生活。">
   <meta name="theme-color" content="#101512">
-  <link rel="canonical" href="https://jia-yi-fang.github.io/yanyun-fusheng/">
+  <link rel="canonical" href="https://jia-yi-fang.github.io/wuxia-daily/">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="燕云浮生录">
-  <meta property="og:title" content="燕云浮生录 · 一念江湖，半生烟火">
-  <meta property="og:description" content="中国武侠像素风人生经营换装游戏：在汴京开一间听雨茶肆，穿衣、开张、练剑、行侠，把十四日浮生过成你想要的那一卷江湖。">
-  <meta property="og:url" content="https://jia-yi-fang.github.io/yanyun-fusheng/">
-  <meta property="og:image" content="https://jia-yi-fang.github.io/yanyun-fusheng/assets/img/showcase/title.png">
+  <meta property="og:site_name" content="武侠的日常">
+  <meta property="og:title" content="武侠的日常 · 一念江湖，半生烟火">
+  <meta property="og:description" content="武侠像素风人生关系模拟：侠客随机开局，三百余人各有年龄、爱恨、忠诚与秘密；可攻略、可吃醋、可称帝、可传位换代。">
+  <meta property="og:url" content="https://jia-yi-fang.github.io/wuxia-daily/">
+  <meta property="og:image" content="https://jia-yi-fang.github.io/wuxia-daily/assets/img/showcase/title.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="燕云浮生录 · 一念江湖，半生烟火">
-  <meta name="twitter:description" content="中国武侠像素风人生经营换装游戏：开茶肆、换衣冠、练剑行侠，过十四日浮生。">
-  <meta name="twitter:image" content="https://jia-yi-fang.github.io/yanyun-fusheng/assets/img/showcase/title.png">
+  <meta name="twitter:title" content="武侠的日常 · 一念江湖，半生烟火">
+  <meta name="twitter:description" content="武侠像素风人生关系模拟：从侠客到掌门、盟主、权臣乃至女帝/男帝；三百余人、月回合、恋爱吃醋与换代。">
+  <meta name="twitter:image" content="https://jia-yi-fang.github.io/wuxia-daily/assets/img/showcase/title.png">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/ma-shan-zheng/ma-shan-zheng-chinese-simplified-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
@@ -25,7 +25,7 @@
   <a class="skip-link" href="#main">跳到当前页面</a>
   <div id="app">
     <!-- ============ 封面 ============ -->
-    <section id="title-screen" class="screen title-screen" aria-label="燕云浮生录 · 开始界面">
+    <section id="title-screen" class="screen title-screen" aria-label="武侠的日常 · 开始界面">
       <canvas id="title-canvas" class="title-canvas" width="480" height="270" aria-hidden="true"></canvas>
       <div class="title-shade" aria-hidden="true"></div>
       <div class="title-grain" aria-hidden="true"></div>
@@ -34,13 +34,13 @@
         <div class="title-main">
           <div class="title-eyebrow">
             <span class="seal seal-sm">卷</span>
-            <span>原创武侠像素人生 · 第一幕</span>
+            <span>原创武侠像素人生 · 侠客的江湖</span>
           </div>
-          <h1 class="title-logo">燕云浮生录</h1>
+          <h1 class="title-logo">武侠的日常</h1>
           <p class="title-tagline"><span>一念江湖</span><i>·</i><span>半生烟火</span></p>
           <p class="title-lede">景和三年，春。你带着一纸地契回到汴京，<br>听雨茶肆的旧匾还挂在檐下，漆色斑驳。</p>
           <div class="title-actions">
-            <button type="button" class="btn btn-primary btn-lg" id="btn-start"><span class="btn-seal">入</span><span>入世 · 开始浮生</span></button>
+            <button type="button" class="btn btn-primary btn-lg" id="btn-start"><span class="btn-seal">入</span><span>入世 · 开始侠客生涯</span></button>
             <button type="button" class="btn btn-ghost btn-lg" id="btn-continue" hidden><span class="btn-seal">续</span><span>续前缘 · 继续</span></button>
             <button type="button" class="btn btn-text" id="btn-title-help">浮生须知</button>
           </div>
@@ -48,20 +48,20 @@
         </div>
         <div class="title-side" aria-hidden="true">
           <p class="title-vertical">一蓑烟雨任平生</p>
-          <span class="title-side-seal">燕云</span>
+          <span class="title-side-seal">听雨</span>
         </div>
       </div>
       <footer class="title-footer">
-        <span>十四日浮生</span><span>茶肆 · 衣橱 · 江湖</span><span>景和三年 · 汴京</span>
+        <span>十四日入世</span><span>茶肆 · 衣橱 · 三百人江湖</span><span>景和三年 · 汴京</span>
       </footer>
     </section>
 
     <!-- ============ 游戏主壳 ============ -->
     <div id="game-shell" class="screen game-shell" hidden>
       <header class="topbar">
-        <button type="button" class="brand" id="brand-home" title="回到封面（自动存档）" aria-label="燕云浮生录，回到封面">
+        <button type="button" class="brand" id="brand-home" title="回到封面（自动存档）" aria-label="武侠的日常，回到封面">
           <span class="brand-seal">浮生</span>
-          <span class="brand-text"><strong>燕云浮生录</strong><small>TALES OF YANYUN</small></span>
+          <span class="brand-text"><strong>武侠的日常</strong><small>WUXIA DAILY</small></span>
         </button>
         <div class="day-plate" aria-label="当前日期与时辰">
           <div class="day-main">
@@ -90,7 +90,7 @@
               <span class="portrait-seal" id="rail-origin-seal">书</span>
             </div>
             <div class="portrait-info">
-              <p class="eyebrow">浮生客</p>
+              <p class="eyebrow" id="rail-eyebrow">初入江湖</p>
               <h2 id="rail-name">沈听澜</h2>
               <p class="rail-origin" id="rail-origin">书香遗脉</p>
               <div class="rail-chips">
@@ -115,7 +115,16 @@
             <button type="button" class="nav-item" data-tab="tea">
               <span class="nav-seal">茶</span><span class="nav-text"><b>茶肆</b><small>掌柜案台</small></span><span class="nav-key">3</span>
             </button>
-            <button type="button" class="nav-item" data-tab="jianghu">
+            <button type="button" class="nav-item" data-tab="people" data-mode="long" hidden>
+              <span class="nav-seal">人</span><span class="nav-text"><b>人物</b><small>众生百态</small></span><span class="nav-key">4</span>
+            </button>
+            <button type="button" class="nav-item" data-tab="gossip" data-mode="long" hidden>
+              <span class="nav-seal">闻</span><span class="nav-text"><b>风闻</b><small>吃瓜看戏</small></span><span class="nav-key">5</span>
+            </button>
+            <button type="button" class="nav-item" data-tab="power" data-mode="long" hidden>
+              <span class="nav-seal">业</span><span class="nav-text"><b>家业</b><small>势力与传承</small></span><span class="nav-key">6</span>
+            </button>
+            <button type="button" class="nav-item" data-tab="jianghu" data-mode="rushi">
               <span class="nav-seal">江</span><span class="nav-text"><b>江湖</b><small>悬赏与浮生卷</small></span><span class="nav-key">4</span>
             </button>
             <button type="button" class="nav-item" data-tab="journal">
@@ -124,7 +133,7 @@
           </nav>
 
           <div class="rail-volume">
-            <div class="rail-volume-head"><span>浮生卷</span><span id="rail-chapter-count">0 / 6</span></div>
+            <div class="rail-volume-head"><span id="rail-volume-label">浮生卷</span><span id="rail-chapter-count">0 / 6</span></div>
             <div class="bar bar-gold" role="progressbar" aria-label="浮生卷进度" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0" id="rail-chapter-progress"><i id="rail-chapter-bar"></i></div>
             <p id="rail-volume-text">第一幕 · 汴京烟雨 · 第 1 / 14 日</p>
           </div>
@@ -321,6 +330,23 @@
               </aside>
             </div>
           </section>
+
+          <!-- ============ 江湖长卷：起居 / 人物 / 风闻 / 家业 / 手札 ============ -->
+          <section class="view view-longlife" data-view="longlife" aria-label="江湖长卷" hidden>
+            <div id="wx-life"></div>
+          </section>
+          <section class="view view-people" data-view="people" aria-label="人物志" hidden>
+            <div id="wx-people"></div>
+          </section>
+          <section class="view view-gossip" data-view="gossip" aria-label="风闻录" hidden>
+            <div id="wx-gossip"></div>
+          </section>
+          <section class="view view-power" data-view="power" aria-label="家业" hidden>
+            <div id="wx-power"></div>
+          </section>
+          <section class="view view-wxjournal" data-view="wxjournal" aria-label="长卷手札" hidden>
+            <div id="wx-journal"></div>
+          </section>
         </main>
       </div>
 
@@ -328,7 +354,10 @@
         <button type="button" data-tab="life" class="active"><span class="nav-seal">居</span><span>起居</span></button>
         <button type="button" data-tab="wardrobe"><span class="nav-seal">衣</span><span>衣橱</span></button>
         <button type="button" data-tab="tea"><span class="nav-seal">茶</span><span>茶肆</span></button>
-        <button type="button" data-tab="jianghu"><span class="nav-seal">江</span><span>江湖</span></button>
+        <button type="button" data-tab="people" data-mode="long" hidden><span class="nav-seal">人</span><span>人物</span></button>
+        <button type="button" data-tab="gossip" data-mode="long" hidden><span class="nav-seal">闻</span><span>风闻</span></button>
+        <button type="button" data-tab="power" data-mode="long" hidden><span class="nav-seal">业</span><span>家业</span></button>
+        <button type="button" data-tab="jianghu" data-mode="rushi"><span class="nav-seal">江</span><span>江湖</span></button>
         <button type="button" data-tab="journal"><span class="nav-seal">札</span><span>手札</span></button>
       </nav>
     </div>
@@ -346,7 +375,7 @@
   </div>
 
   <noscript>
-    <div class="noscript-note">《燕云浮生录》需要开启 JavaScript 才能入世。请在浏览器设置中启用后刷新页面。</div>
+    <div class="noscript-note">《武侠的日常》需要开启 JavaScript 才能入世。请在浏览器设置中启用后刷新页面。</div>
   </noscript>
   <script type="module" src="js/app.js"></script>
 </body>

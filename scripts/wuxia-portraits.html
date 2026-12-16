@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>人物与身份服饰预览 · 武侠的日常</title>
+  <style>
+    :root { --ink:#0f1512; --paper:#e8dcc2; --gold:#c9a765; --jade:#7fa38a; --red:#b5442c; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: #0c110f; color: #e8dcc2; }
+    body { font-family: "LXGW WenKai Screen", "Songti SC", "Noto Serif SC", serif; padding: 26px 28px 36px; }
+    header { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; padding-bottom: 14px; border-bottom: 1px solid rgba(201,167,101,.28); margin-bottom: 18px; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .seal { width: 38px; height: 38px; display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(160deg,#c45132,#8f2e1c); color: #fff4e2; font-family: "Ma Shan Zheng", "STKaiti", cursive; font-size: 24px; border: 1px solid rgba(255,228,188,.35); }
+    h1 { font-family: "Ma Shan Zheng", "STKaiti", cursive; font-weight: 400; font-size: 34px; letter-spacing: .1em; margin: 0; color: #f1ddb6; }
+    .sub { color: #b9ad94; font-size: 13px; line-height: 1.7; max-width: 66ch; }
+    .tag { display: inline-block; padding: 2px 8px; border: 1px solid rgba(201,167,101,.35); color: var(--gold); font-size: 11px; letter-spacing: .08em; margin: 0 6px 6px 0; }
+    h2 { font-family: "Ma Shan Zheng", "STKaiti", cursive; font-weight: 400; font-size: 23px; letter-spacing: .08em; color: #eed9ae; margin: 26px 0 4px; }
+    h2 small { font-family: system-ui, sans-serif; font-size: 11px; font-weight: 400; color: #9f967f; letter-spacing: .04em; margin-left: 10px; }
+    .rule { height: 1px; background: linear-gradient(90deg, rgba(201,167,101,.45), transparent); margin: 8px 0 12px; }
+    .grid { display: flex; flex-wrap: wrap; gap: 7px; }
+    .cell { width: 104px; padding: 6px 5px 5px; background: linear-gradient(180deg, #17221d, #0f1613); border: 1px solid #2e3d34; text-align: center; }
+    .cell canvas { width: 88px; height: 88px; display: block; margin: 0 auto 3px; image-rendering: pixelated; }
+    .cell b { display: block; font-size: 12px; font-weight: 400; color: #efe3c8; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cell small { display: block; margin-top: 2px; font-family: ui-monospace, monospace; font-size: 8.5px; color: #9f967f; letter-spacing: .02em; }
+    .pair { display: flex; gap: 4px; }
+    .note { color: #a69c86; font-size: 11.5px; line-height: 1.7; margin: 8px 0 0; }
+    footer { margin-top: 26px; padding-top: 12px; border-top: 1px solid rgba(201,167,101,.18); color: #8c8472; font-size: 10.5px; letter-spacing: .04em; }
+    @media print { body { background: #0c110f; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="seal">人</span><div><h1>人物与身份服饰</h1><div class="sub">《武侠的日常》v2 · 96×96 像素头像 / 小孩模型与大人模型 / 26 种身份服饰 / 28 位核心人物</div></div></div>
+    <div><span class="tag">18 岁以下 · 小孩模型</span><span class="tag">18 岁及以上 · 大人模型</span><span class="tag">身份 → 服装</span><span class="tag">升迁 / 贬黜 / 成年自动换装</span></div>
+  </header>
+  <div id="app"></div>
+  <footer>生成方式：js/wuxia/portraits.js · renderNpcPortrait() · 全部像素画为原创 Canvas 绘制，无外部图片素材。身份服饰依据身份、势力、品阶、年龄与性别变化；此处为静态预览。</footer>
+  <script type="module">
+    import { renderNpcPortrait, OUTFIT_KEYS, OUTFIT_LABELS } from '../js/wuxia/portraits.js';
+    import { CORE_NPCS } from '../js/wuxia/content.js';
+    const app = document.getElementById('app');
+    const section = (title, sub) => `<h2>${title}<small>${sub || ''}</small></h2><div class="rule"></div>`;
+    const cell = (attrs, name, sub) => `<div class="cell"><canvas width="96" height="96" ${attrs}></canvas><b>${name}</b><small>${sub || ''}</small></div>`;
+    let html = '';
+    // 1) 26 身份 × 男女
+    html += section('一、身份服饰 · 26 种身份 × 男女', '同为市井布衣、朝堂官服、寒山剑派、边军甲胄、皇室衮服……形制与配色皆不同');
+    html += '<div class="grid">';
+    OUTFIT_KEYS.forEach((key, i) => {
+      for (const g of ['female', 'male']) {
+        html += `<div class="cell"><canvas width="96" height="96" data-key="${key}" data-gender="${g}" data-seed="${300 + i * 17 + (g === 'male' ? 5 : 0)}" data-age="${g === 'male' ? 28 : 24}"></canvas><b>${OUTFIT_LABELS[key]?.name || key}</b><small>${g === 'male' ? '男' : '女'} · ${OUTFIT_LABELS[key]?.desc?.split('/')[0] || ''}</small></div>`;
+      }
+    });
+    html += '</div>';
+    // 2) 年龄模型对照
+    html += section('二、年龄模型对照 · 18 岁以下小孩 vs 18 岁及以上大人', '同一身份同一 seed：小孩头大身小、儿童/少年脸与童装；大人成人头身与成人衣冠');
+    const pairs = [['sect', 10], ['disciple', 9], ['royal', 12], ['noble', 15], ['commoner', 8], ['scholar', 14], ['general', 16], ['doctor', 13], ['emperor', 12], ['empress', 11]];
+    html += '<div class="grid">';
+    for (const [key, age] of pairs) {
+      html += cell(`data-key="${key}" data-gender="female" data-seed="${520 + age * 11}" data-age="${age}"`, `小孩 · ${OUTFIT_LABELS[key]?.name || key} ${age}岁`, 'child');
+      html += cell(`data-key="${key}" data-gender="female" data-seed="${520 + age * 11}" data-age="22"`, `大人 · ${OUTFIT_LABELS[key]?.name || key} 22岁`, 'adult');
+    }
+    html += '</div>';
+    // 3) 28 核心人物
+    html += section('三、28 位核心人物', '手工设定的身份、配色、发式、配饰与面部特征；辨识度优先');
+    html += '<div class="grid">';
+    for (const core of CORE_NPCS) {
+      html += cell(`data-core="${core.id}"`, core.name, `${core.age}岁 · ${(OUTFIT_LABELS[core.outfitKey]?.name || core.outfitKey)}`);
+    }
+    html += '</div>';
+    // 4) 生成居民
+    html += section('四、程序化居民 · 示例', '330+ 居民按身份模板 + 性别 + 年龄 + 配色/脸型/发式/身形生成；随年龄、升迁、贬黜自动换装');
+    const names = ['顾青梧', '陆听澜', '宋知微', '沈砚舟', '柳惊鸿', '苏晚棠', '谢照野', '温如玉', '叶红绡', '白鹤眠', '拓跋月', '程雪衣'];
+    const roles = ['sect', 'official', 'noble', 'general', 'storyteller', 'doctor', 'assassin', 'scholar', 'disciple', 'guard', 'northerner', 'performer'];
+    const ages = [19, 27, 23, 31, 22, 25, 34, 18, 20, 29, 24, 17];
+    html += '<div class="grid">';
+    names.forEach((name, i) => {
+      const g = i % 2 ? 'male' : 'female';
+      html += cell(`data-resident="${i}"`, name, `${ages[i]}岁 · ${OUTFIT_LABELS[roles[i]]?.name || roles[i]}${ages[i] < 18 ? ' · 小孩' : ''}`);
+    });
+    html += '</div>';
+    html += '<p class="note">说明：静态预览使用相同的肖像渲染器；游戏内由人物年龄、身份、势力、品阶决定当前服饰，升迁/贬黜/入门/退隐/成年/称帝时自动切换；玩家仍可在衣橱自由搭配现有 31 件衣饰与 8 色染坊。</p>';
+    app.innerHTML = html;
+
+    document.querySelectorAll('canvas[data-key]').forEach((c) => {
+      const outfitKey = c.dataset.key;
+      const gender = c.dataset.gender;
+      const age = Number(c.dataset.age);
+      const seed = Number(c.dataset.seed);
+      const npc = { id: `preview_${outfitKey}_${gender}_${age}_${seed}`, name: outfitKey, gender, age, isCore: false, outfitKey, appearance: { seed } };
+      try { renderNpcPortrait(c, npc); } catch (e) { console.error(e); }
+    });
+    document.querySelectorAll('canvas[data-core]').forEach((c) => {
+      const core = CORE_NPCS.find((x) => x.id === c.dataset.core);
+      const npc = { ...core, isCore: true, isRuler: !!core.flags?.emperor, isEmperor: !!core.flags?.emperor };
+      try { renderNpcPortrait(c, npc); } catch (e) { console.error(e); }
+    });
+    document.querySelectorAll('canvas[data-resident]').forEach((c) => {
+      const i = Number(c.dataset.resident);
+      const g = i % 2 ? 'male' : 'female';
+      const age = ages[i];
+      const npc = { id: `resident_${i}`, name: names[i], gender: g, age, isCore: false, outfitKey: roles[i], appearance: { seed: 700 + i * 23, hair: age >= 46 ? 'grey' : 'black', face: ['oval', 'sharp', 'round'][i % 3], skin: ['fair', 'warm', 'tan'][i % 3] } };
+      try { renderNpcPortrait(c, npc); } catch (e) { console.error(e); }
+    });
+  </script>
+</body>
+</html>

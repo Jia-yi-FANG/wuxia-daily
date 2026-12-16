@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>燕云浮生录 · 人物像素设定</title>
+<title>武侠的日常 · 人物像素设定</title>
 <link rel="stylesheet" href="../node_modules/@fontsource/zcool-xiaowei/chinese-simplified-400.css">
 <link rel="stylesheet" href="../node_modules/@fontsource/ma-shan-zheng/chinese-simplified-400.css">
 <style>
@@ -219,7 +219,7 @@
   <header class="masthead">
     <div class="seal-mark" aria-hidden="true"><span>燕</span><span>云</span><span>浮</span><span>生</span></div>
     <div class="masthead-main">
-      <div class="kicker">《燕云浮生录》 · 人物像素设定 <i>/ character sheet · vol. 01</i></div>
+      <div class="kicker">《武侠的日常》 · 人物像素设定 <i>/ character sheet · vol. 01</i></div>
       <h1>衣冠三十一件 <em>与八色染坊</em></h1>
       <p class="lede">宋制交领右衽、层叠衣襟、披风与兵刃。人物清瘦俊逸、气质中性：<b>96 × 128</b> 逻辑像素，透明底，脚底落在 <b>y≈121</b>，横向居中于 x≈48。低饱和墨青、月白、朱砂、赭石、松绿、玄金；像素块明确，4× 放大仍耐看。</p>
     </div>
@@ -238,7 +238,7 @@
 
   <section class="block paper-wrap" id="robes">
     <div class="sec-head"><span class="no">贰</span><h2>衣袍 · 八件</h2><span class="sub">robes</span><span class="rule"></span><span class="hint">浅色底对照 · <b>robe_none 不存在</b>，统一 hair_bun / 无氅 / 空手 / 原色</span></div>
-    <p class="note">每件袍保留主色与轮廓：<b>墨染青衫</b>窄袖长衫、<b>竹影素衣</b>浅青开襟、<b>烟雨绯衣</b>绯红宽袖 + 月白内裙、<b>听雨掌柜</b>短袄围裳挽袖、<b>夜行玄衣</b>窄袖束腕短摆、<b>燕云玄甲</b>鳞甲肩甲战袍、<b>金缕华服</b>玄黑金线云鹤、<b>雪落白裘</b>霜白毛领。</p>
+    <p class="note">每件袍保留主色与轮廓：<b>墨染青衫</b>窄袖长衫、<b>竹影素衣</b>浅青开襟、<b>烟雨绯衣</b>绯红宽袖 + 月白内裙、<b>听雨掌柜</b>短袄围裳挽袖、<b>夜行玄衣</b>窄袖束腕短摆、<b>朔风玄甲</b>鳞甲肩甲战袍、<b>金缕华服</b>玄黑金线云鹤、<b>雪落白裘</b>霜白毛领。</p>
     <div class="grid g4" id="robes-grid"></div>
   </section>
 
@@ -304,7 +304,7 @@
       <b>性能</b> · 整幅 96×128 像素图按穿搭缓存为离屏 canvas；缓存命中时 <code>drawCharacter</code> 仅一次 <code>drawImage</code>（实测 &lt;0.01 ms），首次新组合约 5–12 ms（含建缓冲与离屏 canvas，视机器负载浮动）。<br>
       <b>限制</b> · 人物以 96×128 为最终逻辑分辨率，以最近邻放大；不做眨眼/行走动画。染色作用于衣袍镶边、腰带、内衬可见处、外氅里衬与镶边、腰间穗子；竹影的竹叶与竹青细线、兵刃自身穗子（青瓷剑穗 / 赤红刀穗 / 青玉流苏）与发冠金银饰保持原色，以保留衣袍/兵器/发冠辨识度。
     </div>
-    <div class="stamp">燕云浮生录</div>
+    <div class="stamp">武侠的日常</div>
   </footer>
 </main>
 
@@ -328,7 +328,7 @@ const LOOKS = [
   { name: '烟雨绯衣', sub: '烟雨绯衣 · 朱砂披风 · 金凤步摇 · 花钿 · 折扇', tag: '华贵 / 清雅', outfit: { robe: 'robe_rain', cloak: 'cloak_crimson', hair: 'hair_phoenix', face: 'face_mark', weapon: 'weapon_fan', dye: 'dye_gold' } },
   { name: '金缕华服', sub: '金缕华服 · 半披长发 · 花钿 · 玄金', tag: '华贵', outfit: { robe: 'robe_gold', cloak: 'cloak_none', hair: 'hair_loose', face: 'face_mark', weapon: 'weapon_none', dye: 'dye_none' } },
   { name: '雪落白裘', sub: '雪落白裘 · 半披长发 · 玉笛 · 原色', tag: '清雅 / 隐逸', outfit: { robe: 'robe_white', cloak: 'cloak_none', hair: 'hair_loose', face: 'face_none', weapon: 'weapon_flute', dye: 'dye_none' } },
-  { name: '燕云玄甲', sub: '燕云玄甲 · 玄色短氅 · 边关辫发 · 玄铁半面 · 雁翎刀', tag: '侠气 / 华贵', outfit: { robe: 'robe_armor', cloak: 'cloak_ink', hair: 'hair_braid', face: 'face_mask', weapon: 'weapon_saber', dye: 'dye_cinnabar' } },
+  { name: '朔风玄甲', sub: '朔风玄甲 · 玄色短氅 · 边关辫发 · 玄铁半面 · 雁翎刀', tag: '侠气 / 华贵', outfit: { robe: 'robe_armor', cloak: 'cloak_ink', hair: 'hair_braid', face: 'face_mask', weapon: 'weapon_saber', dye: 'dye_cinnabar' } },
   { name: '夜行衣', sub: '夜行玄衣 · 高马尾 · 剑痕 · 空手 · 原色', tag: '侠气 / 隐逸', outfit: { robe: 'robe_night', cloak: 'cloak_none', hair: 'hair_pony', face: 'face_scar', weapon: 'weapon_none', dye: 'dye_none' } },
   { name: '竹影听雨', sub: '竹影素衣 · 青竹氅 · 斗笠 · 烟纱半掩 · 油纸伞', tag: '清雅 / 隐逸', outfit: { robe: 'robe_bamboo', cloak: 'cloak_bamboo', hair: 'hair_hat', face: 'face_veil', weapon: 'weapon_umbrella', dye: 'dye_moon' } },
 ];
@@ -339,7 +339,7 @@ const ROBES = [
   { id: 'robe_rain', name: '烟雨绯衣', use: '绯红宽袖 · 月白内裙 · 织金滚边' },
   { id: 'robe_merchant', name: '听雨掌柜', use: '赭石短袄 · 米白内衬 · 墨绿围裳 · 挽袖' },
   { id: 'robe_night', name: '夜行玄衣', use: '玄黑窄袖劲装 · 靛青束腰 · 束腕' },
-  { id: 'robe_armor', name: '燕云玄甲', use: '玄铁鳞甲 · 赭红战袍 · 肩甲护腕' },
+  { id: 'robe_armor', name: '朔风玄甲', use: '玄铁鳞甲 · 赭红战袍 · 肩甲护腕' },
   { id: 'robe_gold', name: '金缕华服', use: '玄黑锦袍 · 金线云鹤 · 金玉腰带 · 宽袖' },
   { id: 'robe_white', name: '雪落白裘', use: '霜白厚袍 · 冰蓝内衫 · 白毛领 · 银线暗纹' },
 ];

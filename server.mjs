@@ -1,4 +1,4 @@
-// Minimal static server for 《燕云浮生录》. No dependencies.
+// Minimal static server for 《武侠的日常》. No dependencies.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
@@ -51,5 +51,5 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`燕云浮生录 → http://${HOST}:${PORT}`);
+  console.log(`武侠的日常 → http://${HOST}:${PORT}`);
 });

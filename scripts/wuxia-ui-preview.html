@@ -1,0 +1,1266 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>长卷界面预览 · 武侠的日常 v2</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <style>
+    /* 仅预览页外壳使用的样式（不进入产品） */
+    html, body { margin: 0; }
+    body { min-height: 100vh; background: #0b0e0d; color: var(--cream); }
+    .pv-top {
+      position: sticky; top: 0; z-index: 30;
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+      padding: 10px 22px 9px;
+      background: linear-gradient(180deg, rgba(11, 14, 13, 0.97), rgba(11, 14, 13, 0.86));
+      border-bottom: 1px solid rgba(201, 167, 101, 0.18);
+      backdrop-filter: blur(8px);
+    }
+    .pv-brand { display: flex; align-items: center; gap: 9px; flex: none; }
+    .pv-brand .seal { width: 30px; height: 30px; font-size: 20px; }
+    .pv-brand b { font-family: var(--font-brush); font-size: 23px; font-weight: 400; color: #f6eedc; letter-spacing: 0.05em; }
+    .pv-brand small { display: block; font-family: var(--font-pixel); font-size: 9px; letter-spacing: 0.14em; color: var(--cream-faint); margin-top: 1px; }
+    .pv-tag { font-family: var(--font-pixel); font-size: 10px; color: var(--gold); border: 1px dashed rgba(201, 167, 101, 0.45); padding: 1px 6px; }
+    .pv-tabs { display: flex; gap: 4px; margin-left: auto; flex-wrap: wrap; }
+    .pv-tab {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 6px 12px; color: var(--cream-dim); background: transparent;
+      border: 1px solid transparent; border-radius: 1px; font-family: var(--font-display); font-size: 14px; letter-spacing: 0.05em; cursor: pointer;
+    }
+    .pv-tab .pv-tab-seal { font-family: var(--font-brush); font-size: 15px; color: var(--cinnabar-hi); }
+    .pv-tab:hover { color: var(--gold-hi); border-color: rgba(201, 167, 101, 0.3); }
+    .pv-tab.is-active { color: #fff5e4; background: linear-gradient(180deg, #c9553a, #b5442c 60%, #92351f); border-color: #e2b18e; box-shadow: 0 0 0 1px #5e2416, 2px 2px 0 rgba(0, 0, 0, 0.35); }
+    .pv-tab.is-active .pv-tab-seal { color: #fff5e4; }
+    .pv-main { max-width: 1144px; margin: 0 auto; padding: 20px 10px 44px 20px; }
+    .pv-debug { margin-left: 8px; position: relative; }
+    .pv-debug > summary { list-style: none; cursor: pointer; font-family: var(--font-pixel); font-size: 10px; color: var(--cream-faint); border: 1px dashed rgba(201, 167, 101, 0.3); padding: 3px 7px; user-select: none; }
+    .pv-debug > summary::-webkit-details-marker { display: none; }
+    .pv-debug[open] > summary { color: var(--gold-hi); border-color: var(--gold); }
+    .pv-debug-panel {
+      position: absolute; right: 0; top: calc(100% + 6px); z-index: 40;
+      display: flex; flex-wrap: wrap; gap: 6px; padding: 9px; width: 330px;
+      background: #121815; border: 1px solid rgba(201, 167, 101, 0.35); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+    }
+    .pv-debug-panel button {
+      font-family: var(--font-display); font-size: 12px; padding: 4px 9px; cursor: pointer;
+      color: var(--cream); background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(201, 167, 101, 0.35); border-radius: 1px;
+    }
+    .pv-debug-panel button:hover { border-color: var(--gold-hi); color: var(--gold-hi); }
+    .pv-debug-panel p { flex: 1 1 100%; margin: 0 0 2px; font-family: var(--font-pixel); font-size: 9.5px; color: var(--cream-faint); line-height: 1.6; }
+    .pv-foot { text-align: center; padding: 14px 10px 30px; font-family: var(--font-pixel); font-size: 10px; color: var(--cream-faint); letter-spacing: 0.06em; }
+    @media (max-width: 760px) {
+      .pv-top { padding: 8px 10px; gap: 6px 8px; }
+      .pv-brand b { font-size: 19px; }
+      .pv-tabs { margin-left: 0; width: 100%; justify-content: space-between; gap: 2px; }
+      .pv-tab { padding: 5px 8px; font-size: 13px; flex: 1 1 auto; justify-content: center; }
+      .pv-main { padding: 10px 10px 26px; }
+      .pv-debug-panel { right: -4px; width: min(92vw, 330px); }
+    }
+  </style>
+</head>
+<body>
+  <header class="pv-top">
+    <div class="pv-brand">
+      <span class="seal">浮</span>
+      <div><b>武侠的日常</b><small>长卷界面预览 · PREVIEW</small></div>
+      <span class="pv-tag" id="pv-mode-tag">mock 引擎</span>
+    </div>
+    <nav class="pv-tabs" aria-label="预览页签">
+      <button type="button" class="pv-tab is-active" data-pv-tab="life"><span class="pv-tab-seal">居</span>长卷起居</button>
+      <button type="button" class="pv-tab" data-pv-tab="people"><span class="pv-tab-seal">人</span>人物志</button>
+      <button type="button" class="pv-tab" data-pv-tab="gossip"><span class="pv-tab-seal">闻</span>风闻录</button>
+      <button type="button" class="pv-tab" data-pv-tab="power"><span class="pv-tab-seal">业</span>家业</button>
+    </nav>
+    <details class="pv-debug">
+      <summary>预览调试</summary>
+      <div class="pv-debug-panel">
+        <p>仅预览页：用于触发各种状态，不属于产品界面。</p>
+        <button type="button" data-pv-debug="boost">属性 +50（可称帝）</button>
+        <button type="button" data-pv-debug="event">触发待处理事件</button>
+        <button type="button" data-pv-debug="ending">触发本纪结局</button>
+        <button type="button" data-pv-debug="succession">触发继位弹窗</button>
+        <button type="button" data-pv-debug="reset">重置预览存档</button>
+      </div>
+    </details>
+  </header>
+
+  <main class="pv-main" id="pv-main">
+    <div id="wx-life"></div>
+    <div id="wx-people" hidden></div>
+    <div id="wx-gossip" hidden></div>
+    <div id="wx-power" hidden></div>
+  </main>
+  <footer class="pv-foot">《武侠的日常》v2 · 江湖长卷界面预览页（scripts/wuxia-ui-preview.html）· 与 index.html 共用 js/wuxia-ui.js + css/wuxia.css</footer>
+
+  <script type="module">
+    import { initWuxiaUI, renderWuxiaTab } from '../js/wuxia-ui.js';
+
+    const params = new URLSearchParams(location.search);
+    const realMode = params.get('real') === '1';
+
+    /* ============================================================
+       预览外壳
+       ============================================================ */
+    const tabs = [...document.querySelectorAll('.pv-tab')];
+    const views = { life: document.getElementById('wx-life'), people: document.getElementById('wx-people'), gossip: document.getElementById('wx-gossip'), power: document.getElementById('wx-power') };
+    let currentTab = 'life';
+    let state = null;
+    let engine = null;
+
+    function switchTab(tab, { render = true } = {}) {
+      if (!views[tab]) return;
+      currentTab = tab;
+      tabs.forEach((b) => b.classList.toggle('is-active', b.dataset.pvTab === tab));
+      Object.entries(views).forEach(([k, el]) => { el.hidden = k !== tab; });
+      if (render && state) renderWuxiaTab(tab, state);
+    }
+    tabs.forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.pvTab)));
+
+    function updateModeTag(text) {
+      const el = document.getElementById('pv-mode-tag');
+      if (el) el.textContent = text;
+    }
+
+    /* ============================================================
+       真实引擎模式（?real=1）：等 engine.js 就绪后可直接联调
+       ============================================================ */
+    if (realMode) {
+      try {
+        engine = await import('../js/wuxia/engine.js');
+        const opts = engine.getCreationOptions();
+        const origin = (opts.origins && opts.origins[0]) || { id: undefined };
+        const seed = 20260416;
+        const fate = engine.generateFate(seed);
+        state = engine.createV2State({
+          name: '沈听澜',
+          gender: 'female',
+          originId: origin.id || fate.originId,
+          traitIds: fate.traitIds,
+          flawId: fate.flawId,
+          secretId: fate.secretId,
+          seed,
+        });
+        engine.startChangjuan(state);
+        updateModeTag('真实 engine.js');
+        initWuxiaUI({
+          getState: () => state,
+          persist: () => { try { globalThis.localStorage.setItem('wx-preview-real-save', JSON.stringify(state)); } catch { /* ignore */ } },
+          refresh: () => { if (state && state.v2) renderWuxiaTab(currentTab, state); },
+          restartGame: async () => {
+            const f = engine.generateFate(Date.now() % 100000);
+            state = engine.createV2State({ name: '沈听澜', gender: 'female', originId: origin.id || f.originId, traitIds: f.traitIds, flawId: f.flawId, secretId: f.secretId, seed: f.seed });
+            engine.startChangjuan(state);
+            renderWuxiaTab(currentTab, state);
+          },
+          toTitle: () => {},
+          audio: { sfx: () => {} },
+        });
+        switchTab('life');
+        document.querySelector('.pv-debug')?.setAttribute('hidden', '');
+      } catch (err) {
+        console.error('[preview] 真实 engine 加载失败', err);
+        document.getElementById('wx-life').innerHTML = `<div class="wx-view"><div class="wx-empty wx-panel"><h3>真实引擎尚未就绪</h3><p>${String(err && err.message || err)}</p><p>去掉 ?real=1 可查看 mock 预览。</p></div></div>`;
+        throw err;
+      }
+    } else {
+      /* ============================================================
+         Mock 引擎（仅预览；字段对齐 docs/V2-ENGINE-API.md 与 logic 的接口说明）
+         ============================================================ */
+      window.__WX_FORCE_MOCK__ = true;
+
+      const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+      const CN = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'];
+      const rng = (seed) => { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+      const pick = (r, arr) => arr[Math.floor(r() * arr.length) % arr.length];
+
+      const FACTIONS = [
+        { id: 'hs', name: '寒山剑派', type: '武林门派', desc: '月白青衫，剑鸣寒山。门规森严，最重师承。', leaderId: 'core_gu_changning', leaderName: '顾长宁' },
+        { id: 'cao', name: '漕帮', type: '江湖帮会', desc: '漕运千里，船帮码头。消息最灵，银子也最活。', leaderId: 'core_lu_chenbi', leaderName: '陆沉璧' },
+        { id: 'shuo', name: '朔方军', type: '边军', desc: '铁甲寒光，镇守朔方。军令如山，只认军功。', leaderId: 'core_huo_qingluan', leaderName: '霍青鸾' },
+        { id: 'yu', name: '御史台', type: '朝堂', desc: '风闻奏事，铁笔如刀。清流与权臣在此角力。', leaderId: 'core_pei_zhiwei', leaderName: '裴知微' },
+        { id: 'shi', name: '江左世家', type: '世家', desc: '诗礼传家，门生故旧遍朝野。', leaderId: 'core_song_shuying', leaderName: '宋疏影' },
+        { id: 'tingyu', name: '听雨商会', type: '商会', desc: '茶肆酒楼，南北货殖。银子流到哪，消息就流到哪。', leaderId: 'core_jiang_wanzhao', leaderName: '姜晚照' },
+      ];
+      const FACTION_MAP = Object.fromEntries(FACTIONS.map((f) => [f.id, f]));
+
+      const CORE = [
+        ['core_liu_jinghong', '柳惊鸿', 'female', 22, '寒山剑派弟子', 'hs', 'disciple', '外冷内热，剑快心软；认定一个人，便不肯回头。'],
+        ['core_xie_zhaoye', '谢照野', 'male', 24, '朔方军少将', 'shuo', 'captain', '少年将军，锋锐张扬；嘴上不饶人，心里最记恩。'],
+        ['core_pei_zhiwei', '裴知微', 'female', 26, '御史台御史', 'yu', 'official', '铁笔如刀，笑里藏锋；最恨偏心与不公。'],
+        ['core_lu_chenbi', '陆沉璧', 'male', 23, '漕帮少帮主', 'cao', 'merchant', '八面玲珑，算盘打得比谁都响；偏对真心没辙。'],
+        ['core_shen_tingfeng', '沈听风', 'male', 21, '寒山剑派剑客', 'hs', 'sect', '沉默寡言，剑意清寒；同门之中最护短。'],
+        ['core_song_shuying', '宋疏影', 'female', 19, '江左宋氏贵女', 'shi', 'noble', '诗书养出的傲骨，偏向往江湖。'],
+        ['core_gu_changning', '顾长宁', 'male', 28, '寒山剑派长老', 'hs', 'sect_leader', '端方持重，护犊子；最看不惯门中偏私。'],
+        ['core_wen_ci', '温辞', 'female', 20, '药王谷医女', 'hs', 'doctor', '温声细语，配药极准；心事都藏在药香里。'],
+        ['core_xiao_bieli', '萧别离', 'male', 25, '江湖游侠', 'cao', 'commoner', '来去如风，一把旧剑一壶酒，朋友遍天下。'],
+        ['core_jiang_wanzhao', '姜晚照', 'female', 24, '听雨茶肆掌柜', 'tingyu', 'storyteller', '迎来送往，眼观六路；茶肆里的风闻都过她的耳。'],
+        ['core_gu_qingwu', '顾青梧', 'female', 18, '寒山剑派弟子', 'hs', 'disciple', '你一手带出来的小师妹，剑胆琴心，眼里只有你。'],
+        ['core_shen_youwei', '沈幼薇', 'female', 16, '寒山剑派弟子', 'hs', 'disciple', '年少的师妹，剑术尚生涩，却最肯下苦功。'],
+        ['core_bai_lu', '白露', 'female', 17, '茶肆伙计', 'tingyu', 'commoner', '手脚麻利的茶肆小丫头，嘴甜，爱吃瓜。'],
+        ['core_lu_zhaohua', '陆昭华', 'female', 21, '寒山剑派长老', 'hs', 'sect', '二长老，行事刻板，对掌门之位素有想法。'],
+        ['core_qin_ruan', '秦阮', 'female', 25, '御史台女官', 'yu', 'official', '笔札严整，心思缜密；同僚都说她不好相与。'],
+        ['core_ye_zhiqiu', '叶知秋', 'female', 22, '漕帮账房', 'cao', 'merchant', '一本账算尽人心，最怕别人动她的算盘。'],
+        ['core_yun_xiangrong', '云想容', 'female', 20, '江左歌姬', 'shi', 'performer', '一嗓清歌动汴京，唱的都是别人的故事。'],
+        ['core_huo_qingluan', '霍青鸾', 'female', 27, '朔方军女将', 'shuo', 'general', '铁甲红缨，治军极严；酒量比刀法还骇人。'],
+        ['core_zhu_mingyue', '祝明月', 'female', 30, '江湖说书人', 'cao', 'storyteller', '一张嘴说尽江湖恩怨，真真假假，听者自辨。'],
+        ['core_ruan_ruan', '阮软', 'female', 19, '市井绣娘', 'shi', 'commoner', '绣工一绝，性子软，却有自己的主意。'],
+        ['core_pei_yan', '裴砚', 'male', 22, '御史台主簿', 'yu', 'official', '裴御史的族弟，抄录文书一丝不苟。'],
+        ['core_wen_ruyu', '温如玉', 'male', 26, '药王谷谷主', 'hs', 'doctor', '温润如玉的谷主，救人无数，从不问出身。'],
+        ['core_song_huaijin', '宋怀瑾', 'male', 20, '江左宋氏公子', 'shi', 'noble', '世家公子，风仪出众；对家族安排未必甘心。'],
+        ['core_xie_yunsheng', '谢云生', 'male', 19, '市井书生', 'yu', 'scholar', '寒窗苦读的穷书生，骨头却比谁都硬。'],
+        ['core_huo_quji', '霍去疾', 'male', 32, '朔方军校尉', 'shuo', 'captain', '霍将军的副手，寡言，冲锋时永远在前。'],
+        ['core_jiang_tingyun', '江停云', 'male', 24, '江湖刺客', 'cao', 'assassin', '夜行衣，薄刃，来去无声；只认银子，也认恩情。'],
+        ['core_zhou_changgeng', '周长庚', 'male', 35, '汴河船夫', 'cao', 'boatman', '撑了半辈子船，河上哪块礁石都认得。'],
+        ['core_lin_wan', '林晚', 'female', 23, '寒山剑派弟子', 'hs', 'sect', '外门弟子，性子爽利，爱笑爱闹。'],
+      ];
+      const SURNAMES = ['沈', '顾', '柳', '谢', '裴', '陆', '宋', '温', '萧', '姜', '秦', '叶', '云', '霍', '祝', '阮', '江', '周', '林', '苏', '白', '程', '唐', '许', '韩', '方', '孟', '傅', '闻', '楚'];
+      const GIVEN_F = ['清婉', '令仪', '知夏', '晚棠', '书瑶', '念慈', '疏桐', '若水', '锦书', '月白', '南枝', '小满', '阿宁', '青黛', '灵犀', '素心', '轻眉', '知意', '含章', '昭昭'];
+      const GIVEN_M = ['景行', '怀安', '子衿', '长风', '知远', '修竹', '砚之', '明澈', '归舟', '临川', '听澜', '行简', '允中', '希声', '云起', '思齐', '青崖', '守拙', '既明', '之恒'];
+      const IDENTITIES = {
+        hs: [['寒山剑派弟子', 'disciple'], ['寒山剑派门人', 'sect'], ['寒山剑派执事', 'sect']],
+        cao: [['漕帮帮众', 'commoner'], ['漕帮镖师', 'captain'], ['码头船夫', 'boatman'], ['行脚商贾', 'merchant']],
+        shuo: [['朔方军士卒', 'guard'], ['朔方军什长', 'captain'], ['边军斥候', 'northerner']],
+        yu: [['御史台书吏', 'scholar'], ['朝堂小吏', 'official'], ['金吾卫', 'guard']],
+        shi: [['世家子弟', 'noble'], ['世家门客', 'scholar'], ['绣坊绣娘', 'craftsman']],
+        tingyu: [['茶肆伙计', 'commoner'], ['茶肆账房', 'merchant'], ['说书先生', 'storyteller']],
+      };
+      const OUTFITS = ['commoner', 'farmer', 'scholar', 'merchant', 'boatman', 'craftsman', 'beggar', 'prisoner', 'official', 'eunuch', 'general', 'captain', 'guard', 'sect', 'disciple', 'sect_leader', 'doctor', 'storyteller', 'assassin', 'northerner', 'noble', 'royal', 'emperor', 'empress', 'taoist', 'performer'];
+      const TRAITS_F = ['外冷内热', '心思缜密', '快人快语', '护短', '记仇', '倔强', '爱美', '贪嘴', '重诺', '多疑', '嘴硬心软', '好胜'];
+      const TRAITS_M = ['沉默寡言', '少年意气', '风流不羁', '重情重义', '野心勃勃', '谨小慎微', '嫉恶如仇', '嗜酒', '倔强', '护短', '爱财', '重诺'];
+      const SECRETS = ['幼时失怙，被旧仇收养', '暗中替人传信，牵涉朝堂', '身负旧伤，每逢阴雨便发作', '曾失手伤人，埋名至今', '替家族顶了一桩旧案', '心里藏着一段无果的旧情', '私下习了禁术，不敢示人', '身世另有隐情，胎里带玉'];
+
+      const EVENTS = {
+        jealousy: {
+          id: 'ev_jealousy', kind: 'jealousy', title: '灯下问心',
+          text: '柳惊鸿替你斟茶，指节在杯沿停了停：“今日在街上，有人见你与谢少将并肩而行。……我不是要问罪，只是想听你亲口说一句。”\n灯花哔剥一声，她的目光落在你脸上，不闪不避。',
+          aboutIds: ['core_liu_jinghong', 'core_xie_zhaoye'],
+          choices: [
+            { label: '握住她的手，坦白今日所见所谈', hint: '坦诚相待，许她安心', outcomeText: '你把今日的事一五一十说了，又补了一句“往后有事，我先告诉你”。柳惊鸿垂眼笑了笑，把茶推到你手边：“记住了。”', deltas: { affection: 6, jealousy: -12, security: 8 }, relationDeltas: [{ npcId: 'core_liu_jinghong', name: '柳惊鸿', field: 'affection', delta: 6 }, { npcId: 'core_liu_jinghong', name: '柳惊鸿', field: 'jealousy', delta: -12 }, { npcId: 'core_liu_jinghong', name: '柳惊鸿', field: 'security', delta: 8 }] },
+            { label: '只说“公事而已”，不再多言', hint: '省事，却容易留刺', outcomeText: '你只淡淡一句“公事而已”。柳惊鸿没再追问，只是那盏茶凉了，她也没再续。', deltas: { affection: -2, jealousy: 6 }, relationDeltas: [{ npcId: 'core_liu_jinghong', name: '柳惊鸿', field: 'affection', delta: -2 }, { npcId: 'core_liu_jinghong', name: '柳惊鸿', field: 'jealousy', delta: 6 }] },
+            { label: '反问她为何打听得这般清楚', hint: '把话挑明，可能伤人', outcomeText: '你反问一句，柳惊鸿怔住，随即垂眸：“是我多事了。”她起身收杯，背影比平时直了几分。', deltas: { affection: -5, jealousy: 10, security: -6 }, relationDeltas: [{ npcId: 'core_liu_jinghong', name: '柳惊鸿', field: 'affection', delta: -5 }, { npcId: 'core_liu_jinghong', name: '柳惊鸿', field: 'jealousy', delta: 10 }] },
+          ],
+        },
+        chivalry: {
+          id: 'ev_chivalry', kind: 'chivalry', title: '长街遇不平',
+          text: '回程时，巷口围了一圈人。一个卖花的小姑娘被几个泼皮堵在墙边，花篮翻了一地。有人低声说“那是漕帮的地界”，围观的便都往后缩了缩。\n你握了握袖中的手。',
+          aboutIds: [],
+          choices: [
+            { label: '上前喝止，把花篮扶起来', hint: '侠义 +，恐要结怨', outcomeText: '你一步跨进圈里，泼皮见你气势，骂骂咧咧散了。小姑娘把散落的花拢成一束塞给你：“恩人，这个给你。”路旁有人低声道了句“好”。', deltas: { mood: 3, chivalry: 5, fame: 2, fameNote: '街头巷尾传开了' } },
+            { label: '先唤巡街捕快，再记下泼皮相貌', hint: '稳妥，未必解气', outcomeText: '你请人唤来巡街捕快，又记下为首者的脸。泼皮被带走时还回头瞪你，围观的人却悄悄让开了一条路。', deltas: { mood: 1, chivalry: 2, fame: 1 } },
+            { label: '转身离去，江湖事管不完', hint: '省心，心里却过不去', outcomeText: '你转身走了几步，身后的哭声低下去。巷口的风吹过来，你把衣领拢紧了些。', deltas: { mood: -4, chivalry: -2 } },
+          ],
+        },
+        court: {
+          id: 'ev_court', kind: 'court', title: '御史递帖',
+          text: '门房送来一张素笺，落款是御史台。帖上只有一行字：“闻君近日风头正盛，不知可愿一叙？有些话，写在纸上不合适。”\n落款处压着一方小小的朱印。',
+          aboutIds: ['core_pei_zhiwei'],
+          choices: [
+            { label: '整衣赴约，听听她要说什么', hint: '或有门路，或有麻烦', outcomeText: '裴知微在茶室等你，开门见山：“我不问私事。只问一句——你若得了势，可还守得住公道？”她盯着你，等一个答案。', deltas: { mood: 1, influence: 3 }, relationDeltas: [{ npcId: 'core_pei_zhiwei', name: '裴知微', field: 'trust', delta: 6 }] },
+            { label: '回帖婉拒，只说近日不便', hint: '不得罪，也不亲近', outcomeText: '你回了张客气帖子。隔日裴知微只回了两个字：“知道了。”字迹干净利落。', deltas: { mood: 0 }, relationDeltas: [{ npcId: 'core_pei_zhiwei', name: '裴知微', field: 'trust', delta: -2 }] },
+            { label: '把帖子压下，装作没看见', hint: '清流记仇，未必是好事', outcomeText: '帖子被你压在了书案底下。几日后，茶肆里便有了“某人架子大，连御史台的帖子都不回”的闲话。', deltas: { fame: -2, mood: -1 }, relationDeltas: [{ npcId: 'core_pei_zhiwei', name: '裴知微', field: 'trust', delta: -8 }] },
+          ],
+        },
+      };
+
+      function tierOf(aff, romance) {
+        if (romance === 'partner') return aff >= 92 ? '同心侣' : '伴侣';
+        const v = Number(aff) || 0;
+        if (v >= 95) return '同心侣';
+        if (v >= 86) return '情人';
+        if (v >= 75) return '暧昧';
+        if (v >= 60) return '知己';
+        if (v >= 40) return '熟识';
+        if (v >= 20) return '相识';
+        return '陌生';
+      }
+
+      function makeNpc(seed, def) {
+        const r = rng(seed);
+        const gender = def.gender || (r() < 0.48 ? 'female' : 'male');
+        const nm = `${pick(r, SURNAMES)}${pick(r, gender === 'female' ? GIVEN_F : GIVEN_M)}`;
+        const factionId = def.factionId !== undefined ? def.factionId : pick(r, ['hs', 'cao', 'shuo', 'yu', 'shi', 'tingyu', null]);
+        const faction = factionId ? FACTION_MAP[factionId] : null;
+        const idInfo = factionId ? pick(r, IDENTITIES[factionId]) : [pick(r, ['市井百姓', '行脚货郎', '茶馆常客', '落魄书生']), pick(r, ['commoner', 'farmer', 'scholar', 'craftsman', 'beggar'])];
+        const age = def.age !== undefined ? def.age : (r() < 0.2 ? 3 + Math.floor(r() * 15) : 18 + Math.floor(r() * 42));
+        const adult = age >= 18;
+        const baseLoyal = 30 + Math.floor(r() * 55);
+        const aff = adult ? (r() < 0.16 ? 24 + Math.floor(r() * 55) : 4 + Math.floor(r() * 40)) : null;
+        return {
+          id: def.id || `npc_${seed}`,
+          name: def.name || nm,
+          gender, age, birthMonth: 1 + Math.floor(r() * 12),
+          isCore: !!def.isCore,
+          alive: true,
+          origin: def.origin || pick(r, ['寒门', '市井', '江湖', '军户', '商贾', '书香', '边关', '世家旁支']),
+          classTier: 1 + Math.floor(r() * 5),
+          factionId, factionName: faction ? faction.name : '无门无派',
+          identity: def.identity || idInfo[0],
+          job: def.job || idInfo[0],
+          rankTitle: def.rankTitle || idInfo[0],
+          outfitKey: def.outfitKey || (age < 18 ? (factionId === 'hs' ? 'disciple' : 'commoner') : idInfo[1]),
+          might: 20 + Math.floor(r() * 70), wit: 20 + Math.floor(r() * 70), charm: 20 + Math.floor(r() * 70),
+          health: 70 + Math.floor(r() * 30), influence: def.influence !== undefined ? def.influence : 8 + Math.floor(r() * 55), wealth: 10 + Math.floor(r() * 80),
+          traits: [{ name: pick(r, gender === 'female' ? TRAITS_F : TRAITS_M), kind: 'talent' }, { name: pick(r, gender === 'female' ? TRAITS_F : TRAITS_M), kind: 'flaw' }],
+          bio: def.bio || `${def.identity || idInfo[0]}，${age} 岁。${faction ? `身在${faction.name}，` : ''}${pick(r, ['平日里不显山不露水', '在江湖上小有名气', '最重情义，也最记仇', '嘴上不饶人，心里却软', '行事谨慎，鲜少与人交心'])}。`,
+          secretName: pick(r, ['旧案', '身世', '隐疾', '旧情', '秘技', '密信']),
+          secretDesc: pick(r, SECRETS),
+          secretKnown: false,
+          appearance: { seed: seed % 9973, hair: pick(r, ['black', 'brown', 'grey']), accent: pick(r, ['jade', 'cinnabar', 'gold', 'moon']) },
+          affection: aff,
+          jealousy: adult ? (r() < 0.3 ? 30 + Math.floor(r() * 45) : Math.floor(r() * 22)) : 0,
+          possessiveness: adult ? Math.floor(r() * 70) : 0,
+          security: adult ? 35 + Math.floor(r() * 60) : 50,
+          trust: 20 + Math.floor(r() * 55),
+          _loyalty: baseLoyal,
+          flags: {},
+          isCloseKin: false,
+        };
+      }
+
+      function makeInitialState() {
+        const r = rng(20260416);
+        const npcs = [];
+        for (const c of CORE) {
+          const [id, name, gender, age, identity, factionId, outfitKey, bio] = c;
+          npcs.push(makeNpc(1000 + npcs.length, { id, name, gender, age, identity, job: identity, rankTitle: identity, factionId, outfitKey, bio, isCore: true, origin: factionId === 'shi' ? '世家旁支' : '江湖' }));
+        }
+        // 28 核心中安排玩家关系
+        const byId = Object.fromEntries(npcs.map((n) => [n.id, n]));
+        byId.core_liu_jinghong.affection = 82; byId.core_liu_jinghong.jealousy = 38; byId.core_liu_jinghong.possessiveness = 62; byId.core_liu_jinghong.security = 58; byId.core_liu_jinghong._loyalty = 88;
+        byId.core_xie_zhaoye.affection = 68; byId.core_xie_zhaoye.jealousy = 22; byId.core_xie_zhaoye.possessiveness = 40; byId.core_xie_zhaoye.security = 50; byId.core_xie_zhaoye._loyalty = 46;
+        byId.core_gu_qingwu.affection = 74; byId.core_gu_qingwu.jealousy = 20; byId.core_gu_qingwu._loyalty = 84; byId.core_gu_qingwu.flags.playerDisciple = true;
+        byId.core_shen_youwei.affection = null; byId.core_shen_youwei._loyalty = 78; byId.core_shen_youwei.flags.playerDisciple = true;
+        byId.core_wen_ci.affection = 52;
+        byId.core_song_shuying.affection = 34;
+        byId.core_pei_zhiwei.affection = 26; byId.core_pei_zhiwei.trust = 44;
+        byId.core_lu_chenbi.affection = 41; byId.core_lu_chenbi._loyalty = 33;
+        byId.core_gu_changning.affection = 45; byId.core_gu_changning._loyalty = 72;
+        byId.core_lu_zhaohua.affection = 18; byId.core_lu_zhaohua._loyalty = 31; byId.core_lu_zhaohua.influence = 62;
+        byId.core_shen_tingfeng.affection = 38; byId.core_shen_tingfeng._loyalty = 80;
+        byId.core_huo_qingluan.affection = 30; byId.core_huo_qingluan._loyalty = 52;
+        byId.core_bai_lu.affection = null;
+
+        // 玩家子嗣 / 弟子
+        const kids = [
+          { id: 'child_shenyan', name: '沈砚', gender: 'male', age: 16, identity: '寒山剑派记名弟子', outfitKey: 'disciple', factionId: 'hs' },
+          { id: 'child_shenzhao', name: '沈昭', gender: 'female', age: 14, identity: '寒山剑派记名弟子', outfitKey: 'disciple', factionId: 'hs' },
+          { id: 'child_shenning', name: '沈宁', gender: 'male', age: 7, identity: '寒山剑派幼童', outfitKey: 'disciple', factionId: 'hs' },
+          { id: 'npc_disc_xiaoman', name: '顾小满', gender: 'female', age: 18, identity: '寒山剑派亲传弟子', outfitKey: 'disciple', factionId: 'hs' },
+        ];
+        for (const k of kids) {
+          const n = makeNpc(2000 + npcs.length, { ...k, isCore: false, rankTitle: k.identity, origin: '寒山剑派', bio: `寒山剑派中人，${k.age} 岁。` });
+          if (k.id.startsWith('child_')) n.flags.playerChild = true;
+          if (k.id === 'npc_disc_xiaoman') n.flags.playerDisciple = true;
+          n.isCloseKin = k.id.startsWith('child_');
+          npcs.push(n);
+        }
+        // 补足 330 位居民
+        let i = 0;
+        while (npcs.length < 330) {
+          i += 1;
+          npcs.push(makeNpc(5000 + i, {}));
+        }
+        const world = {
+          npcs,
+          nextNpcId: 6000,
+          factions: FACTIONS.map((f) => ({ ...f })),
+          gossip: [],
+          pendingEvents: [],
+          emperorId: 'core_jinghe',
+          emperorHistory: [],
+          deaths: [], births: [], marriages: [],
+        };
+        // 几桩旧案 / 隐情：让部分已知
+        const knownSecrets = ['core_pei_zhiwei', 'core_xie_zhaoye', 'core_gu_qingwu'];
+        for (const id of knownSecrets) { if (byId[id]) byId[id].secretKnown = true; }
+
+        const state = {
+          name: '沈听澜',
+          silver: 186, energy: 42, mood: 72, martial: 34, fame: 28, chivalry: 44, tea: 30,
+          profile: {
+            gender: 'female', age: 20, birthMonth: 4, originId: 'origin_hanmen', originName: '寒门',
+            traits: [{ id: 't1', name: '外冷内热', desc: '嘴上淡淡的，心里记得每一分好。', kind: 'talent' }, { id: 't2', name: '过目不忘', desc: '看过的账、听过的话，很难忘掉。', kind: 'talent' }, { id: 'f1', name: '心软', desc: '见不得人受苦，容易被人拿捏。', kind: 'flaw' }],
+            secret: { id: 's1', name: '身世', desc: '襁褓里那半块旧玉，似乎另有来处。' },
+            initialRelationIds: ['core_liu_jinghong', 'core_gu_changning'],
+            fateSeed: 20260416,
+          },
+          stage: 'changjuan',
+          v2: {
+            version: 2, started: true, monthIndex: 1, age: 20, birthMonth: 4,
+            energy: 12, maxEnergy: 16, restUsedThisMonth: false,
+            world,
+            player: {
+              factionId: 'hs', rank: 1, rankTitle: '寒山剑派弟子',
+              isRuler: false, rulerTitle: null, isEmperor: false, emperorTitle: null,
+              influence: 22, leadership: 18, health: 100,
+              partners: ['core_liu_jinghong'], lovers: [], ambiguous: ['core_xie_zhaoye'],
+              children: ['child_shenyan', 'child_shenzhao', 'child_shenning'],
+              disciples: ['core_gu_qingwu', 'core_shen_youwei', 'npc_disc_xiaoman'],
+              heirId: null, generation: 1, isRegent: false, regentId: null,
+              flags: {}, formerLoyalty: {},
+            },
+            log: [
+              { monthIndex: 0, title: '长卷初开', text: '入世卷终，你在听雨茶肆的檐下翻开了新的一页。三百余人的名字，自此刻起与你有关。', kind: 'system' },
+              { monthIndex: 0, title: '茶肆听风', text: '听了一耳朵闲话：有人说漕帮少帮主夜访宋府，也有人说朔方少将匹马入京。真假难辨，先记在心里。', kind: 'gossip' },
+              { monthIndex: 1, title: '寒山问剑', text: '与柳惊鸿在竹林对了一回剑。她的剑比平时慢，收势时却多看了你一眼。', kind: 'life' },
+            ],
+            pendingEnding: null, pendingSuccession: null,
+          },
+        };
+
+        // 初始风闻 6 条
+        const gossip = [
+          { id: 'g_init_1', title: '漕帮少帮主夜会宋家贵女，疑议婚', text: '昨夜三更，有人见漕帮少帮主陆沉璧的乌篷船停在宋府后门。船上没点灯，下来的人却抱着个锦盒。\n宋家贵女宋疏影近日鲜少出门，连诗会都推了。街坊嚼舌：这是要议婚了？', category: '婚约', truth: 'half', knownTruth: false, heat: 62, month: 1, aboutIds: ['core_lu_chenbi', 'core_song_shuying'], resolved: false, resultText: '' },
+          { id: 'g_init_2', title: '朔方少将匹马入城，甲上犹带风沙', text: '城门口守卒说，谢照野单骑入城，马鞍边挂着一只旧酒囊和一封火漆密信。\n“少将这回回京，怕不是省亲。”茶肆里有人压低声音，“边关那边，出事了？”', category: '军情', truth: 'true', knownTruth: false, heat: 48, month: 1, aboutIds: ['core_xie_zhaoye'], resolved: false, resultText: '' },
+          { id: 'g_init_3', title: '寒山剑派清理门户，逐出一名内门弟子', text: '寒山剑派后山近日多了几拨生面孔。\n有人说，是长老们连夜议事，逐了一名私通外人的内门弟子。被逐者是谁，众说纷纭；也有人说，只是寻常罚跪，被传得走样了。', category: '门派', truth: 'false', knownTruth: false, heat: 35, month: 0, aboutIds: ['core_gu_changning', 'core_lu_zhaohua'], resolved: false, resultText: '' },
+          { id: 'g_init_4', title: '听雨茶肆新到一批明前茶，掌柜扬言要涨三成', text: '茶客们抱怨纷纷：听雨茶肆的明前新茶，一壶要价翻了又翻。\n姜掌柜只笑：“嫌贵？出了这扇门，你上哪儿听这些真真假假的故事去。”', category: '市井', truth: 'true', knownTruth: true, heat: 28, month: 1, aboutIds: ['core_jiang_wanzhao'], resolved: false, resultText: '查证属实：新茶确实涨了价，但姜掌柜给熟客留了旧价。', },
+          { id: 'g_init_5', title: '御史台夜半灯火不熄，疑有大案将起', text: '御史台的灯连着三夜没灭。\n有人说裴御史在查一桩旧案，也有人说只是岁末核账。金吾卫的人前日去过两回，出来时脸色都不太好看。', category: '朝堂', truth: 'half', knownTruth: false, heat: 55, month: 0, aboutIds: ['core_pei_zhiwei', 'core_qin_ruan'], resolved: false, resultText: '' },
+          { id: 'g_init_6', title: '江左歌姬云想容当街拒了宋公子的缠头', text: '云想容在醉仙楼唱完一曲，宋怀瑾亲自捧上一匣东珠。\n她看也没看，只把扇子一合：“宋公子，这曲子是唱给懂的人听的。”满楼哗然。', category: '风流', truth: 'true', knownTruth: false, heat: 44, month: 0, aboutIds: ['core_yun_xiangrong', 'core_song_huaijin'], resolved: false, resultText: '' },
+        ];
+        world.gossip = gossip;
+        return state;
+      }
+
+      /* ---------- mock engine ---------- */
+      function buildMockEngine() {
+        const endedFlags = { bendi_yinju: true, bendi_xianxia: true };
+
+        function findNpc(state, id) {
+          return state.v2.world.npcs.find((n) => String(n.id) === String(id)) || null;
+        }
+
+        function romanceStatus(state, npc) {
+          const p = state.v2.player;
+          if (p.partners.map(String).includes(String(npc.id))) return 'partner';
+          if (p.lovers.map(String).includes(String(npc.id))) return 'lover';
+          if (p.ambiguous.map(String).includes(String(npc.id))) return 'ambiguous';
+          return 'none';
+        }
+
+        function isPowerRelation(state, npc) {
+          const p = state.v2.player;
+          if (p.isEmperor) return true;
+          if (!p.isRuler) return false;
+          return (npc.factionId && npc.factionId === p.factionId) || !!(npc.flags && (npc.flags.playerDisciple || npc.flags.playerSubordinate));
+        }
+
+        function relationLabel(state, npc) {
+          const p = state.v2.player;
+          if (String(npc.id).startsWith('child_')) return '子女';
+          if (p.children.map(String).includes(String(npc.id))) return '子女';
+          if (npc.flags && npc.flags.playerDisciple) return '弟子';
+          if (romanceStatus(state, npc) === 'partner') return '伴侣';
+          if (romanceStatus(state, npc) === 'lover') return '情人';
+          if (romanceStatus(state, npc) === 'ambiguous') return '暧昧';
+          return '';
+        }
+
+        function viewOf(state, npc) {
+          const p = state.v2.player;
+          const rule = p.isEmperor ? 'emperor' : p.isRuler ? 'power' : 'none';
+          const powerRelation = isPowerRelation(state, npc);
+          const loyaltyRule = rule === 'none' ? 'none' : rule === 'emperor' ? 'emperor' : powerRelation ? 'power' : 'none';
+          const adult = npc.age >= 18;
+          const romance = romanceStatus(state, npc);
+          const affection = adult ? clamp(Math.round(npc.affection ?? 0), 0, 100) : null;
+          let loyalty = null;
+          if (loyaltyRule !== 'none') {
+            let base = npc._loyalty ?? 50;
+            if (npc.flags && npc.flags.playerDisciple) base += 6;
+            loyalty = clamp(Math.round(base), 0, 100);
+          }
+          const pChildren = p.children.map(String);
+          const pDisciples = (p.disciples || []).map(String);
+          const isPlayerChild = pChildren.includes(String(npc.id));
+          const isPlayerDisciple = pDisciples.includes(String(npc.id)) || !!(npc.flags && npc.flags.playerDisciple);
+          const isCloseKin = isPlayerChild;
+          return {
+            ...npc,
+            title: npc.rankTitle || npc.identity,
+            adult, ageModel: adult ? 'adult' : 'child',
+            affection,
+            affectionTier: adult ? tierOf(affection, romance) : null,
+            romanceStatus: romance,
+            isPartner: romance === 'partner', isLover: romance === 'lover', isAmbiguous: romance === 'ambiguous',
+            isHeir: String(p.heirId || '') === String(npc.id),
+            isCloseKin,
+            canRomance: adult && !isCloseKin,
+            isPlayerChild, isPlayerDisciple,
+            loyalty, loyaltyRule, powerRelation,
+            relationLabel: relationLabel(state, npc),
+            secret: { name: npc.secretName || '隐情', text: npc.secretKnown ? npc.secretDesc || '' : '', known: !!npc.secretKnown },
+            isPregnant: !!npc.pregnant,
+            dueMonth: npc.pregnant ? npc.pregnant.dueMonth : null,
+            childrenNames: npc.childrenNames || [],
+            relationsSummary: [{ label: '师承', names: npc.factionId === 'hs' ? ['寒山剑派'] : npc.factionId ? [FACTION_MAP[npc.factionId].name] : [] }].filter((r) => r.names.length),
+          };
+        }
+
+        function getAllNpcViews(state) { return state.v2.world.npcs.map((n) => viewOf(state, n)); }
+
+        function getLongLifeActions(state) {
+          const p = state.v2.player;
+          const world = state.v2.world;
+          const restUsed = state.v2.restUsedThisMonth;
+          const teaOpened = !!(state.v2.flags && state.v2.flags.teahouseOpenedThisMonth);
+          const canGovern = !!(p.factionId || p.isRuler || p.isEmperor);
+          return [
+            { id: 'train', name: '修炼', seal: '修', desc: '闻鸡起舞，磨一磨剑意与内息。', cost: 1, silverCost: 0, needsTarget: null, available: true, reason: '' },
+            { id: 'teahouse', name: '茶肆开张', seal: '茶', desc: '开门迎客，听一耳朵南来北往的闲话。', cost: 2, silverCost: 0, needsTarget: null, available: !teaOpened, reason: teaOpened ? '本月茶肆已开张' : '' },
+            { id: 'chivalry', name: '行侠', seal: '侠', desc: '管一管路上的不平事，赚些名声，也结些梁子。', cost: 2, silverCost: 0, needsTarget: null, available: true, reason: '' },
+            { id: 'social', name: '拜访', seal: '访', desc: '带一盏新茶去见想见的人；成年可赴约，孩子只宜探望。', cost: 2, silverCost: 0, needsTarget: 'npc', available: true, reason: '' },
+            { id: 'melon', name: '茶肆听风', seal: '瓜', desc: '不点茶，只竖耳朵；听几句真真假假的风闻。', cost: 1, silverCost: 0, needsTarget: null, available: true, reason: '' },
+            { id: 'govern', name: '势力事务', seal: '务', desc: '理一理门中庶务、朝堂往来，攒些影响力与资望。', cost: 2, silverCost: 0, needsTarget: null, available: canGovern, reason: canGovern ? '' : '尚无势力可理，先入一方门户' },
+            { id: 'family', name: '陪伴教导', seal: '家', desc: '陪孩子读书练剑，或指点弟子功课；他们长得很快。', cost: 1, silverCost: 0, needsTarget: 'child', available: true, reason: '' },
+            { id: 'rest', name: '休整', seal: '休', desc: '关起门来睡个整觉，养一养精神。', cost: 0, silverCost: 0, needsTarget: null, available: !restUsed, reason: restUsed ? '本月已休整' : '' },
+          ];
+        }
+
+        function addLog(state, title, text, kind = 'life') {
+          state.v2.log.push({ monthIndex: state.v2.monthIndex, title, text, kind });
+          if (state.v2.log.length > 60) state.v2.log.splice(0, state.v2.log.length - 60);
+        }
+
+        function monthInfo(state) {
+          const idx = state.v2.monthIndex;
+          const year = Math.floor((idx + 3) / 12) + 1;
+          const m = ((idx + 3) % 12) + 1;
+          const season = m <= 3 ? '春' : m <= 6 ? '夏' : m <= 9 ? '秋' : '冬';
+          return { monthIndex: idx, year, month: m, label: `长卷第${CN[year] || year}年 · ${CN[m]}月`, season, energy: state.v2.energy, maxEnergy: state.v2.maxEnergy, restUsed: state.v2.restUsedThisMonth, stage: state.stage };
+        }
+
+        function pushEvent(state, ev) {
+          const copy = { ...ev, choices: ev.choices.map((c) => ({ ...c })) };
+          state.v2.world.pendingEvents.push(copy);
+          return copy;
+        }
+
+        function queueEvent(state, kind) {
+          const ev = EVENTS[kind] || EVENTS.chivalry;
+          const id = `${ev.id}_${state.v2.monthIndex}_${state.v2.world.pendingEvents.length}`;
+          return pushEvent(state, { ...ev, id });
+        }
+
+        function applyDeltas(state, deltas, out) {
+          for (const [k, v] of Object.entries(deltas || {})) {
+            if (typeof v !== 'number') continue;
+            switch (k) {
+              case 'energy': state.v2.energy = clamp(state.v2.energy + v, 0, state.v2.maxEnergy); break;
+              case 'silver': state.silver = Math.max(0, (state.silver || 0) + v); break;
+              case 'mood': state.mood = clamp((state.mood || 0) + v, 0, 100); break;
+              case 'fame': state.fame = Math.max(0, (state.fame || 0) + v); break;
+              case 'chivalry': state.chivalry = Math.max(0, (state.chivalry || 0) + v); break;
+              case 'martial': state.martial = Math.max(0, (state.martial || 0) + v); break;
+              case 'influence': state.v2.player.influence = clamp((state.v2.player.influence || 0) + v, 0, 100); break;
+              case 'leadership': state.v2.player.leadership = clamp((state.v2.player.leadership || 0) + v, 0, 100); break;
+              case 'health': state.v2.player.health = clamp((state.v2.player.health || 100) + v, 0, 100); break;
+              default: break;
+            }
+            if (out) out[k] = v;
+          }
+        }
+
+        function applyNpcChanges(state, npc, changes, out, rel) {
+          const view = viewOf(state, npc);
+          for (const [field, delta] of Object.entries(changes)) {
+            if (!delta) continue;
+            if (field === 'affection') {
+              if (!view.adult) continue;
+              npc.affection = clamp((npc.affection ?? 0) + delta, 0, 100);
+              if (out) out.affection = (out.affection || 0) + delta;
+            } else if (field === 'jealousy') {
+              npc.jealousy = clamp((npc.jealousy ?? 0) + delta, 0, 100);
+              if (out) out.jealousy = (out.jealousy || 0) + delta;
+            } else if (field === 'possessiveness') {
+              npc.possessiveness = clamp((npc.possessiveness ?? 0) + delta, 0, 100);
+            } else if (field === 'security') {
+              npc.security = clamp((npc.security ?? 0) + delta, 0, 100);
+              if (out) out.security = (out.security || 0) + delta;
+            } else if (field === 'trust') {
+              npc.trust = clamp((npc.trust ?? 0) + delta, 0, 100);
+              if (out) out.trust = (out.trust || 0) + delta;
+            } else if (field === 'loyalty') {
+              npc._loyalty = clamp((npc._loyalty ?? 50) + delta, 0, 100);
+              if (out) out.loyalty = (out.loyalty || 0) + delta;
+            }
+            if (rel) rel.push({ npcId: npc.id, name: npc.name, field, delta });
+          }
+        }
+
+        function result(ok, title, text, extra = {}) {
+          return { ok, title, text, deltas: extra.deltas || {}, relationDeltas: extra.relationDeltas || [], pendingEvents: extra.pendingEvents || [], ending: extra.ending || null, succession: extra.succession || null, ...(ok ? {} : { reason: text }) };
+        }
+
+        function fail(reason) { return { ok: false, reason }; }
+
+        function resolveEvent(state, eventId, choiceIndex) {
+          const list = state.v2.world.pendingEvents;
+          const idx = list.findIndex((e) => String(e.id) === String(eventId));
+          if (idx < 0) return fail('此事已了，不必再决。');
+          const ev = list[idx];
+          const choice = (ev.choices || [])[choiceIndex];
+          if (!choice) return fail('没有这个选项。');
+          list.splice(idx, 1);
+          const out = {};
+          applyDeltas(state, choice.deltas || {}, out);
+          const rel = [];
+          for (const rd of choice.relationDeltas || []) {
+            const npc = findNpc(state, rd.npcId);
+            if (npc) applyNpcChanges(state, npc, { [rd.field]: rd.delta }, out, rel);
+          }
+          const text = choice.outcomeText || choice.followupText || '';
+          addLog(state, ev.title || '事件', text, 'event');
+          return result(true, ev.title || '事已决断', text, { deltas: out, relationDeltas: rel });
+        }
+
+        function doMonthlyAction(state, actionId, payload = {}) {
+          const p = state.v2.player;
+          const actions = getLongLifeActions(state);
+          const act = actions.find((a) => a.id === actionId);
+          if (!act) return fail('没有这个行动。');
+          if (act.available === false) return fail(act.reason || '眼下不可行');
+          if (state.v2.energy < act.cost) return fail('精力不足，先休整一下，或直接翻到下个月。');
+          const targetId = payload.targetId || payload.npcId || payload.childId || null;
+          const out = {};
+          const rel = [];
+          let title = act.name, text = '', pending = [];
+          let energyCost = act.cost;
+
+          if (actionId === 'train') {
+            state.v2.energy -= energyCost;
+            applyDeltas(state, { martial: 3, mood: -1 }, out);
+            out.energy = -energyCost;
+            title = '闻鸡起舞';
+            text = '天不亮就起了身，在竹林里把一套剑法来回走了七遍。收剑时，晨雾刚好散开。';
+          } else if (actionId === 'teahouse') {
+            state.v2.energy -= energyCost;
+            state.v2.flags = state.v2.flags || {};
+            state.v2.flags.teahouseOpenedThisMonth = true;
+            applyDeltas(state, { silver: 36, mood: 3, fame: 1 }, out);
+            out.energy = -energyCost;
+            title = '茶肆开张';
+            text = '听雨茶肆的旧匾擦得发亮。今天来了三桌熟客、两拨生面孔，茶钱收了一小匣。有人说漕帮的船昨夜靠了岸，也有人说御史台在查旧账。';
+          } else if (actionId === 'chivalry') {
+            state.v2.energy -= energyCost;
+            applyDeltas(state, { chivalry: 3, fame: 2 }, out);
+            out.energy = -energyCost;
+            title = '行侠';
+            text = '你沿着州桥街市走了一遭，替人解了两桩小纠纷，又在巷口撞见一桩不平事。';
+            pending.push(queueEvent(state, 'chivalry'));
+          } else if (actionId === 'social') {
+            if (!targetId) return fail('需选择拜访对象。');
+            const npc = findNpc(state, targetId);
+            if (!npc || npc.alive === false) return fail('此人已不在卷中。');
+            const view = viewOf(state, npc);
+            state.v2.energy -= energyCost;
+            out.energy = -energyCost;
+            if (view.adult && !view.isCloseKin) {
+              title = `拜访 · ${npc.name}`;
+              const base = view.isPartner || view.romanceStatus === 'lover' ? 6 : view.romanceStatus === 'ambiguous' ? 5 : 4;
+              applyDeltas(state, { mood: 2 }, out);
+              applyNpcChanges(state, npc, { affection: base, trust: 2 }, out, rel);
+              if (view.isPartner) applyNpcChanges(state, npc, { jealousy: -3 }, out, rel);
+              text = `你带了一盏新茶去寻${npc.name}。两人在廊下坐了半晌，说了些不轻不重的闲话，临别时她（他）把茶盏往你手边推了推：“下次早些来。”`;
+            } else if (view.isCloseKin || !view.adult) {
+              title = `探望 · ${npc.name}`;
+              applyDeltas(state, { mood: 3 }, out);
+              applyNpcChanges(state, npc, { trust: 2 }, out, rel);
+              text = `你去看了${npc.name}，陪着说了会儿话。${view.adult ? '血亲之间，只叙家常。' : '孩子正是长身体的时候，拉着你讲了好一会儿近日的功课。'}`;
+            }
+          } else if (actionId === 'melon') {
+            state.v2.energy -= energyCost;
+            applyDeltas(state, { mood: 4 }, out);
+            out.energy = -energyCost;
+            title = '茶肆听风';
+            text = '你拣了个靠窗的位子坐下，竖着耳朵听了一下午。风闻录里又多了几桩真假难辨的谈资。';
+            const gs = state.v2.world.gossip;
+            if (gs.length) { const g = gs[0]; g.heat = clamp((g.heat || 0) + 6, 0, 100); }
+          } else if (actionId === 'govern') {
+            state.v2.energy -= energyCost;
+            applyDeltas(state, { influence: 3, leadership: 2 }, out);
+            out.energy = -energyCost;
+            title = '势力事务';
+            text = `你把${p.factionId ? FACTION_MAP[p.factionId].name : '手头'}的事务理了一遍：该见的人见了，该压的事压了。门下的人看你的眼神，多了几分掂量。`;
+          } else if (actionId === 'family') {
+            if (!targetId) return fail('需选择子嗣或传人。');
+            const npc = findNpc(state, targetId);
+            if (!npc || npc.alive === false) return fail('此人已不在卷中。');
+            state.v2.energy -= energyCost;
+            out.energy = -energyCost;
+            applyDeltas(state, { mood: 3 }, out);
+            applyNpcChanges(state, npc, { trust: 4 }, out, rel);
+            if (npc.age >= 15) { npc.might = clamp((npc.might || 20) + 2, 0, 100); npc.wit = clamp((npc.wit || 20) + 1, 0, 100); }
+            title = `陪伴教导 · ${npc.name}`;
+            text = npc.age < 12
+              ? `你陪${npc.name}认了半日字，又削了根竹剑给他比划。孩子学得认真，只是没一会儿就惦记起街口的糖人。`
+              : `你在演武场陪${npc.name}喂了半个时辰的招。他（她）的剑比上月稳了不少，收势时偷偷看了你一眼，等你夸一句。`;
+          } else if (actionId === 'rest') {
+            state.v2.restUsedThisMonth = true;
+            state.v2.energy = state.v2.maxEnergy;
+            applyDeltas(state, { mood: 4 }, out);
+            out.energy = state.v2.energy;
+            title = '休整';
+            text = '你关了门，把杂事都推到明天。一觉睡到日上三竿，醒来时窗外的蝉声都清亮了些。';
+          }
+
+          addLog(state, title, text, 'action');
+          return result(true, title, text, { deltas: out, relationDeltas: rel, pendingEvents: pending });
+        }
+
+        function advanceMonth(state) {
+          const before = state.v2.monthIndex;
+          const world = state.v2.world;
+          const p = state.v2.player;
+          // 生日 / 年龄（玩家生日月）
+          if (((state.v2.monthIndex + 4) % 12) + 1 === state.v2.birthMonth || state.v2.monthIndex === 0) {
+            // 简化：每 12 个月长一岁
+          }
+          state.v2.monthIndex += 1;
+          state.v2.energy = state.v2.maxEnergy;
+          state.v2.restUsedThisMonth = false;
+          state.v2.flags = state.v2.flags || {};
+          state.v2.flags.teahouseOpenedThisMonth = false;
+          const month = state.v2.monthIndex;
+          // 风闻 +2
+          const templates = [
+            ['茶肆闲话：有人说寒山剑派近来门规更严了', '寒山剑派', 'half'],
+            ['听雨茶肆又添新茶点，排队的人堵了半条街', '市井', 'true'],
+            ['朔方军换防，边关来信迟了三日', '军情', 'true'],
+            ['江左宋氏办赏荷宴，赴宴名单被人传了出来', '世家', 'half'],
+            ['有人见一名黑衣人在御史台后巷徘徊', '朝堂', 'false'],
+          ];
+          const added = [];
+          for (let k = 0; k < 2; k++) {
+            const t = templates[(month * 2 + k) % templates.length];
+            const names = [pick(rng(month * 37 + k), CORE.map((c) => c[1])), pick(rng(month * 53 + k + 7), CORE.map((c) => c[1]))];
+            const g = { id: `g_${month}_${k}`, title: t[0], text: `${t[0]}。\n茶肆里众说纷纭，真假还待查证。`, category: t[1], truth: t[2], knownTruth: false, heat: 20 + ((month * 17 + k * 23) % 55), month, aboutNames: names, aboutIds: [], resolved: false, resultText: '' };
+            world.gossip.unshift(g);
+            added.push(g.id);
+          }
+          if (world.gossip.length > 40) world.gossip.length = 40;
+          // 事件：每 3 个月一次，或身孕/关系相关
+          let pendingAdded = 0;
+          if (month % 3 === 2) { queueEvent(state, 'jealousy'); pendingAdded += 1; }
+          // 轻量 NPC 自主：年龄增长 + 人口/生死模拟
+          const births = [], deaths = [], marriages = [];
+          for (const n of world.npcs) {
+            if (n.alive === false) continue;
+            if (n.birthMonth === (((month + 3) % 12) + 1)) n.age += 1;
+          }
+          // 每 4 个月添一个新生儿、一桩婚配（演示月结）
+          if (month % 4 === 1) {
+            const r = rng(month * 131 + 5);
+            const gate = 4000 + month;
+            const baby = makeNpc(gate, { age: 0, name: `${pick(r, SURNAMES)}${pick(r, r() < 0.5 ? GIVEN_F : GIVEN_M)}`, identity: '新生儿', outfitKey: 'commoner', factionId: null, origin: '市井' });
+            baby.age = 0; baby.affection = null;
+            world.npcs.push(baby);
+            births.push(baby.name);
+            marriages.push(`${pick(r, CORE.map((c) => c[1]))} 与 ${pick(r, CORE.map((c) => c[1]))} 结为连理`);
+          }
+          // 45+ 偶有故去（仅演示，不动核心）
+          if (month % 6 === 2) {
+            const cand = world.npcs.find((n) => !n.isCore && n.alive !== false && n.age >= 46);
+            if (cand) { cand.alive = false; world.deaths.push(cand.name); deaths.push(cand.name); }
+          }
+          addLog(state, `${monthInfo(state).label}`, '月尽。风闻又添几桩，茶肆依旧人声鼎沸。', 'month');
+          const summary = {
+            monthLabel: monthInfo(state).label,
+            births, deaths, marriages,
+            gossipAdded: added.length,
+            eventsCount: pendingAdded,
+            population: world.npcs.filter((n) => n.alive !== false).length,
+          };
+          return { ok: true, summary, pendingEvents: world.pendingEvents.slice(), ending: null, succession: null };
+        }
+
+        /* ---------- 人物互动 ---------- */
+        function getNpcActions(state, npcId) {
+          const npc = findNpc(state, npcId);
+          if (!npc) return [];
+          const p = state.v2.player;
+          const v = viewOf(state, npc);
+          const r = (id, name, cost, available, reason, extra = {}) => ({ id, name, cost, silverCost: extra.silverCost || 0, costText: extra.costText || '', available, reason: available ? '' : reason });
+          const isRuler = !!(p.isRuler || p.isEmperor);
+          const canPromote = isRuler && v.powerRelation;
+          const heirCandidate = isPlayerHeirCandidate(state, npc);
+          const arr = [
+            r('talk', '交谈', 1, true, ''),
+            r('gift', '赠礼', 1, (state.silver || 0) >= 10, `银两不足（需 10 两）`, { silverCost: 10, costText: '精力 1 · 银两 10' }),
+          ];
+          if (v.adult && !v.isCloseKin) {
+            arr.push(r('date', '约会', 2, true, ''));
+            arr.push(r('flirt', '调情', 1, true, ''));
+            arr.push(r('propose', '结契', 2, v.romanceStatus === 'partner' ? false : (v.affection ?? 0) >= 55, v.romanceStatus === 'partner' ? '你们已是伴侣' : '好感尚浅（需 ≥ 55）'));
+          } else {
+            arr.push(r('date', '约会', 2, false, v.isCloseKin ? '直系血亲不可攻略' : '未成年不可约会、不可攻略'));
+            arr.push(r('flirt', '调情', 1, false, v.isCloseKin ? '直系血亲不可攻略' : '未成年不可调情、不可攻略'));
+            arr.push(r('propose', '结契', 2, false, v.isCloseKin ? '直系血亲不可结契' : '未成年不可结契、不可婚育'));
+          }
+          arr.push(r('askChild', '求子', 2, v.adult && v.romanceStatus === 'partner', !v.adult ? '未成年不可婚育' : v.romanceStatus !== 'partner' ? '需先结为伴侣' : ''));
+          arr.push(r('breakup', '分手', 0, v.romanceStatus !== 'none', '并无名分可断'));
+          arr.push(r('promote', '提拔', 1, canPromote, !isRuler ? '需为当权者（掌门/帮主/盟主/城主/权臣/帝师）' : '此人非你权力关系，提拔无从谈起'));
+          arr.push(r('recruit', '收徒', 1, isRuler && !(npc.flags && npc.flags.playerDisciple) && !v.isPlayerChild, !isRuler ? '需为当权者方可收徒' : v.isPlayerChild ? '子女不必再收为徒' : '已是你的弟子'));
+          arr.push(r('designateHeir', '立储', 0, heirCandidate && !v.isHeir, !heirCandidate ? '仅可立子嗣、弟子或宗室；16 岁方可立' : v.isHeir ? '已是储君' : ''));
+          return arr;
+        }
+
+        function isPlayerHeirCandidate(state, npc) {
+          const p = state.v2.player;
+          const isChild = p.children.map(String).includes(String(npc.id));
+          const isDisc = (p.disciples || []).map(String).includes(String(npc.id)) || !!(npc.flags && npc.flags.playerDisciple);
+          return (isChild || isDisc) && npc.age >= 16 && npc.alive !== false;
+        }
+
+        function interactNpc(state, npcId, actionId, options = {}) {
+          const npc = findNpc(state, npcId);
+          if (!npc || npc.alive === false) return fail('此人已不在卷中。');
+          const p = state.v2.player;
+          const v = viewOf(state, npc);
+          const actions = getNpcActions(state, npcId);
+          const act = actions.find((a) => a.id === actionId);
+          if (!act) return fail('没有这个动作。');
+          if (act.available === false) return fail(act.reason || '眼下不可行');
+          if (state.v2.energy < (act.cost || 0)) return fail('精力不足，先休整一下，或直接翻到下个月。');
+          const out = {};
+          const rel = [];
+          const energy = act.cost || 0;
+          state.v2.energy -= energy;
+          if (energy) out.energy = -energy;
+          const extraCost = act.silverCost || 0;
+          if (extraCost) { state.silver = Math.max(0, (state.silver || 0) - extraCost); out.silver = -extraCost; }
+          let title = '', text = '';
+          let pending = [];
+
+          if (actionId === 'talk') {
+            title = '煮茶闲谈';
+            out.mood = 2;
+            state.mood = clamp((state.mood || 0) + 2, 0, 100);
+            if (v.adult) applyNpcChanges(state, npc, { affection: 4, trust: 2 }, out, rel);
+            else applyNpcChanges(state, npc, { trust: 3 }, out, rel);
+            text = v.adult
+              ? `你与${npc.name}闲话了一盏茶的工夫。从近日的风闻说到旧年的雪，话不算多，却都听进了心里。`
+              : `你蹲下来同${npc.name}说了会儿话。孩子起初有些拘谨，后来把藏在袖子里的小玩意儿掏出来给你看。`;
+          } else if (actionId === 'gift') {
+            title = '薄礼相赠';
+            if (v.adult) applyNpcChanges(state, npc, { affection: 6, trust: 1 }, out, rel);
+            else applyNpcChanges(state, npc, { trust: 4 }, out, rel);
+            out.mood = 1; state.mood = clamp((state.mood || 0) + 1, 0, 100);
+            text = v.adult
+              ? `你挑了件不算贵重却合心意的小礼送给${npc.name}。对方接了，指尖在包装上停了停：“你有心了。”`
+              : `你把一包蜜饯递给${npc.name}。孩子眼睛一亮，先鞠了个躬，才小心地接过去。`;
+          } else if (actionId === 'date') {
+            title = '灯下相约';
+            applyDeltas(state, { mood: 3 }, out);
+            applyNpcChanges(state, npc, { affection: 7, trust: 2, security: 3 }, out, rel);
+            // 吃醋：其他有关系的 NPC 嫉妒上升
+            for (const otherId of [...p.partners, ...p.lovers]) {
+              if (String(otherId) === String(npc.id)) continue;
+              const other = findNpc(state, otherId);
+              if (other) applyNpcChanges(state, other, { jealousy: 6 }, {}, rel);
+            }
+            if (v.romanceStatus === 'none' && (npc.affection ?? 0) >= 50) {
+              p.ambiguous = [...new Set([...p.ambiguous, npc.id])];
+              text = `你与${npc.name}沿着河堤走了很久。灯影落在水面上，谁都没提回去的事；临别时，对方把伞往你这边倾了倾。`;
+            } else {
+              text = `你与${npc.name}约在州桥街市，吃了碗热汤面，又逛到灯市将散。回程时，对方脚步明显慢了下来。`;
+            }
+          } else if (actionId === 'flirt') {
+            title = '语带轻佻';
+            applyNpcChanges(state, npc, { affection: 5, jealousy: 3, possessiveness: 2 }, out, rel);
+            text = `你凑近了些，说了句半真半假的俏皮话。${npc.name}耳根红了红，别过脸去，却到底没恼。`;
+          } else if (actionId === 'propose') {
+            title = '结契之约';
+            const chance = (npc.affection ?? 0) + (v.romanceStatus === 'ambiguous' ? 10 : 0);
+            if (chance >= 62) {
+              p.partners = [...new Set([...p.partners, npc.id])];
+              p.ambiguous = p.ambiguous.filter((id) => String(id) !== String(npc.id));
+              p.lovers = p.lovers.filter((id) => String(id) !== String(npc.id));
+              applyNpcChanges(state, npc, { affection: 5, security: 8 }, out, rel);
+              for (const otherId of p.partners) {
+                if (String(otherId) === String(npc.id)) continue;
+                const other = findNpc(state, otherId);
+                if (other) applyNpcChanges(state, other, { jealousy: 12, security: -6 }, {}, rel);
+              }
+              text = `${npc.name}沉默了片刻，抬眼看你：“你可想清楚了？跟了我，就不许再让我从别人嘴里听说你的事。”你把话说定，对方终于笑了，把随身那枚旧穗子系到了你腕上。`;
+            } else {
+              applyNpcChanges(state, npc, { affection: -2, jealousy: 2 }, out, rel);
+              text = `${npc.name}垂眸避开你的目光：“……再等等吧。我还没想好。”话虽婉转，意思却明白。`;
+            }
+          } else if (actionId === 'askChild') {
+            title = '同心求子';
+            const r = rng(Date.now() % 100000);
+            const gate = 7000 + state.v2.world.npcs.length;
+            const childName = `${pick(r, SURNAMES)}${pick(r, r() < 0.5 ? GIVEN_F : GIVEN_M)}`;
+            npc.pregnant = { dueMonth: state.v2.monthIndex + 3, otherParentId: 'player' };
+            applyNpcChanges(state, npc, { affection: 4, security: 8 }, out, rel);
+            out.mood = 4; state.mood = clamp((state.mood || 0) + 4, 0, 100);
+            text = `你与${npc.name}在灯下相对而坐，以同心契结胎。三日后，${npc.name}忽然掩口，脸色有些异样——竟是有了。往后三个月，要仔细将养。`;
+          } else if (actionId === 'breakup') {
+            title = '一刀两断';
+            p.partners = p.partners.filter((id) => String(id) !== String(npc.id));
+            p.lovers = p.lovers.filter((id) => String(id) !== String(npc.id));
+            p.ambiguous = p.ambiguous.filter((id) => String(id) !== String(npc.id));
+            applyNpcChanges(state, npc, { affection: -10, jealousy: 14, security: -12, possessiveness: 4 }, out, rel);
+            text = `你把话说开，${npc.name}却只是安静地听完。半晌，对方把茶盏放回桌上，声音很轻：“好。我记住了。”那一眼里的东西，你一时没敢细看。`;
+          } else if (actionId === 'promote') {
+            title = '越级提拔';
+            applyNpcChanges(state, npc, { loyalty: 12, affection: 3, jealousy: 4 }, out, rel);
+            applyDeltas(state, { influence: 1 }, out);
+            npc.rankTitle = `${npc.rankTitle || '门下'} · 擢升`;
+            for (const otherId of [...p.partners, ...p.lovers]) {
+              if (String(otherId) === String(npc.id)) continue;
+              const other = findNpc(state, otherId);
+              if (other && other.factionId === p.factionId) applyNpcChanges(state, other, { jealousy: 4 }, {}, rel);
+            }
+            text = `你当众抬举了${npc.name}，把一件要紧差事交到其手上。${npc.name}领命时腰背挺得笔直；旁边几个老人却交换了个眼色——偏心的闲话，怕是要传开了。`;
+          } else if (actionId === 'recruit') {
+            title = '收为门下';
+            npc.flags = npc.flags || {};
+            npc.flags.playerDisciple = true;
+            if (!p.disciples.map(String).includes(String(npc.id))) p.disciples.push(npc.id);
+            applyNpcChanges(state, npc, { loyalty: 10, affection: 3, trust: 4 }, out, rel);
+            text = `你收了${npc.name}做弟子。敬茶时，对方的袖口微微发抖，声音却稳：“弟子往后，听师父的。”`;
+          } else if (actionId === 'designateHeir') {
+            title = '立为储君';
+            for (const n of state.v2.world.npcs) n.flags && (n.flags.isHeir = false);
+            p.heirId = npc.id;
+            npc.flags = npc.flags || {};
+            npc.flags.playerHeir = true;
+            applyNpcChanges(state, npc, { loyalty: 8, affection: 2 }, out, rel);
+            for (const other of state.v2.world.npcs) {
+              if (String(other.id) === String(npc.id)) continue;
+              if (isPlayerHeirCandidate(state, other)) applyNpcChanges(state, other, { jealousy: 6 }, {}, rel);
+            }
+            text = `你当众立${npc.name}为储，将一枚旧印交到其手中。“从今日起，你的名字便与这份家业绑在一处了。”${npc.name}郑重接过，眼里有光，也有沉甸甸的分量。`;
+          }
+          addLog(state, title, text, 'interact');
+          return result(true, title, text, { deltas: out, relationDeltas: rel, pendingEvents: pending });
+        }
+
+        /* ---------- 风闻 ---------- */
+        function gossipActions(g) {
+          const verifyOk = !g.knownTruth && !g.resolved;
+          const settled = !!g.resolved;
+          return [
+            { id: 'watch', name: '围观', cost: 0, silverCost: 0, costText: '不耗精力', available: true, reason: '' },
+            { id: 'verify', name: '查证', cost: 1, silverCost: 10, costText: '精力 1 · 银两 10', available: verifyOk, reason: g.knownTruth ? '已查明真相' : settled ? '风闻已平息' : '' },
+            { id: 'suppress', name: '压下', cost: 1, silverCost: 20, costText: '精力 1 · 银两 20', available: !settled, reason: settled ? '风闻已平息' : '' },
+            { id: 'fan', name: '添火', cost: 1, silverCost: 0, costText: '精力 1', available: !settled, reason: settled ? '风闻已平息' : '' },
+          ];
+        }
+
+        function getGossipList(state) {
+          return state.v2.world.gossip.map((g) => ({ ...g, actions: gossipActions(g) }));
+        }
+
+        function gossipAction(state, gossipId, actionId) {
+          const g = state.v2.world.gossip.find((x) => String(x.id) === String(gossipId));
+          if (!g) return fail('这桩风闻已经散了。');
+          const act = gossipActions(g).find((a) => a.id === actionId);
+          if (!act) return fail('没有这个动作。');
+          if (!act.available) return fail(act.reason || '眼下不可行');
+          if (state.v2.energy < act.cost) return fail('精力不足，先休整一下，或直接翻到下个月。');
+          if ((state.silver || 0) < (act.silverCost || 0)) return fail(`银两不足（需 ${act.silverCost} 两）`);
+          const out = {};
+          state.v2.energy -= act.cost;
+          if (act.cost) out.energy = -act.cost;
+          if (act.silverCost) { state.silver -= act.silverCost; out.silver = -act.silverCost; }
+          let title = '', text = '';
+          if (actionId === 'watch') {
+            title = '围观吃瓜';
+            out.mood = 4; state.mood = clamp((state.mood || 0) + 4, 0, 100);
+            g.heat = clamp((g.heat || 0) + 2, 0, 100);
+            text = `你捧着茶盏挤进人堆，把前因后果听了个全。${g.aboutNames && g.aboutNames.length ? `有人压低声音补了一句：“${g.aboutNames[0]}那边，怕是不会善罢甘休。”` : '众人说得有鼻子有眼，真假却没人拿得准。'}茶还没凉，你心里已经转了三四个念头。`;
+          } else if (actionId === 'verify') {
+            title = '查证风闻';
+            g.knownTruth = true;
+            const truth = g.truth || 'half';
+            g.resultText = truth === 'true' ? '查证属实：传言不虚，细处比说的还要曲折。' : truth === 'false' ? '查证不实：传言多有夸大，源头不过是一场误会。' : '半真半假：确有此事，但关键处被人刻意说偏了。';
+            if (truth === 'true') out.influence = 1;
+            text = `你托了几层关系，花了些银两，才把这话的来路摸清。${g.resultText}`;
+            if (truth === 'false') { out.mood = -1; state.mood = clamp((state.mood || 0) - 1, 0, 100); }
+          } else if (actionId === 'fan') {
+            title = '添柴加火';
+            g.heat = clamp((g.heat || 0) + 18, 0, 100);
+            out.mood = 2; state.mood = clamp((state.mood || 0) + 2, 0, 100);
+            const r = rng(g.heat * 31 + state.v2.monthIndex);
+            if (r() < 0.5 && state.v2.world.pendingEvents.length < 2) {
+              const ev = queueEvent(state, 'jealousy');
+              text = `你匿名在茶肆里添了几句模棱两可的话。不到半日，风声就传遍了半条街——有人坐不住了。`;
+              addLog(state, title, text, 'gossip');
+              return result(true, title, text, { deltas: out, relationDeltas: [], pendingEvents: [ev] });
+            }
+            text = `你匿名添了几句模棱两可的话。茶肆里的议论声又高了些，${g.aboutNames && g.aboutNames[0] ? `${g.aboutNames[0]}的名字被反复提起` : '这桩风闻被反复咀嚼'}。`;
+          } else if (actionId === 'suppress') {
+            title = '压下风闻';
+            g.heat = clamp((g.heat || 0) - 36, 0, 100);
+            g.resolved = true;
+            g.resultText = '你使了银子、递了话，茶肆里再没人敢提这桩事。';
+            out.mood = -1; state.mood = clamp((state.mood || 0) - 1, 0, 100);
+            text = '你托人递了话，又使了银子。不过半日，茶肆里的议论声就低了下去。只是压下去的话，未必就真的没了。';
+          }
+          addLog(state, title, text, 'gossip');
+          return result(true, title, text, { deltas: out, relationDeltas: [], pendingEvents: [] });
+        }
+
+        /* ---------- 家业 ---------- */
+        const ENDINGS = [
+          { id: 'bendi_nvdi', title: '女帝本纪', sub: '凤临天下', desc: '以女子之身登临大宝，四海俯首。史官落笔时，犹疑了许久。', conditionText: '以女性身份称帝，并稳坐帝位十二个月', kind: 'bendi' },
+          { id: 'bendi_nandi', title: '男帝本纪', sub: '九五之尊', desc: '登基为帝，改元开朝；旧皇族退居太上皇，天下臣民皆入版籍。', conditionText: '以男性身份称帝，并稳坐帝位十二个月', kind: 'bendi' },
+          { id: 'bendi_mingjun', title: '一代明君', sub: '海晏河清', desc: '轻徭薄赋，纳谏如流，朝野称颂。也有人嫌你心太软。', conditionText: '称帝后保持高忠诚与高影响力，且未触发宫变', kind: 'bendi' },
+          { id: 'bendi_baojun', title: '暴君本纪', sub: '万马齐喑', desc: '顺我者昌，逆我者亡。你坐稳了龙椅，也坐空了人心。', conditionText: '称帝后多次以高压手段处置异己，引发低忠诚', kind: 'bendi' },
+          { id: 'bendi_feidi', title: '废帝本纪', sub: '宫门深锁', desc: '宫变那夜，火把照红了半边天。你从龙椅上被请了下来。', conditionText: '称帝后低忠诚权臣/军镇发动宫变或被逼退位', kind: 'bendi' },
+          { id: 'bendi_wangguo', title: '亡国之君', sub: '山河易主', desc: '边军南下，朝堂溃散。你在史书里成了一个年号。', conditionText: '称帝后国力、军心、民心尽失，被外敌或义军攻破都城', kind: 'bendi' },
+          { id: 'bendi_zhangmen', title: '一代掌门', sub: '薪火相传', desc: '你把门派撑了起来，也交了出去。山门钟响，下一辈已经长成。', conditionText: '接掌势力、培养继承人，并退位传位', kind: 'bendi' },
+          { id: 'bendi_quanchen', title: '权臣本纪', sub: '一人之下', desc: '朝堂之上，天子也要看你三分颜色。你终究没有迈出最后一步。', conditionText: '执掌朝堂权柄，影响力与领导力俱高而未称帝', kind: 'bendi' },
+          { id: 'bendi_yinju', title: '江湖归隐', sub: '一蓑烟雨', desc: '你把剑挂回墙上，在茶肆后头开了一畦菜地。故人偶尔来坐，只谈风月。', conditionText: '在未称帝、未掌权时安然退隐，且结识至少三位知己', kind: 'bendi', earned: true },
+          { id: 'bendi_xianxia', title: '闲散侠客', sub: '江湖过客', desc: '没有登顶，也没有翻车。你只是把这一世过得不算亏。', conditionText: '以闲散身份走过十二个月，未入势力、未称帝', kind: 'bendi', earned: true },
+          { id: 'bendi_qingyuan', title: '情缘归隐', sub: '只羡鸳鸯', desc: '你选了身边那双手，把权势与虚名都留在了身后。', conditionText: '与伴侣情深意笃时选择退隐，且未称帝', kind: 'bendi' },
+        ];
+
+        function getPowerOverview(state) {
+          const p = state.v2.player;
+          const profile = state.profile;
+          const all = getAllNpcViews(state);
+          const rule = p.isEmperor ? 'emperor' : p.isRuler ? 'power' : 'none';
+          const withLoyalty = all.filter((v) => v.loyalty != null && v.alive !== false);
+          const avg = withLoyalty.length ? Math.round(withLoyalty.reduce((s, v) => s + v.loyalty, 0) / withLoyalty.length) : null;
+          const dangerous = withLoyalty.filter((v) => v.loyalty < 40 && (v.isCore || v.influence >= 45)).sort((a, b) => a.loyalty - b.loyalty).slice(0, 6);
+          const factionName = p.factionId ? (FACTION_MAP[p.factionId] ? FACTION_MAP[p.factionId].name : '') : '';
+          const heirNpc = p.heirId != null ? findNpc(state, p.heirId) : null;
+          const canRise = (p.influence || 0) >= 70 && (p.leadership || 0) >= 60;
+          const paths = [
+            { id: 'qingjun', name: '清君侧 · 受禅', desc: '以朝堂权柄或一方势力为凭，清君侧、安社稷，受禅登基。', ok: canRise && (p.isRuler || p.factionId === 'yu'), reason: canRise ? (p.isRuler || p.factionId === 'yu' ? '' : '需已执掌朝堂（御史台）或一方势力') : '需影响力 ≥ 70、领导力 ≥ 60' },
+            { id: 'qiyi', name: '举义 · 民心所向', desc: '振臂一呼，应者云集；以侠义与名望为旗，举义称帝。', ok: canRise && (state.chivalry || 0) >= 40, reason: canRise ? ((state.chivalry || 0) >= 40 ? '' : '侠义不足（需 ≥ 40），民心未附') : '需影响力 ≥ 70、领导力 ≥ 60' },
+            { id: 'zongshi', name: '宗室遗脉 · 承统', desc: '寻得宗室血脉与玉牒，以正统之名入主大内。', ok: false, reason: '尚未寻得宗室玉牒（需特定际遇）' },
+          ];
+          const canAscend = { ok: canRise && paths.some((x) => x.ok), reason: canRise ? (paths.some((x) => x.ok) ? '' : '尚缺一条可行的登基路径') : '需影响力 ≥ 70、领导力 ≥ 60，且至少有一条路径条件达成', paths };
+          const factions = state.v2.world.factions.map((f) => {
+            const isMember = p.factionId === f.id;
+            const isLeader = isMember && p.isRuler && !p.isEmperor;
+            return {
+              id: f.id, name: f.name, type: f.type, desc: f.desc, leaderId: f.leaderId, leaderName: isLeader ? (state.profile.name || '你') : f.leaderName,
+              playerIsMember: isMember, playerRankTitle: isMember ? (p.rulerTitle || p.rankTitle || '门人') : '',
+              canJoin: !isMember && !p.isEmperor, canJoinReason: isMember ? '你已是本势力中人' : p.isEmperor ? '你已称帝，无需再入江湖势力' : '',
+              canSeekLead: !p.isEmperor && !isLeader && (isMember ? true : false), canSeekLeadReason: p.isEmperor ? '你已称帝，无需再争江湖之位' : isLeader ? '你已是本势力之主' : isMember ? '' : '需先加入此势力',
+            };
+          });
+          const pChildren = p.children.map(String);
+          const pDisciples = (p.disciples || []).map(String);
+          const heirs = all.filter((v) => v.alive !== false && (pChildren.includes(String(v.id)) || pDisciples.includes(String(v.id)))).map((v) => {
+            const eligible = v.age >= 16;
+            return { id: v.id, name: v.name, age: v.age, adult: v.adult, relation: pChildren.includes(String(v.id)) ? '子女' : '弟子', eligible, reason: eligible ? '' : '未满 16 岁，尚不可立', isDesignated: String(p.heirId || '') === String(v.id), might: v.might, wit: v.wit, charm: v.charm };
+          });
+          const eligibleHeir = p.heirId != null ? findNpc(state, p.heirId) : null;
+          const canAbdicate = true;
+          return {
+            player: {
+              factionId: p.factionId, factionName, rank: p.rank, rankTitle: p.rankTitle,
+              isRuler: p.isRuler, rulerTitle: p.rulerTitle, isEmperor: p.isEmperor, emperorTitle: p.emperorTitle,
+              influence: p.influence, leadership: p.leadership, generation: p.generation,
+              heirId: p.heirId, heirName: heirNpc ? heirNpc.name : null,
+              loyaltyRule: rule, loyaltyAverage: avg, dangerous: dangerous.map((d) => ({ id: d.id, name: d.name, loyalty: d.loyalty })),
+              isRegent: p.isRegent, regentId: p.regentId, regentName: null,
+            },
+            factions, canAscend, heirs,
+            canAbdicate, abdicateReason: canAbdicate ? '' : '眼下不可退位',
+            endings: ENDINGS.map((e) => ({ ...e, earned: !!endedFlags[e.id], unlocked: !!endedFlags[e.id] })),
+          };
+        }
+
+        function joinFaction(state, factionId) {
+          const f = FACTION_MAP[factionId];
+          const p = state.v2.player;
+          if (!f) return fail('没有这个势力。');
+          if (p.factionId === factionId) return fail('你已是本势力中人。');
+          if (p.isEmperor) return fail('你已称帝，无需再入江湖势力。');
+          if (state.v2.energy < 1) return fail('精力不足。');
+          state.v2.energy -= 1;
+          p.factionId = factionId;
+          p.rankTitle = f.type === '朝堂' ? '御史台书吏' : f.type === '边军' ? '朔方军士卒' : f.type === '武林门派' ? '寒山剑派弟子' : '帮众';
+          p.rank = 1;
+          const text = `你递了名帖，入了${f.name}。引路的人把你带到堂前：“从今日起，你就是${f.name}的人了。”`;
+          addLog(state, '入势力', text, 'power');
+          return result(true, `入 · ${f.name}`, text, { deltas: { energy: -1 } });
+        }
+
+        function seekLeadership(state, factionId) {
+          const f = FACTION_MAP[factionId];
+          const p = state.v2.player;
+          if (!f) return fail('没有这个势力。');
+          if (p.isEmperor) return fail('你已称帝，无需再争江湖之位。');
+          if (p.factionId !== factionId) return fail('你尚未加入此势力，如何接掌？');
+          if (p.isRuler) return fail('你已是当权者。');
+          if (state.v2.energy < 2) return fail('精力不足。');
+          state.v2.energy -= 2;
+          p.isRuler = true;
+          const titleMap = { hs: '掌门', cao: '帮主', shuo: '将军', yu: '权臣', shi: '家主', tingyu: '会长' };
+          p.rulerTitle = titleMap[factionId] || '当权者';
+          p.rankTitle = p.rulerTitle;
+          p.rank = 5;
+          const text = `几番明争暗斗之后，你坐上了${f.name}${p.rulerTitle}的位置。旧主退居后堂，门中众人齐齐见礼——从这一刻起，与你权力相关的人，都要开始掂量“忠诚”二字了。`;
+          addLog(state, `接掌${f.name}`, text, 'power');
+          return result(true, `接掌 · ${f.name}`, text, { deltas: { energy: -2, influence: 6, leadership: 4 } });
+        }
+
+        function ascendThrone(state, pathId) {
+          const p = state.v2.player;
+          if (p.isEmperor) return fail('你已登基称帝。');
+          const ov = getPowerOverview(state);
+          if (!ov.canAscend.ok) return fail(ov.canAscend.reason || '时机未到。');
+          const path = ov.canAscend.paths.find((x) => x.id === pathId);
+          if (!path) return fail('没有这条登基路径。');
+          if (!path.ok) return fail(path.reason || '此路不通。');
+          if (state.v2.energy < 2) return fail('精力不足。');
+          state.v2.energy -= 2;
+          p.isRuler = true;
+          p.isEmperor = true;
+          p.emperorTitle = state.profile.gender === 'female' ? '女帝' : '男帝';
+          p.rulerTitle = p.emperorTitle;
+          p.rankTitle = p.emperorTitle;
+          p.influence = clamp((p.influence || 0) + 8, 0, 100);
+          p.leadership = clamp((p.leadership || 0) + 5, 0, 100);
+          state.v2.world.emperorHistory.push({ id: 'core_jinghe', title: '先帝', month: state.v2.monthIndex });
+          const text = `钟鼓齐鸣，百官俯首。你踏着丹陛一步步走上御座，转身时，殿下黑压压跪了一片。${path.name}——这条路你走到了头，也从今日起，天下臣民、旧皇族、边军与江湖，都成了你要“管”的人。`;
+          addLog(state, `登基 · ${p.emperorTitle}`, text, 'power');
+          return result(true, `登基 · ${p.emperorTitle}`, text, { deltas: { energy: -2, influence: 8, leadership: 5 } });
+        }
+
+        function designateHeir(state, npcId) {
+          const p = state.v2.player;
+          const npc = findNpc(state, npcId);
+          if (!npc || npc.alive === false) return fail('此人已不在卷中。');
+          if (!isPlayerHeirCandidate(state, npc)) return fail(npc.age < 16 ? '未满 16 岁，尚不可立。' : '仅可立子嗣、弟子或宗室。');
+          p.heirId = npc.id;
+          const text = `你当众立${npc.name}为储。一枚旧印郑重交到其手中——“从今日起，你的名字便与这份家业绑在一处了。”`;
+          addLog(state, '立储', text, 'power');
+          return result(true, `立储 · ${npc.name}`, text, { deltas: {}, relationDeltas: [{ npcId: npc.id, name: npc.name, field: 'loyalty', delta: 8 }] });
+        }
+
+        function abdicate(state) {
+          const p = state.v2.player;
+          if (state.v2.energy < 0) return fail('精力不足。');
+          const heir = p.heirId != null ? findNpc(state, p.heirId) : null;
+          const fromName = state.profile.name || itsName(state);
+          if (heir && heir.alive !== false && heir.age >= 18) {
+            // 传位：state 切换为新主角
+            const oldName = fromName;
+            const gen = (p.generation || 1) + 1;
+            state.profile = {
+              ...state.profile,
+              name: heir.name, gender: heir.gender, age: heir.age, originName: FACTION_MAP[p.factionId] ? FACTION_MAP[p.factionId].name : '江湖',
+              initialRelationIds: [],
+            };
+            state.name = heir.name;
+            state.v2.age = heir.age;
+            p.generation = gen;
+            p.heirId = null;
+            p.rankTitle = p.isEmperor ? p.emperorTitle || '帝王' : p.rulerTitle || '新任当主';
+            p.isRegent = false;
+            p.regentId = null;
+            heir.flags = heir.flags || {};
+            heir.flags.isHeir = false;
+            const succession = { fromName: oldName, toName: heir.name, heirId: heir.id, generation: gen, title: p.isEmperor ? '承继大统' : p.isRuler ? '承继门户' : '承继衣钵' };
+            state.v2.pendingSuccession = succession;
+            const text = `${oldName}退位让贤，将衣钵交到${heir.name}手中。第 ${gen} 代的故事，自此开笔。`;
+            addLog(state, '退位传位', text, 'power');
+            return result(true, '退位 · 传位', text, { succession });
+          }
+          // 无合格继承人 → 本纪结局
+          const ending = {
+            id: 'bendi_guozuo', title: p.isEmperor ? '国祚旁落' : '衣钵失传', sub: p.isEmperor ? '改朝换代' : '薪火难继',
+            text: p.isEmperor ? '你退位之时，膝下并无成年储君，宗室与权臣为争大位打得不可开交。不过数年，山河换了主人，你的年号也被挪进了旧档。' : '你退位之时，身边并无能接得住这份家业的人。门中为争位乱了数月，终是散了；你半生心血，化作江湖上一段旧谈。',
+            grade: '中', stats: { months: state.v2.monthIndex + 1, generation: p.generation, influence: p.influence, leadership: p.leadership },
+            dateLabel: monthInfo(state).label, kind: 'bendi',
+          };
+          state.v2.pendingEnding = ending;
+          addLog(state, '本纪终', ending.text, 'ending');
+          return result(true, '退位 · 本纪终', ending.text, { ending });
+        }
+
+        function itsName(state) { return state.profile && state.profile.name ? state.profile.name : '当主'; }
+
+        function startChangjuan(state) { state.stage = 'changjuan'; state.v2.started = true; return { ok: true, monthInfo: monthInfo(state) }; }
+        function getMonthInfo(state) { return monthInfo(state); }
+        function getPendingEvents(state) { return state.v2.world.pendingEvents.slice(); }
+        function clearLongEnding(state) { state.v2.pendingEnding = null; }
+        function clearLongSuccession(state) { state.v2.pendingSuccession = null; }
+
+        return {
+          getMonthInfo, getLongLifeActions, doMonthlyAction, advanceMonth,
+          getPendingEvents, resolveEvent, getGossipList, gossipAction,
+          getAllNpcViews, getNpcView: (state, id) => { const v = viewOf(state, findNpc(state, id) || { id: '__x', name: '佚名', age: 0, gender: 'female', fraction: null }); return findNpc(state, id) ? { ...v, actions: getNpcActions(state, id) } : null; },
+          getNpcActions, interactNpc,
+          getPowerOverview, joinFaction, seekLeadership, ascendThrone, designateHeir, abdicate,
+          clearLongEnding, clearLongSuccession,
+          startChangjuan,
+          __queueEvent: queueEvent,
+        };
+      }
+
+      engine = buildMockEngine();
+      window.__WX_MOCK_ENGINE__ = engine;
+      updateModeTag('mock 引擎 · 预览');
+
+      function freshState() {
+        state = makeInitialState();
+        return state;
+      }
+      freshState();
+
+      initWuxiaUI({
+        getState: () => state,
+        persist: () => { try { globalThis.localStorage.setItem('wx-preview-mock-save', JSON.stringify({ monthIndex: state.v2.monthIndex, energy: state.v2.energy })); } catch { /* ignore */ } },
+        refresh: () => { if (state && state.v2) renderWuxiaTab(currentTab, state); },
+        restartGame: async () => {
+          freshState();
+          switchTab('life');
+        },
+        toTitle: () => {},
+        audio: { sfx: () => {} },
+      });
+
+      const go = (tab) => { switchTab(tab); };
+      document.querySelector('.pv-debug-panel')?.addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-pv-debug]');
+        if (!btn) return;
+        const kind = btn.dataset.pvDebug;
+        if (kind === 'boost') {
+          state.v2.player.influence = clamp((state.v2.player.influence || 0) + 50, 0, 100);
+          state.v2.player.leadership = clamp((state.v2.player.leadership || 0) + 50, 0, 100);
+          renderWuxiaTab(currentTab, state);
+        } else if (kind === 'event') {
+          engine.__queueEvent(state, 'jealousy');
+          go('life');
+          renderWuxiaTab('life', state);
+        } else if (kind === 'ending') {
+          state.v2.pendingEnding = { id: 'bendi_nvdi', title: '女帝本纪', sub: '凤临天下', text: '你以女子之身登临大宝，四海俯首。史官落笔时，犹疑了许久，终究还是写下“女帝”二字。\n御座之下，有人真心拜服，也有人暗自磨刀。这一世，还长。', grade: '上上', stats: { months: 36, generation: 1, influence: 96, leadership: 88, population: 332 }, dateLabel: '长卷第三年 · 七月', kind: 'bendi' };
+          go('life');
+          renderWuxiaTab('life', state);
+        } else if (kind === 'succession') {
+          const heir = state.v2.world.npcs.find((n) => n.id === 'core_gu_qingwu');
+          const fromName = state.profile.name;
+          state.profile = { ...state.profile, name: heir.name, gender: heir.gender, age: heir.age, originName: '寒山剑派' };
+          state.name = heir.name;
+          state.v2.age = heir.age;
+          state.v2.player.generation = 2;
+          state.v2.player.heirId = null;
+          state.v2.player.rankTitle = '寒山剑派掌门';
+          state.v2.player.isRuler = true;
+          state.v2.player.rulerTitle = '掌门';
+          state.v2.player.isRegent = false;
+          state.v2.pendingSuccession = { fromName, toName: heir.name, heirId: heir.id, generation: 2, title: '承继寒山剑派' };
+          go('life');
+          renderWuxiaTab('life', state);
+        } else if (kind === 'reset') {
+          freshState();
+          switchTab('life');
+        }
+      });
+
+      switchTab('life');
+    }
+  </script>
+</body>
+</html>

@@ -1,13 +1,13 @@
 {
-  "name": "yanyun-fusheng",
+  "name": "wuxia-daily",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "《燕云浮生录》— 中国武侠像素风人生经营换装游戏",
+  "description": "《武侠的日常》— 武侠像素风人生经营 / 关系 / 势力 / 换代模拟器",
   "scripts": {
     "start": "node server.mjs",
     "dev": "node server.mjs",
-    "test": "node --test tests/logic.test.mjs",
+    "test": "node --test tests/logic.test.mjs tests/wuxia.test.mjs",
     "test:e2e": "node tests/e2e.mjs"
   },
   "devDependencies": {

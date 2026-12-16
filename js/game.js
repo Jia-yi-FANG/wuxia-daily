@@ -1,4 +1,4 @@
-// 《燕云浮生录》· 游戏规则引擎
+// 《武侠的日常》· 游戏规则引擎
 // 纯 JS：不触碰 DOM / localStorage（存档通过注入的 storage 参数），无 Math.random，全部结算确定。
 // 所有会改变持久状态的公开函数：原地 mutate state 并更新 updatedAt。
 
@@ -962,7 +962,7 @@ function findBounty(state, bountyId) {
   return state.bounties.find((b) => b && b.id === bountyId) || null;
 }
 
-/** 今日悬赏能否了结：存在、未了结、体力足够、req（含风华）与燕云关条件满足。 */
+/** 今日悬赏能否了结：存在、未了结、体力足够、req（含风华）与朔方关条件满足。 */
 export function canDoBounty(state, bountyId) {
   const bounty = findBounty(state, bountyId);
   if (!bounty) return { ok: false, reason: '悬赏不存在或已过期' };
@@ -973,7 +973,7 @@ export function canDoBounty(state, bountyId) {
 
   const missing = [];
   if (bounty.requiresFrontier && !(state.unlockedLocations || []).includes('frontier')) {
-    missing.push('需解锁燕云关');
+    missing.push('需解锁朔方关');
   }
   const req = bounty.req || {};
   for (const key of ['martial', 'chivalry', 'charm']) {
@@ -1150,7 +1150,7 @@ export function endDay(state) {
   const nextWeather = getWeather(state);
   addLog(state, 'day', `第 ${state.day} 日 · ${nextWeather.name}。${nextWeather.desc}`);
 
-  // 先检查章节（ch5 可解锁燕云关、ch6 于第 15 日达成），再刷新悬赏
+  // 先检查章节（ch5 可解锁朔方关、ch6 于第 15 日达成），再刷新悬赏
   const chapters = checkChapters(state);
   state.bounties = getDailyBounties(state.day, (state.unlockedLocations || []).includes('frontier'));
 

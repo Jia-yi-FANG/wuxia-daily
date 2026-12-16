@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>燕云浮生录 · 场景与封面预览</title>
+<title>武侠的日常 · 场景与封面预览</title>
 <link rel="stylesheet" href="../node_modules/@fontsource/ma-shan-zheng/chinese-simplified-400.css">
 <link rel="stylesheet" href="../node_modules/@fontsource/zcool-xiaowei/chinese-simplified-400.css">
 <style>
@@ -167,7 +167,7 @@
 <div class="wrap">
   <header class="masthead">
     <div class="brand">
-      <h1>燕云浮生录</h1>
+      <h1>武侠的日常</h1>
       <span class="sub">场景像素美术 · 自检预览</span>
     </div>
     <div class="meta">
@@ -182,11 +182,11 @@
         <canvas id="title" width="480" height="270"></canvas>
         <div class="td-rule"></div>
         <div class="title-demo">
-          <div class="td-main">燕云浮生录</div>
+          <div class="td-main">武侠的日常</div>
           <div class="td-side">
             <div class="td-tag">一念江湖 · 半生烟火</div>
             <div class="td-seal"><span>浮</span><span>生</span></div>
-            <div class="td-latin">TALES OF YANYUN</div>
+            <div class="td-latin">WUXIA DAILY</div>
           </div>
         </div>
       </div>
@@ -241,7 +241,7 @@
     </div>
     <div class="foot-note">
       <span class="k">API</span>　<code>SCENE_W = 480</code> · <code>SCENE_H = 270</code> · <code>drawScene(canvas, {scene, phase, weather})</code> · <code>drawTitleScene(canvas)</code> · <code>clearSceneCache()</code><br>
-      场景：<code>tea</code> 听雨茶肆 · <code>street</code> 州桥街市 · <code>training</code> 演武场 · <code>bamboo</code> 寒山竹林 · <code>frontier</code> 燕云关 · <code>gallery</code> 归云阁（衣橱）　｜　时辰：<code>morning / noon / dusk / night</code>　｜　天气：<code>sunny / rain / wind / snow</code><br>
+      场景：<code>tea</code> 听雨茶肆 · <code>street</code> 州桥街市 · <code>training</code> 演武场 · <code>bamboo</code> 寒山竹林 · <code>frontier</code> 朔方关 · <code>gallery</code> 归云阁（衣橱）　｜　时辰：<code>morning / noon / dusk / night</code>　｜　天气：<code>sunny / rain / wind / snow</code><br>
       人物站位：起居场景约 x 130–200、脚底 y≈236（约画面 36% / 88%）；衣橱 gallery 约 x 144–216、脚底 y≈238（地毯与素墙留白）。全部纯 canvas 绘制，无外部图片；按 scene+phase+weather 缓存离屏画布，重复调用仅一次 drawImage。
     </div>
   </footer>
@@ -257,7 +257,7 @@ const SCENES = [
   { id: 'street', name: '州桥街市', en: 'street', desc: '州桥虹桥 · 河市灯火 · 摊位行人', wPhase: 'night' },
   { id: 'training', name: '演武场', en: 'training', desc: '白墙黛瓦 · 木人桩 · 朱漆大鼓 · 枫与旗', wPhase: 'dusk' },
   { id: 'bamboo', name: '寒山竹林', en: 'bamboo', desc: '雾竹石径 · 竹亭飞瀑 · 石灯流萤', wPhase: 'morning' },
-  { id: 'frontier', name: '燕云关', en: 'frontier', desc: '关楼长城 · 烽燧赤旗 · 枯树残阳', wPhase: 'dusk' },
+  { id: 'frontier', name: '朔方关', en: 'frontier', desc: '关楼长城 · 烽燧赤旗 · 枯树残阳', wPhase: 'dusk' },
   { id: 'gallery', name: '归云阁', en: 'gallery', desc: '衣橱雅室 · 铜镜烛台 · 屏风衣架', wPhase: 'dusk' },
 ];
 const phaseName = Object.fromEntries(PHASES);
