@@ -105,7 +105,7 @@
 
 - **功能分支**：`wuxia-daily`；本轮提交后推送至 <https://github.com/Jia-yi-FANG/wuxia-daily>（main/Pages）。
 - **功能提交**：`525f77c` · `feat: P0–P2 优化——7 条个人线、三步上手、重平衡、身份服、里程碑、两轮偶遇、狗血池、新场景、产业、IndexedDB`。
-- **GitHub Pages**：`main` 分支；build commit `525f77c`，状态 `built`。
+- **GitHub Pages**：`main` 分支；功能提交 `525f77c` 构建 `built` 后完成线上复验；其后的 docs 提交仅更新本记录，不改变运行时。
 - **线上复验**（2026-12-17）：
   - `GAME_URL=https://jia-yi-fang.github.io/wuxia-daily/ npm run test:e2e` → **99 / 99 通过**（约 2 分钟；控制台 warning/error 0；零外部请求）。
   - `GAME_URL=https://jia-yi-fang.github.io/wuxia-daily/ npm run test:storage` → **86 / 86 通过**（仅 5 条预期降级/损坏告警：坏 state、版本不符×2、open 抛错、onblocked）。
