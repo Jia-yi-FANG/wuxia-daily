@@ -126,6 +126,7 @@
 - E2E：`tests/e2e.mjs` 由 75 项扩至 **99 项**（三步上手、个人线与里程碑、7 场景、两轮偶遇、升迁与置产、成就个人线、移动端等）。
 - 存档专项：`tests/e2e-storage.mjs` **86 项**（IDB 实际读写、清 LS 后从 IDB 恢复、更新覆盖、坏记录回退、LS 失败降级、onblocked/禁用、旧 LS 种子兼容）。
 - 结果与已知限制见 `docs/VERIFICATION.md` 与 README。
+- 线上复验（提交 `525f77c`，GitHub Pages built）：E2E **99/99**、存档专项 **86/86**。
 
 ## 五、边界与已知限制
 

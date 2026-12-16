@@ -15,8 +15,8 @@
 | `npm test` | **160 pass / 0 fail**（约 0.3s） | 旧入世卷 133 项 + v2 长卷引擎 **27 组**（原 20 组 + 本轮 7 组：重平衡、多轮偶遇、情分里程碑、狗血事件、产业、30 秒上手/身份服、个人线） |
 | `npm run test:e2e` | **99 pass / 0 fail**（本地，约 2 分钟） | 真实浏览器全流程；含三步上手、个人线、7 场景、两轮偶遇、升迁/置产、成就个人线、移动端、快捷入口 |
 | `npm run test:storage` | **86 pass / 0 fail**（本地） | IndexedDB 存档专项：IDB 主存档、LS 镜像、清 LS 恢复、迁移/合并、坏记录/版本不符、坏 LS JSON、旧 v2 缺省字段补全、非法 state 拒写、LS 失败降级、onblocked/禁用、旧 E2E 种子兼容 |
-| `GAME_URL=https://jia-yi-fang.github.io/wuxia-daily/ npm run test:e2e` | **待线上复验** | 发布后跑同一套浏览器验收（实际结果见文末「发布记录」） |
-| `GAME_URL=https://jia-yi-fang.github.io/wuxia-daily/ npm run test:storage` | **待线上复验** | 发布后跑存档专项（实际结果见文末「发布记录」） |
+| `GAME_URL=https://jia-yi-fang.github.io/wuxia-daily/ npm run test:e2e` | **99 pass / 0 fail**（线上） | 发布后直接对 GitHub Pages 跑同一套浏览器验收；零外部请求、零 JS 错误、控制台 warning/error 0 |
+| `GAME_URL=https://jia-yi-fang.github.io/wuxia-daily/ npm run test:storage` | **86 pass / 0 fail**（线上） | 线上真实 IndexedDB/localStorage 读写、迁移、回退、降级；仅 5 条预期降级/损坏告警 |
 
 ### 引擎测试覆盖（`tests/wuxia.test.mjs`，27 组）
 
@@ -66,7 +66,7 @@
 - **移动端**：390×844 起居/人物无横向溢出；底部导航人物/风闻/家业可见；无 JS 错误。
 - **快捷入口**：封面「跳过入世 · 直接进长卷识人」→ 创建 → 入世信笺 → 直接进入长卷；三步上手切页；人物页立即可见 330 人。
 - **稳定性**：全流程无 JS 错误 / pageerror；控制台 warning/error 为 0；零外部请求。
-- **线上复验**：见文末「发布记录」。
+- **线上复验**：`GAME_URL=https://jia-yi-fang.github.io/wuxia-daily/ npm run test:e2e` → **99 / 99 pass**；控制台 warning/error 0；零外部请求。
 
 ### 存档专项覆盖（`tests/e2e-storage.mjs`，86 项）
 
@@ -104,7 +104,12 @@
 ## 发布记录
 
 - **功能分支**：`wuxia-daily`；本轮提交后推送至 <https://github.com/Jia-yi-FANG/wuxia-daily>（main/Pages）。
-- **线上复验**：待补（发布后更新本段）。
+- **功能提交**：`525f77c` · `feat: P0–P2 优化——7 条个人线、三步上手、重平衡、身份服、里程碑、两轮偶遇、狗血池、新场景、产业、IndexedDB`。
+- **GitHub Pages**：`main` 分支；build commit `525f77c`，状态 `built`。
+- **线上复验**（2026-12-17）：
+  - `GAME_URL=https://jia-yi-fang.github.io/wuxia-daily/ npm run test:e2e` → **99 / 99 通过**（约 2 分钟；控制台 warning/error 0；零外部请求）。
+  - `GAME_URL=https://jia-yi-fang.github.io/wuxia-daily/ npm run test:storage` → **86 / 86 通过**（仅 5 条预期降级/损坏告警：坏 state、版本不符×2、open 抛错、onblocked）。
+  - 线上地址：<https://jia-yi-fang.github.io/wuxia-daily/>（HTTPS，main / root）。
 - **旧版归档**：<https://jia-yi-fang.github.io/yanyun-fusheng/>（不再更新）。
 
 ## 旧版（v1《燕云浮生录》）验收归档
