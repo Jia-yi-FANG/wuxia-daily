@@ -3682,19 +3682,19 @@ export function getNpcActions(state, npcId) {
   actions.push(npcActionMeta('talk', '交谈', 1, 0, true, noEnergy(1)));
   actions.push(npcActionMeta('gift', '赠礼', 1, 10, true, noEnergy(1) || noSilver(10)));
   actions.push(npcActionMeta('date', '约会', 2, 0, canRom, romanceReason || noEnergy(2) || ''));
-  actions.push(npcActionMeta('flirt', '调情', 1, 0, canRom, romanceReason || noEnergy(1) || ((npc.affection || 0) < 15 ? '交情尚浅（需好感 ≥ 15）' : '')));
-  actions.push(npcActionMeta('propose', '结为同心侣', 2, 0, canRom && st !== 'partner', romanceReason || noEnergy(2) || (st === 'partner' ? '已是你的伴侣' : (npc.affection || 0) < 50 ? '好感尚浅（需 ≥ 50）' : (npc.possessiveness >= 85 && p.partners.length >= 2 ? 'TA不愿与旁人共侍一侣' : ''))));
-  actions.push(npcActionMeta('askChild', '求子 · 同心契', 2, 20, canRom && st === 'partner', romanceReason || noEnergy(2) || noSilver(20) || (st !== 'partner' ? '需先结为伴侣（同心契）' : (p.pregnant || npc.pregnant ? '已有身孕在身' : ''))));
+  actions.push(npcActionMeta('flirt', '调情', 1, 0, canRom, romanceReason || noEnergy(1) || ((npc.affection || 0) < 15 ? '需好感 ≥ 15' : '')));
+  actions.push(npcActionMeta('propose', '结为同心侣', 2, 0, canRom && st !== 'partner', romanceReason || noEnergy(2) || (st === 'partner' ? '已是你的伴侣' : (npc.affection || 0) < 50 ? '需好感 ≥ 50' : (npc.possessiveness >= 85 && p.partners.length >= 2 ? '不愿共侍一侣' : ''))));
+  actions.push(npcActionMeta('askChild', '求子 · 同心契', 2, 20, canRom && st === 'partner', romanceReason || noEnergy(2) || noSilver(20) || (st !== 'partner' ? '需先结为伴侣' : (p.pregnant || npc.pregnant ? '已有身孕在身' : ''))));
   actions.push(npcActionMeta('breakup', '分开', 0, 0, st !== 'none', st === 'none' ? '尚未结缘' : ''));
   actions.push(npcActionMeta('promote', '提拔', 1, 0, power && powRel, !power ? '尚未当权，无权提拔' : !powRel ? '并非你的权力关系人' : noEnergy(1) || ''));
   actions.push(npcActionMeta('reward', '赏赐', 1, 30, power && powRel, !power ? '尚未当权，无物可赏' : !powRel ? '并非你的权力关系人' : noEnergy(1) || noSilver(30) || ''));
   actions.push(npcActionMeta('coldShoulder', '冷落', 0, 0, power && powRel, !power ? '尚未当权' : !powRel ? '并非你的权力关系人' : ''));
   const alreadyDisciple = !!npc.flags?.playerDisciple;
   const isLord = !!npc.isRuler || !!npc.isEmperor;
-  actions.push(npcActionMeta('recruit', '收徒 / 纳入麾下', 1, 0, !alreadyDisciple && !isLord, alreadyDisciple ? '已是你的弟子 / 下属' : isLord ? '此人已是一方之主，不会拜入你门下' : noEnergy(1) || ''));
+  actions.push(npcActionMeta('recruit', '收徒 / 纳入麾下', 1, 0, !alreadyDisciple && !isLord, alreadyDisciple ? '已是弟子 / 下属' : isLord ? '一方之主，不拜他人门下' : noEnergy(1) || ''));
   const heirCand = getHeirCandidates(state).find((h) => h.id === npc.id);
   const isHeir = p.heirId === npc.id;
-  actions.push(npcActionMeta('designateHeir', '立为继承人', 0, 0, !!heirCand && heirCand.eligible && !isHeir, isHeir ? '已是继承人' : !heirCand ? '不在可立之列（子嗣 / 弟子 / 宗室 / 下属）' : !heirCand.eligible ? (heirCand.reason || '尚不可立') : ''));
+  actions.push(npcActionMeta('designateHeir', '立为继承人', 0, 0, !!heirCand && heirCand.eligible && !isHeir, isHeir ? '已是继承人' : !heirCand ? '不在可立之列' : !heirCand.eligible ? (heirCand.reason || '尚不可立') : ''));
   return actions;
 }
 

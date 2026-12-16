@@ -86,14 +86,14 @@ const TAB_ORDER_LONG = ['life', 'wardrobe', 'tea', 'people', 'gossip', 'power', 
 const isLongStage = (s = state) => s?.stage === 'changjuan';
 
 const HELP_ITEMS = [
-  { seal: '卷', title: '入世卷 · 十四日', text: '开局是侠客：随机摇一签出身、天赋、心结、秘密与旧识，也可重抽或自选出身。前十四日保留原有晨午暮夜与茶肆生活；第十四日评定「入世小传」，之后续写进入江湖长卷。' },
-  { seal: '长', title: '江湖长卷 · 月回合', text: '入世卷之后进入长卷：一月一回合，每月约 16 点精力。修炼、开张、行侠、拜访、吃瓜、治理势力、陪伴子嗣；「下个月」结算 330+ 人的婚育、升迁、死亡、风闻与你的年龄。12 个月为一年。<b>想立刻见人</b>：封面点「跳过入世 · 直接进长卷识人」，或在入世卷手札点「跳过入世 · 直入江湖长卷」。' },
-  { seal: '人', title: '人物 · 330 人', text: '28 位核心人物 + 300 余位居民：各有年龄、出身、身份、势力、性格、秘密、审美、家庭。18 岁成年礼后切换大人模型、可恋爱婚育；18 岁以下为小孩模型、不可攻略。所有成年人类都可培养好感，不限性别；可同时有多位暧昧对象与伴侣，其他有心人也会吃醋。' },
-  { seal: '忠', title: '好感与忠诚', text: '好感度是恋爱/私交数值，所有 18+ 成人都拥有。忠诚度是权力数值：成为当权者（掌门/帮主/盟主/城主/权臣/帝师）后，只有与你有权力关系的人才有；称帝后全体 NPC 都有；失势后退回旧部/冻结核算。高好感不等于高忠诚。' },
-  { seal: '闻', title: '风闻 · 吃瓜', text: '风闻由真实关系与事件生成，有真有假。可围观、查证、压下、添火；吃瓜能拿把柄、换人情、搅黄婚约，也会引火烧身。' },
-  { seal: '业', title: '家业 · 当权与称帝', text: '可加入寒山剑派、漕帮、朔方军、朝堂、世家等势力，从门人做到掌门/帮主/盟主/城主/权臣/帝师；偏爱、护短、越级提拔会消耗他人忠诚，失衡可能被弹劾、逼宫、废黜。满足条件可登基称帝（女帝/男帝），称帝后仍可继续后宫、皇储、宫变、传位。' },
-  { seal: '继', title: '继承人 · 换代', text: '亲生子女、亲传弟子、义子/义女可立为传人/皇储；16 可立、18 可继位。退隐、身故或被推翻后由继承人接棒，旧主角成为太上掌门/太上皇/太后或已故之人；可玩多代。没有继承人则衣钵失传/国祚旁落。' },
-  { seal: '衣', title: '衣橱与身份', text: '保留 31 件衣饰、8 色染坊与 5 套预设。长卷中不同身份的人按身份、品阶、场合着装；可微服，也可在当权/称帝后换上对应身份服。衣装仍影响茶肆与人物初见。' },
+  { seal: '卷', title: '入世卷 · 十四日', text: '侠客随机开局：摇一签出身、天赋、心结、秘密与旧识，可重抽或自选出身。十四日晨午暮夜，茶肆、衣橱、悬赏；第十四日评定「入世小传」，续写进入江湖长卷。' },
+  { seal: '长', title: '江湖长卷 · 月回合', text: '一月一回合，每月 16 点精力；修炼、开张、行侠、拜访、吃瓜、理政、陪伴。「下个月」结算 330+ 人的婚育、升迁、死亡、风闻与你的年龄。<b>想立刻见人</b>：封面点「跳过入世 · 直接进长卷识人」。' },
+  { seal: '人', title: '人物 · 330 人', text: '28 位核心 + 300 余位居民，各有年龄、出身、身份、势力、性格与秘密。18 岁成年后可恋爱婚育、可攻略，不限性别；18 岁以下为小孩模型、不可攻略。可多位暧昧/伴侣，有心人会吃醋。' },
+  { seal: '忠', title: '好感与忠诚', text: '好感是恋爱/私交数值，18+ 成人都拥有。忠诚是权力数值：当权后仅权力关系者有，称帝后全体 NPC 都有，失势后清空。高好感 ≠ 高忠诚。' },
+  { seal: '闻', title: '风闻 · 吃瓜', text: '风闻由真实关系与事件生成，有真有假；围观、查证、压下、添火。' },
+  { seal: '业', title: '家业 · 当权与称帝', text: '九大势力可加入、接掌（掌门/帮主/盟主/权臣/帝师…）；条件足够可称帝（女帝/男帝），之后仍有后宫、皇储、宫变、传位。偏心会招来弹劾、逼宫。' },
+  { seal: '继', title: '继承人 · 换代', text: '子嗣、弟子、宗室可立；16 可立、18 可继位。退隐、身故或被推翻后由继承人接棒，可玩多代；无继承人则衣钵失传/国祚旁落。' },
+  { seal: '衣', title: '衣橱与身份', text: '31 件衣饰、8 色染坊、5 套预设；不同身份按身份、品阶、年龄着装，18 岁成年礼换装。衣装影响茶肆与初见。' },
   { seal: '札', title: '存档与结局', text: '进度自动保存在本机浏览器（v2 存档）。入世卷旧档不兼容 v2；长卷可随时存档、回到封面或重开。手札可看长卷日志、家族/势力、本纪结局图鉴。' },
 ];
 
@@ -1840,7 +1840,7 @@ function renderWxJournal() {
           <div class="ending-row is-earned"><span class="ending-mark">录</span><span class="ending-title">入世小传 ${(state.endingHistory || []).length} / ${data.ENDINGS.length}</span><small>收入设置 → 成就图鉴</small></div>
           <div class="ending-row is-earned"><span class="ending-mark">录</span><span class="ending-title">本纪 ${endingEarnedForJournal()} / 16</span><small>收入设置 → 成就图鉴</small></div>
           <button type="button" class="btn btn-paper btn-sm" data-wx-journal-action="achieve" style="margin-top:6px;">打开成就图鉴 →</button>
-          <p class="m-note" style="margin-top:7px;">成就已收进「设置」；玩法页面不再摆成就。点右上角菜单 → 成就图鉴即可查看。</p>
+          <p class="m-note" style="margin-top:7px;">成就见右上角菜单「成就图鉴」。</p>
         </section>
         <section class="panel-dark journal-actions">
           <h3><span class="seal">存</span>长卷存档</h3>
@@ -2019,7 +2019,7 @@ function creationShellHtml() {
   return `<div class="creation-head">
       <div class="m-eyebrow"><span class="seal seal-sm">题</span>入卷题名 · 摇一签江湖</div>
       <h2 class="m-title" id="modal-title">你是一个侠客。摇一签，入江湖。</h2>
-      <p class="m-sub">基础身份始终是侠客：不预设帝王、掌门或世家之主。出身、天赋、心结、秘密与旧识随机成签，可重抽、可改出身；第十四日入世卷终，江湖长卷才真正展开。</p>
+      <p class="m-sub">基础身份是侠客。摇一签，可重抽、可改出身。</p>
     </div>
     <form id="create-form" novalidate>
       <div class="v2-create-top">
@@ -2045,7 +2045,7 @@ function creationShellHtml() {
       <p class="field-label origin-label">起点出身 <small>（可改；只影响起点与人情，不锁上限）</small></p>
       <div class="origin-grid v2-origin-grid" id="origin-grid" role="radiogroup" aria-label="选择出身"></div>
       <div class="creation-foot">
-        <p class="m-note">出身只决定起点，不锁上限：寒门可当盟主，世家也可能抄家流放。入世卷仍可经营茶肆、换装、行侠；长卷里三百多人各有爱恨与忠诚。</p>
+        <p class="m-note">出身只定起点，不锁上限。</p>
         <div class="m-actions" style="margin-top:0;">
           <button type="button" class="btn btn-paper" data-create-cancel>再想想</button>
           <button type="submit" class="btn btn-primary btn-lg">推门入世 →</button>
@@ -2100,9 +2100,9 @@ function openCreation() {
           </button>`
         )).join('');
         fateBody.innerHTML = `<div class="fate-grid">
-          <div class="fate-item fate-origin"><span>出身</span><b>${esc(origin.name)}${currentFate.age ? ` · ${currentFate.age} 岁` : ''}</b><small>${esc(origin.sub || '')}${origin.desc ? ` · ${esc(origin.desc)}` : ''}</small></div>
+          <div class="fate-item fate-origin"><span>出身</span><b>${esc(origin.name)}${currentFate.age ? ` · ${currentFate.age} 岁` : ''}</b><small>${esc(origin.sub || '')}</small></div>
           <div class="fate-item"><span>旧识</span><b>${esc(rels.map((r) => r.name).join('、') || '尚无旧识')}</b><small>${esc(rels.map((r) => r.relation || '旧识').join('、'))}</small></div>
-          <div class="fate-item fate-span2"><span>天赋</span><div class="fate-chips">${traits.map((t) => `<span class="chip chip-gold" title="${esc(t.desc || '')}">${esc(t.name)}</span>`).join('') || '<span class="chip">未定</span>'}</div><small>${esc(traits.map((t) => `${t.name}：${t.desc || ''}`).join('　'))}</small></div>
+          <div class="fate-item fate-span2"><span>天赋</span><div class="fate-chips">${traits.map((t) => `<span class="chip chip-gold" title="${esc(t.desc || '')}">${esc(t.name)}</span>`).join('') || '<span class="chip">未定</span>'}</div><small>${esc(traits.map((t) => t.name).join(' · '))}</small></div>
           ${flaw ? `<div class="fate-item"><span>心结 / 旧伤</span><b>${esc(flaw.name)}</b><small>${esc(flaw.desc || '')}</small></div>` : ''}
           ${secret ? `<div class="fate-item"><span>秘密</span><b>${esc(secret.name)}</b><small>${esc(secret.desc || '')}</small></div>` : ''}
         </div>`;

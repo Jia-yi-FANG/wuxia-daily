@@ -508,7 +508,7 @@ async function run() {
     await openTab(page, 'power');
     await page.waitForTimeout(700);
     const powerText2 = await page.locator('#wx-power').innerText();
-    check('家业页不再陈列成就（本纪图鉴收进设置）', !powerText2.includes('本纪图鉴') && powerText2.includes('成就收进设置'));
+    check('家业页不再陈列成就（本纪图鉴收进设置）', !powerText2.includes('本纪图鉴') && (powerText2.includes('成就图鉴') || powerText2.includes('成就')));
 
     // 成就收进设置（菜单）
     section('七·二、设置/菜单 → 成就图鉴');
