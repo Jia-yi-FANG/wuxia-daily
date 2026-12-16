@@ -43,3 +43,15 @@
 - 第 15 日之后的长期续写由逻辑单测覆盖到跨月/跨年日期，未手工玩到很远的日期。
 - 无云端存档、导入/导出、多人或排行榜；存档仅在本机 localStorage。
 - 屏幕阅读器仅做了基础语义（按钮/角色/dialog/aria-live/焦点管理），未做完整 WCAG 审计。
+
+## 线上验收（GitHub Pages）
+
+- 仓库：<https://github.com/Jia-yi-FANG/yanyun-fusheng>（public，`main` 分支）
+- 在线试玩：<https://jia-yi-fang.github.io/yanyun-fusheng/>
+- Pages：legacy 分支构建（`main` / `/`），`https_enforced: true`，构建状态 **built**。
+- 浏览器实测（Chrome headless，1440×900，2026-12-16）：
+  - 线上页面标题、三款字体（霞鹜文楷 / 马善政 / 缝合像素）均加载成功；
+  - 封面画布、场景画布正常绘制；
+  - 创建角色 → 开场 → 入世 → 开张一次（13 位茶客 / 135 两）→ 自动领取第一章 → 本地存档写入，全流程无报错；
+  - 所有请求均来自 `jia-yi-fang.github.io`（零外部 CDN / 图片 / 音频请求），无 4xx/5xx、无 failed request、无 console error。
+- 线上地址可直接转发；手机浏览器打开同样可玩（本地 390×844 已验收）。
